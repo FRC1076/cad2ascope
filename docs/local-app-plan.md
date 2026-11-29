@@ -1,6 +1,6 @@
 # Plan: a local app started with `uv`
 
-*Proposal, 2026-11-29. Bill chose this approach for laptops and approved step 1 (2026-11-29); step 1 is pull request #16. It goes with [web-preview-plan.md](web-preview-plan.md), whose interface it shares, and [drop-form-plan.md](drop-form-plan.md). See "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Bill chose this approach for laptops and approved step 1 (2026-11-29); step 1 is pull request #16. It goes with [web-preview-plan.md](web-preview-plan.md), whose interface it shares, and [drop-form-plan.md](drop-form-plan.md). *
 
 ## Decided (Bill, 2026-11-29)
 
@@ -126,6 +126,4 @@ Each step is a pull request, with a stop for Bill's review.
 
 ## Decisions for Bill
 
-1. Go ahead with step 1?
-2. Name the command `cad2ascope app`, or something students will remember better (`cad2ascope gui`, `cad2ascope check`)?
-All five are recorded under "Decided" above.
+None open. All five (go ahead, the name, preview only, who makes shortcuts, the release tag) are recorded under "Decided" at the top.

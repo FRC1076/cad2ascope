@@ -31,6 +31,12 @@ Needs [uv](https://docs.astral.sh/uv/) (no admin rights). Run from the robot rep
    ```
 5. In AdvantageScope, choose App > Use Custom Assets Folder and pick `assets/advantagescope`.
 
+To just look at a CAD change in AdvantageScope, without writing any robot code, run the check page:
+```
+uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope app
+```
+It opens in your browser, works only on your computer, and builds the same model the workflow would.
+
 With an Onshape API key (read-only is enough), `cad2ascope run` exports the latest Version itself, cached by Version. In GitHub Actions, the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) turns an update into one click that opens a pull request, or accepts a hand-exported zip dropped into `cad/drops/` with no key at all.
 
 ## Commands
@@ -45,6 +51,7 @@ With an Onshape API key (read-only is enough), `cad2ascope run` exports the late
 | `run` | `fetch` (or `--zip`), then `build` and `codegen` |
 | `render <folder>` | Preview PNGs and the zero-pose check |
 | `ci` | Everything the GitHub Actions workflow runs |
+| `app` | Open a page on this computer for checking an export: model, previews and report, ready for AdvantageScope. No robot code is written |
 
 `cad2ascope <command> --help` lists the options. Errors exit 1 and say what to change in Onshape or in the config; warnings exit 0.
 

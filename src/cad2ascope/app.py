@@ -1,0 +1,383 @@
+"""`cad2ascope app`: a page on this computer for checking an Onshape export in AdvantageScope (docs/local-app-plan.md).
+
+The page picks an export zip and a config, then this server runs the same build() and render_folder() as the
+workflow and shows the report and previews. The model lands in a folder AdvantageScope can use as its custom assets
+folder. It writes no robot code and never touches a robot repo checkout: the workflow or `cad2ascope run` does that.
+
+Security: the server listens only on 127.0.0.1, every API call must carry the random token from the opening URL,
+and the Host header must name 127.0.0.1 or localhost, so another web page or computer cannot drive it.
+Only the Python standard library is used, so the app adds no dependencies.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import webbrowser
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from cad2ascope import __version__
+from cad2ascope.config import CONFIG_NAME, load_config
+from cad2ascope.errors import CadError
+
+KEEP_JOBS = 10  # older result folders are deleted when a new check starts
+MAX_UPLOAD = 1024**3  # 1 GiB; the largest real export so far is 101 MB
+STATIC = {"app.js": "text/javascript", "engine-local.js": "text/javascript", "style.css": "text/css"}
+CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
+
+
+def default_app_dir() -> Path:
+    env = os.environ.get("CAD2ASCOPE_CACHE")
+    if env:
+        return Path(env) / "app"
+    xdg = os.environ.get("XDG_CACHE_HOME")
+    return (Path(xdg) if xdg else Path.home() / ".cache") / "cad2ascope" / "app"
+
+
+def open_folder(path: Path) -> None:
+    """Show a folder in Explorer, Finder or the Linux file manager."""
+    if sys.platform == "win32":
+        os.startfile(path)  # noqa: S606 (a local folder path we created)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(path)])  # noqa: S603, S607
+    else:
+        subprocess.Popen(["xdg-open", str(path)])  # noqa: S603, S607
+
+
+@dataclass
+class Job:
+    id: str
+    folder: Path
+    state: str = "running"  # running, done or error
+    stage: str = "Starting"
+    started: float = field(default_factory=time.time)
+    seconds: float = 0.0
+    error: str = ""
+    robot_name: str = ""
+    assets: str = ""  # the folder to give AdvantageScope as its custom assets folder
+    report: str = ""
+    previews: list[dict] = field(default_factory=list)
+    zero_check_pixels: int = 0
+    warnings: int = 0
+    notes: list[str] = field(default_factory=list)  # things the page should mention, like a skipped baseline
+
+    def public(self) -> dict:
+        d = asdict(self)
+        d.pop("folder")
+        d["seconds"] = round(self.seconds if self.state != "running" else time.time() - self.started, 1)
+        return d
+
+
+class AppState:
+    def __init__(self, repo_root: Path, config: Path | None, work_dir: Path, opener: Callable[[Path], None]):
+        self.token = secrets.token_urlsafe(24)
+        self.repo_root = repo_root
+        self.config = config
+        self.work_dir = work_dir
+        self.opener = opener
+        self.uploads: dict[str, Path] = {}
+        self.jobs: dict[str, Job] = {}
+        self.busy = threading.Lock()  # one check at a time; a big export uses a lot of memory
+        self.port = 0
+
+    def info(self) -> dict:
+        robot = None
+        if self.config is not None:
+            try:
+                robot = load_config(self.config).robot.name
+            except CadError:
+                robot = None
+        return {
+            "version": __version__,
+            "repo_config": str(self.config) if self.config else None,
+            "repo_robot": robot,
+            "capabilities": {"open_folder": True},
+        }
+
+    def prune(self) -> None:
+        jobs = sorted((p for p in self.work_dir.glob("job-*") if p.is_dir()), key=lambda p: p.name)
+        for old in jobs[: max(0, len(jobs) - (KEEP_JOBS - 1))]:
+            shutil.rmtree(old, ignore_errors=True)
+
+
+def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_text: str) -> None:
+    """Build, render and write report.md in the job folder. Errors end up in job.error for the page to show."""
+    from cad2ascope.build import build
+    from cad2ascope.export import load_export
+    from cad2ascope.inspect_cmd import init_text
+    from cad2ascope.render import preview_markdown, render_folder
+
+    def stage(msg: str) -> None:
+        job.stage = msg
+
+    try:
+        with state.busy:
+            repo_root = job.folder
+            if config_mode == "repo":
+                if state.config is None:
+                    raise CadError(f"No {CONFIG_NAME} was found where the app was started. Pick another config option.")
+                config_path, repo_root = state.config, state.repo_root
+            elif config_mode == "text":
+                config_path = job.folder / "advantagescope.yaml"
+                config_path.write_text(_without_baseline(config_text, job))
+            elif config_mode == "starter":
+                stage("Making a starter config from the export")
+                with load_export(zip_path) as export:
+                    text = init_text(export.robot)
+                config_path = job.folder / "advantagescope.yaml"
+                config_path.write_text(text)
+            else:
+                raise CadError(f"Unknown config choice {config_mode!r}.")
+            cfg = load_config(config_path)
+            assets = job.folder / "advantagescope"
+            if config_mode == "repo":
+                # Compare with the model committed in this checkout, so the report says what moved since then.
+                committed = repo_root / "assets" / "advantagescope" / cfg.robot.folder / "manifest.json"
+                if committed.is_file():
+                    (assets / cfg.robot.folder).mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(committed, assets / cfg.robot.folder / "manifest.json")
+            result = build(zip_path, config_path, assets, repo_root, progress=stage)
+            rendered = render_folder(result.folder, job.folder / "previews", progress=stage)
+            report = (
+                (result.folder / "report.md").read_text().rstrip() + "\n\n" + preview_markdown(rendered, "previews")
+            )
+            (job.folder / "report.md").write_text(report)
+            job.robot_name = cfg.robot.name
+            job.assets = str(assets)
+            job.report = report
+            job.previews = [{"file": f"previews/{p.file}", "caption": p.caption} for p in rendered.previews]
+            job.zero_check_pixels = rendered.zero_check_pixels
+            job.warnings = len(result.warnings)
+            job.state = "done"
+    except CadError as e:
+        job.error, job.state = str(e), "error"
+    except Exception as e:  # noqa: BLE001 (show it on the page instead of losing it in a thread)
+        traceback.print_exc()
+        job.error = f"Something went wrong inside cad2ascope ({type(e).__name__}: {e}). The details are in the app's window. Please report it to a mentor."
+        job.state = "error"
+    finally:
+        job.seconds = time.time() - job.started
+        job.stage = ""
+        shutil.rmtree(zip_path.parent, ignore_errors=True)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "cad2ascope-app"
+    state: AppState  # set on the subclass made in make_server
+
+    def log_message(self, format, *args):  # noqa: A002 (the base class's name)
+        pass  # keep the terminal quiet; errors are printed where they happen
+
+    # ------------------------------------------------------------------------------------------------ checks
+    def _host_ok(self) -> bool:
+        host = self.headers.get("Host", "")
+        return host in (f"127.0.0.1:{self.state.port}", f"localhost:{self.state.port}")
+
+    def _token_ok(self, query: dict) -> bool:
+        given = self.headers.get("X-Token") or (query.get("t") or [""])[0]
+        return secrets.compare_digest(given, self.state.token)
+
+    def _send(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, data: dict, status: int = 200) -> None:
+        self._send(status, json.dumps(data).encode(), "application/json")
+
+    def _refuse(self, status: int = HTTPStatus.FORBIDDEN) -> None:
+        self._json({"error": "This address only works from the link cad2ascope app printed."}, status)
+
+    def _route(self) -> tuple[str, dict] | None:
+        url = urlparse(self.path)
+        query = parse_qs(url.query)
+        if not self._host_ok():
+            self._refuse()
+            return None
+        return url.path, query
+
+    # ------------------------------------------------------------------------------------------------ GET
+    def do_GET(self):  # noqa: N802 (http.server's name)
+        routed = self._route()
+        if routed is None:
+            return
+        path, query = routed
+        if path in ("/", "/index.html"):
+            if not self._token_ok(query):
+                return self._refuse()
+            return self._send(200, _static("index.html"), "text/html; charset=utf-8")
+        if path.startswith("/static/") and path[len("/static/") :] in STATIC:
+            name = path[len("/static/") :]
+            return self._send(200, _static(name), STATIC[name] + "; charset=utf-8")
+        if not self._token_ok(query):
+            return self._refuse()
+        if path == "/api/info":
+            return self._json(self.state.info())
+        if path.startswith("/api/jobs/"):
+            job = self.state.jobs.get(path[len("/api/jobs/") :])
+            return self._json(job.public()) if job else self._json({"error": "No such check."}, 404)
+        if path.startswith("/out/"):
+            return self._serve_output(path[len("/out/") :])
+        self._json({"error": "Not found."}, 404)
+
+    def _serve_output(self, rest: str) -> None:
+        job_id, _, rel = rest.partition("/")
+        job = self.state.jobs.get(job_id)
+        if job is None or not rel:
+            return self._json({"error": "Not found."}, 404)
+        target = (job.folder / rel).resolve()
+        if not target.is_relative_to(job.folder.resolve()) or not target.is_file():
+            return self._json({"error": "Not found."}, 404)
+        self._send(200, target.read_bytes(), CONTENT_TYPES.get(target.suffix, "application/octet-stream"))
+
+    # ------------------------------------------------------------------------------------------------ POST
+    def do_POST(self):  # noqa: N802
+        routed = self._route()
+        if routed is None:
+            return
+        path, query = routed
+        if not self._token_ok(query):
+            return self._refuse()
+        length = int(self.headers.get("Content-Length") or 0)
+        if path == "/api/upload":
+            return self._upload(length, (query.get("name") or ["export.zip"])[0])
+        if length > 1_000_000:
+            return self._json({"error": "Request too large."}, 413)
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except ValueError:
+            return self._json({"error": "Bad request."}, 400)
+        if path == "/api/check":
+            return self._check(body)
+        if path == "/api/open-folder":
+            job = self.state.jobs.get(str(body.get("job", "")))
+            if job is None or not job.assets:
+                return self._json({"error": "That check has no model folder yet."}, 404)
+            self.state.opener(Path(job.assets))
+            return self._json({"ok": True})
+        self._json({"error": "Not found."}, 404)
+
+    def _upload(self, length: int, name: str) -> None:
+        if length <= 0 or length > MAX_UPLOAD:
+            return self._json({"error": "Choose the .zip file that Onshape downloaded (Export > URDF)."}, 400)
+        upload_id = secrets.token_hex(8)
+        # Keep the file name Onshape gave it: the manifest and report record it, as `cad2ascope build` does.
+        safe = re.sub(r"[^A-Za-z0-9 ._()\-]", "_", Path(name).name).strip() or "export.zip"
+        if not safe.lower().endswith(".zip"):
+            safe += ".zip"
+        dest = self.state.work_dir / "uploads" / upload_id / safe
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        remaining = length
+        with dest.open("wb") as f:
+            first = b""
+            while remaining:
+                chunk = self.rfile.read(min(remaining, 1 << 20))
+                if not chunk:
+                    break
+                if not first:
+                    first = chunk[:4]
+                f.write(chunk)
+                remaining -= len(chunk)
+        if remaining or first[:2] != b"PK":
+            shutil.rmtree(dest.parent, ignore_errors=True)
+            return self._json(
+                {"error": "That file is not a zip. Choose the .zip that Onshape downloaded (Export > URDF)."}, 400
+            )
+        self.state.uploads[upload_id] = dest
+        self._json({"upload": upload_id})
+
+    def _check(self, body: dict) -> None:
+        zip_path = self.state.uploads.pop(str(body.get("upload", "")), None)
+        if zip_path is None:
+            return self._json({"error": "Upload the export zip first."}, 400)
+        if self.state.busy.locked():
+            shutil.rmtree(zip_path.parent, ignore_errors=True)
+            return self._json({"error": "A check is already running. Wait for it to finish, then try again."}, 409)
+        self.state.prune()
+        job_id = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
+        job = Job(job_id, self.state.work_dir / f"job-{job_id}")
+        job.folder.mkdir(parents=True)
+        self.state.jobs[job_id] = job
+        mode, text = str(body.get("config", "starter")), str(body.get("config_text", ""))
+        threading.Thread(target=run_job, args=(self.state, job, zip_path, mode, text), daemon=True).start()
+        self._json({"job": job_id})
+
+
+def _without_baseline(text: str, job: Job) -> str:
+    """An uploaded config's camera baseline path points into its robot repo, which the app cannot see. Drop it."""
+    import yaml
+
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return text  # load_config reports the problem in its own words
+    cams = data.get("cameras") if isinstance(data, dict) else None
+    if isinstance(cams, dict) and cams.get("baseline"):
+        cams.pop("baseline")
+        job.notes.append(
+            "The camera baseline comparison was skipped, because it needs the robot repo. Start the app inside the "
+            "robot repo to include it."
+        )
+        return yaml.safe_dump(data, sort_keys=False)
+    return text
+
+
+def _static(name: str) -> bytes:
+    return resources.files("cad2ascope").joinpath("app_static", name).read_bytes()
+
+
+def make_server(
+    port: int = 0,
+    repo_root: Path | None = None,
+    config: Path | None = None,
+    work_dir: Path | None = None,
+    opener: Callable[[Path], None] = open_folder,
+) -> tuple[ThreadingHTTPServer, AppState, str]:
+    """Create the server (not yet serving). Returns it, its state, and the URL with the token."""
+    repo_root = Path(repo_root or ".").resolve()
+    if config is None and (repo_root / CONFIG_NAME).is_file():
+        config = repo_root / CONFIG_NAME
+    work_dir = Path(work_dir) if work_dir else default_app_dir()
+    work_dir.mkdir(parents=True, exist_ok=True)
+    state = AppState(repo_root, Path(config).resolve() if config else None, work_dir, opener)
+    handler = type("BoundHandler", (Handler,), {"state": state})
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server.daemon_threads = True
+    state.port = server.server_address[1]
+    return server, state, f"http://127.0.0.1:{state.port}/?t={state.token}"
+
+
+def serve(port: int = 0, repo_root: str = ".", config: str | None = None, browser: bool = True) -> None:
+    server, state, url = make_server(port, Path(repo_root), Path(config) if config else None)
+    print("cad2ascope app is running on this computer only.")
+    if state.config:
+        print(f"Using the config at {state.config}")
+    print(f"Open this address if the browser did not open by itself:\n  {url}")
+    print(f"Results go in {state.work_dir}")
+    print("Press Ctrl+C (or close this window) to stop it.", flush=True)
+    if browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()

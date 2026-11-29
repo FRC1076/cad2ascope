@@ -1,0 +1,50 @@
+// Engine for `cad2ascope app`: does the work in native Python through the local server.
+// The page (app.js) only talks to window.cad2ascopeEngine, so a Pyodide engine can replace this file for the
+// browser version (docs/web-preview-plan.md) without changing the page.
+(function () {
+  "use strict";
+  const token = new URLSearchParams(location.search).get("t") || "";
+
+  async function call(path, options = {}) {
+    const headers = Object.assign({ "X-Token": token }, options.headers || {});
+    const res = await fetch(path, Object.assign({}, options, { headers }));
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok) throw new Error(data.error || `The app answered ${res.status}.`);
+    return data;
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  window.cad2ascopeEngine = {
+    name: "local",
+
+    // { version, repo_config, repo_robot, capabilities: { open_folder } }
+    info: () => call("/api/info"),
+
+    // configMode: "repo" | "text" | "starter". onStage(text, seconds) is called while it runs.
+    // Resolves to the finished check; rejects with an Error whose message is cad2ascope's own.
+    async check(zipFile, configMode, configText, onStage) {
+      onStage("Copying the export to the app", 0);
+      const up = await call("/api/upload?name=" + encodeURIComponent(zipFile.name), {
+        method: "POST", headers: { "Content-Type": "application/zip" }, body: zipFile,
+      });
+      const started = await call("/api/check", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upload: up.upload, config: configMode, config_text: configText || "" }),
+      });
+      for (;;) {
+        await sleep(500);
+        const job = await call("/api/jobs/" + started.job);
+        if (job.state === "running") { onStage(job.stage, job.seconds); continue; }
+        if (job.state === "error") throw new Error(job.error);
+        job.url = (rel) => `/out/${job.id}/${rel}?t=${encodeURIComponent(token)}`;
+        return job;
+      }
+    },
+
+    openFolder: (job) => call("/api/open-folder", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id }),
+    }),
+  };
+})();

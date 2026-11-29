@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,17 +50,27 @@ def build(
     out_root: str | Path = DEFAULT_OUT,
     repo_root: str | Path = ".",
     onshape_source: dict | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> BuildResult:
-    """Build the robot folder. Raises CadError for problems the student must fix; nothing is written in that case."""
+    """Build the robot folder. Raises CadError for problems the student must fix; nothing is written in that case.
+
+    ``progress``, if given, is called with a short description of each stage (used by `cad2ascope app`).
+    """
+    step = progress or (lambda _msg: None)
     config = load_config(config_path)
     repo_root = Path(repo_root)
     export_path = Path(export_path)
+    step("Reading the export")
     with load_export(export_path) as export:
+        step("Finding the moving parts")
         model = build_model(export.robot, config)
         cameras = find_cameras(model, repo_root)
         frames = find_frames(model)
+        step("Placing the parts")
         groups = place_groups(model, export)
+        step("Reducing the meshes")
         reduced, stats = reduce_groups(groups, config.mesh, model.warnings)
+        step("Writing the model files")
         blobs = {g.file: glb_bytes(g.meshes) for g in reduced}
         sha = export.sha256
 

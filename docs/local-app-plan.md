@@ -1,6 +1,13 @@
 # Plan: a local app started with `uv`
 
-*Proposal, 2026-11-29. Nothing here is built yet. Bill favors this approach for laptops (2026-11-29). It goes with [web-preview-plan.md](web-preview-plan.md), whose interface it shares, and [drop-form-plan.md](drop-form-plan.md). See "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Bill chose this approach for laptops and approved step 1 (2026-11-29); step 1 is pull request #16. It goes with [web-preview-plan.md](web-preview-plan.md), whose interface it shares, and [drop-form-plan.md](drop-form-plan.md). See "Decisions for Bill" at the end.*
+
+## Decided (Bill, 2026-11-29)
+
+- **Command name:** `cad2ascope app`.
+- **Preview only.** The app and the browser page exist to check CAD in AdvantageScope quickly. They never write into a robot repo checkout; the full route (the workflow, or `cad2ascope run`) generates the Java and does the code work. So "Update my robot repo" and step 2 below are dropped.
+- **Desktop shortcuts:** a mentor or the student lead makes them.
+- **Release tag:** still open, as DECISIONS #15.
 
 ## Goal
 
@@ -9,7 +16,6 @@ On a team Windows or Linux laptop, or a mentor's computer such as Bill's M5 MacB
 2. pick the robot;
 3. get the report and preview images in a minute or less;
 4. click **Open folder**, and point AdvantageScope at the model;
-5. optionally click **Update my robot repo**, which writes the model, `RobotModel.java` and the previews into a local checkout, ready to commit.
 
 All the work runs in **native Python on the laptop, the same code CI runs**, so the output is byte-for-byte what the workflow would produce. There is nothing to package, sign or notarize.
 
@@ -17,7 +23,6 @@ All the work runs in **native Python on the laptop, the same code CI runs**, so 
 
 - **No admin rights, no signing.** `uv` installs per user with no admin rights, which the stack already assumes (CLAUDE.md). A packaged `.exe` or `.app` would need code signing to avoid Windows SmartScreen warnings and Gatekeeper blocks on macOS (Apple notarization needs a paid developer account), plus builds for three operating systems. This route needs none of that.
 - **Exact output.** It runs the tested `build()`, `render_folder()` and code generation directly. Unlike the browser version, there is no 0.06% drift and no 4 GB ceiling: the 2026 robot builds in about 20 s natively, using up to 2.3 GB.
-- **It can write robot code.** Running natively, it can write into the robot repo checkout, which the browser page cannot.
 - **It shares its interface with the browser page.** One set of HTML and JavaScript runs against two engines (below), so building one makes the other cheaper.
 
 **Who it is not for:** district MacBook students, who cannot install `uv`. The browser page or the form covers them. Laptops are where AdvantageScope runs anyway (decision #11).
@@ -36,11 +41,9 @@ All the work runs in **native Python on the laptop, the same code CI runs**, so 
    uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope app
    ```
    (with a release tag pinned once decision #15 is made). The browser opens at a local address.
-3. Choose the export zip and the robot. The robot comes from the open robot repo checkout if the app was started inside one; otherwise from the same built-in list of public robot repos the browser page uses, or from an uploaded config.
+3. Choose the export zip and the robot's config: the robot repo's config if the app was started inside a checkout, an uploaded config, or a starter config made from the export. *(As built in #16. A built-in list of the team's public robot repos can come once those repos have configs.)*
 4. Watch the progress bar, then read the report and previews on the page.
-5. Click:
-   - **Open folder**, to see the model and point AdvantageScope's custom assets folder at it; or
-   - **Update my robot repo** (only when started inside a checkout), which writes exactly what `cad2ascope run --zip export.zip` plus `render` would. Then commit with VS Code or GitHub Desktop as usual. The app never commits or pushes.
+5. Click **Open folder** (or **Copy** the path), and point AdvantageScope's custom assets folder at it.
 6. Close the browser tab and press Ctrl+C in the window (or close it) to stop the app.
 
 ## How it works
@@ -63,7 +66,7 @@ uvx … cad2ascope app [--repo PATH] [--port N]
 - `engine-local.js` calls the local server above;
 - `engine-pyodide.js` runs Pyodide in a Web Worker (the browser plan).
 
-The page hides **Update my robot repo** and **Open folder** when the engine can't do them. GitHub Pages serves the same files with the Pyodide engine.
+The page hides **Open folder** when the engine can't do it. GitHub Pages serves the same files with the Pyodide engine.
 
 **No new dependencies.** The server uses Python's standard library (`http.server`, `threading`, `webbrowser`), so the lock file and the no-admin install stay as they are.
 
@@ -71,7 +74,7 @@ The page hides **Update my robot repo** and **Open folder** when the engine can'
 
 **Where output goes.**
 - **Preview mode** (no checkout): a new folder under the user's cache directory, for example `~/.cache/cad2ascope/app/<time>/`, with `advantagescope/Robot_<name>/`, `previews/`, `report.md` and `report.html`. This is the same layout the browser page downloads. The app keeps the last 10 and deletes older ones.
-- **Repo mode** (`--repo PATH`, or started inside a folder that has `cad/advantagescope.yaml`): the build goes to a temporary folder first. Only **Update my robot repo** copies it into the checkout, so a student can look before anything changes.
+- **Started inside a robot repo** (a folder with `cad/advantagescope.yaml`): the page offers that config, and the report compares with the committed model. The output still goes to the cache folder; nothing in the checkout changes.
 
 ## Security
 
@@ -96,7 +99,7 @@ Each step is a pull request, with a stop for Bill's review.
   - a bad export returns cad2ascope's own error message;
   - `tests/test_docs.py` covers the new command.
 
-**2. Repo mode.**
+**2. Repo mode.** *Dropped (Bill, 2026-11-29): the app is preview only.*
 - Add **Update my robot repo** and the write endpoint, and detect the checkout from the working folder or `--repo`.
 - Tests: the written files equal what `cad2ascope run --zip export.zip` plus `render` writes; hand-owned `RobotVisualizer.java` and `SweepRobotModel.java` are kept as now; nothing outside the known paths changes.
 
@@ -125,6 +128,4 @@ Each step is a pull request, with a stop for Bill's review.
 
 1. Go ahead with step 1?
 2. Name the command `cad2ascope app`, or something students will remember better (`cad2ascope gui`, `cad2ascope check`)?
-3. Should repo mode ship in the first version, or wait until preview mode has been piloted?
-4. Who creates the desktop shortcuts on team laptops: a mentor once per laptop, or students following P6?
-5. Which release tag the shortcuts pin (decision #15).
+5. Which release tag the shortcuts pin (decision #15). Decisions 1 to 4 are recorded under "Decided" above.

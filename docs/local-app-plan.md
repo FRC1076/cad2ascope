@@ -7,7 +7,7 @@
 - **Command name:** `cad2ascope app`.
 - **Preview only.** The app and the browser page exist to check CAD in AdvantageScope quickly. They never write into a robot repo checkout; the full route (the workflow, or `cad2ascope run`) generates the Java and does the code work. So "Update my robot repo" and step 2 below are dropped.
 - **Desktop shortcuts:** a mentor or the student lead makes them.
-- **Release tag:** still open, as DECISIONS #15.
+- **Release tag:** pin one (DECISIONS #15, decided 2026-11-29). The shortcuts pin `v0.1.0`, the first release (pull request #17).
 
 ## Goal
 
@@ -40,7 +40,7 @@ All the work runs in **native Python on the laptop, the same code CI runs**, so 
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope app
    ```
-   (with a release tag pinned once decision #15 is made). The browser opens at a local address.
+   with `@v0.1.0` after the repo URL, the pinned release. The browser opens at a local address.
 3. Choose the export zip and the robot's config: the robot repo's config if the app was started inside a checkout, an uploaded config, or a starter config made from the export. *(As built in #16. A built-in list of the team's public robot repos can come once those repos have configs.)*
 4. Watch the progress bar, then read the report and previews on the page.
 5. Click **Open folder** (or **Copy** the path), and point AdvantageScope's custom assets folder at it.
@@ -128,4 +128,4 @@ Each step is a pull request, with a stop for Bill's review.
 
 1. Go ahead with step 1?
 2. Name the command `cad2ascope app`, or something students will remember better (`cad2ascope gui`, `cad2ascope check`)?
-5. Which release tag the shortcuts pin (decision #15). Decisions 1 to 4 are recorded under "Decided" above.
+All five are recorded under "Decided" above.

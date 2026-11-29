@@ -1,7 +1,8 @@
 // Paste into the robot repo's build.gradle (or apply from a separate file).
 // Usage:
-//   ./gradlew updateRobotModel                 (uses ONSHAPE_ACCESS_KEY / ONSHAPE_SECRET_KEY from the environment)
-//   ./gradlew updateRobotModel -Pzip=path.zip  (manual Onshape URDF export, no key needed)
+//   ./gradlew updateRobotModel -Pzip=path.zip  (an Onshape URDF export downloaded by hand; the normal route)
+//   ./gradlew updateRobotModel                 (Onshape API route, set aside for now: needs ONSHAPE_ACCESS_KEY /
+//                                               ONSHAPE_SECRET_KEY in the environment)
 // Requires uv (https://docs.astral.sh/uv/). No admin rights needed to install it.
 
 def cad2ascopeRef = 'main'   // replace with a release tag, e.g. 'v1.0.0'

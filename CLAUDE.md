@@ -4,7 +4,9 @@
 
 ## Status
 
-Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #12 (as of 2026-11-26); PLAN §11 has each phase's exit status. Everything that could be done without a person is done. Phase 7 (pilots) needs the student's Onshape edits, the Onshape secrets in a robot repo, and team decisions. `docs/HUMAN-CHECKLIST.md` lists those 18 items and where to start.
+Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as of 2026-11-26); PLAN §11 has each phase's exit status. Everything that could be done without a person is done. Phase 7 (pilots) needs the student's Onshape edits and team decisions. `docs/HUMAN-CHECKLIST.md` lists those items and where to start.
+
+**The drop route is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route (`onshape.py`, `fetch`, the workflow's Run workflow button) stays in the code and its tests but is set aside: do not add features to it, and do not ask for the Onshape secrets, until Bill brings it back (PLAN §8.1, DECISIONS #17).
 
 ## Read first, in this order
 
@@ -52,7 +54,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #12 (as o
 | `report.py` | `report.md`: breaking-change line, camera and frame movement, baseline comparison |
 | `build.py` | Ties the above together; writes nothing unless every check passes |
 | `codegen/` | Jinja templates and context for `RobotModel.java`, its test, `RobotVisualizer`, `SweepRobotModel` |
-| `onshape.py` | API client: export, poll with backoff, download, cache by version ID, call counter |
+| `onshape.py` | API client: export, poll with backoff, download, cache by version ID, call counter (route set aside for now) |
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 

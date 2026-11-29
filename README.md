@@ -22,18 +22,18 @@ Needs [uv](https://docs.astral.sh/uv/) (no admin rights). Run from the robot rep
 2. Export it: right-click the assembly tab, Export, URDF with GLTF meshes.
 3. Look at what was exported, and write a starter config:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope inspect export.zip
-   uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope init export.zip --name "1234 2027"
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.1.0 cad2ascope inspect export.zip
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.1.0 cad2ascope init export.zip --name "1234 2027"
    ```
 4. Edit `cad/advantagescope.yaml` (signal names, ratios, directions), then build everything:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope run --zip export.zip
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.1.0 cad2ascope run --zip export.zip
    ```
 5. In AdvantageScope, choose App > Use Custom Assets Folder and pick `assets/advantagescope`.
 
 To just look at a CAD change in AdvantageScope, without writing any robot code, run the check page:
 ```
-uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope app
+uvx --from git+https://github.com/FRC1076/cad2ascope@v0.1.0 cad2ascope app
 ```
 It opens in your browser, works only on your computer, and builds the same model the workflow would.
 

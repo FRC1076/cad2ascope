@@ -37,7 +37,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
 - [ ] 13. Bill: decision #10 (which laptops may hold the key)
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
-- [ ] 15. Bill: tag a cad2ascope release for robot repos to pin (decision #15)
+- [ ] 15. Bill: say when to create the `v0.1.0` tag (decision #15 is decided: pin a tag)
 - [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
 
 **At and after the 2027 kickoff**
@@ -159,7 +159,7 @@ The [README](../README.md) leaves open whether the living Claude Doc plan or `do
 
 ## 15. Bill: tag a cad2ascope release (decision #15)
 
-The workflow template and the Gradle task install cad2ascope from `main` (`CAD2ASCOPE_REF: main`). Before a robot repo depends on it, tag a release (for example `v0.1.0`) and set that tag in both files. Then a later change to `main` cannot break a robot repo mid-season.
+Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. The workflow template, the Gradle task, the README and the student procedures already say `v0.1.0`. What's left is creating the tag: once the pull requests you want in the first release are merged, tell Claude Code to tag `main` as `v0.1.0` (the steps are in CLAUDE.md, "Releasing"). Until the tag exists, those install commands fail, so tag before anyone copies the templates.
 
 ## 16. Bill: the camera FOV rule (decision #14)
 

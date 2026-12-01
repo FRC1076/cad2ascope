@@ -1,5 +1,7 @@
 {
   "root_link": "drivetrain",
+  "origin_flipped": false,
+  "origin_too_close_to_call": false,
   "components": [
     {
       "index": 0,

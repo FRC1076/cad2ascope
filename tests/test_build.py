@@ -18,7 +18,7 @@ import trimesh
 from ascope_reference import component_world, config_object
 from cad2ascope.build import build
 from cad2ascope.errors import CadError
-from test_fixtures import FIXTURES, INDEX, VALID, _link_frames
+from test_fixtures import FIXTURES, INDEX, VALID, _link_frames, robot_from_world
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 INVALID = [f for f in INDEX if not f["valid"]]
@@ -50,6 +50,56 @@ def test_config_json_matches_golden(name, built):
         golden.write_text(json.dumps(actual, indent=2) + "\n")
     assert golden.is_file(), f"no golden file yet; run with CAD2ASCOPE_UPDATE_GOLDEN=1 and review {golden}"
     assert actual == json.loads(golden.read_text())
+
+
+@pytest.mark.parametrize("name", VALID)
+def test_origin_flip_matches_oracle(name, built):
+    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    result = built[name]
+    assert result.model.origin_flipped == exp["origin_flipped"]
+    manifest = json.loads((result.folder / "manifest.json").read_text())
+    assert manifest["origin_flipped"] == exp["origin_flipped"]
+    report = (result.folder / "report.md").read_text()
+    assert ("turned the robot frame over" in report) == exp["origin_flipped"]
+    # The flip is a note, never a warning.
+    assert not any("turned the robot frame over" in w for w in result.warnings)
+    too_close = [w for w in result.warnings if "blue Z arrow pointing up" in w]
+    assert bool(too_close) == exp["origin_too_close_to_call"]
+
+
+@pytest.mark.parametrize("entry", [f for f in INDEX if f.get("expect_warning_mentions")], ids=lambda f: f["name"])
+def test_expected_warnings(entry, built):
+    assert any(entry["expect_warning_mentions"] in w for w in built[entry["name"]].warnings)
+
+
+def test_flipped_origin_builds_the_same_robot_as_upright(built):
+    """single_revolute with ascope_origin turned over must give the same components, T0s and config, to 1e-9."""
+    up, flipped = built["single_revolute"], built["flipped_origin"]
+    assert flipped.model.origin_flipped and not up.model.origin_flipped
+    assert [c.joint.name for c in up.model.components] == [c.joint.name for c in flipped.model.components]
+    for a, b in zip(up.model.components, flipped.model.components, strict=True):
+        np.testing.assert_allclose(a.T0, b.T0, atol=1e-9)
+    for link in up.model.robot.links:
+        if link == "ascope_origin":  # the connector itself is the frame that was turned over
+            continue
+        np.testing.assert_allclose(up.model.link_pose(link), flipped.model.link_pose(link), atol=1e-9)
+
+    def same(a, b, path="config"):
+        if isinstance(a, dict):
+            assert a.keys() == b.keys(), path
+            for k in a:
+                if k != "name":
+                    same(a[k], b[k], f"{path}.{k}")
+        elif isinstance(a, list):
+            assert len(a) == len(b), path
+            for i, (x, y) in enumerate(zip(a, b, strict=True)):
+                same(x, y, f"{path}[{i}]")
+        elif isinstance(a, float | int) and not isinstance(a, bool):
+            assert b == pytest.approx(a, abs=1e-9), path
+        else:
+            assert a == b, path
+
+    same(json.loads((up.folder / "config.json").read_text()), json.loads((flipped.folder / "config.json").read_text()))
 
 
 @pytest.mark.parametrize("name", VALID)
@@ -93,7 +143,7 @@ def test_every_mesh_is_where_the_urdf_puts_it(name, built):
 
     model = built[name].model
     world = _link_frames(FIXTURES / name / "robot.urdf")
-    robot_from_world = np.linalg.inv(world[model.config.robot.origin_frame])
+    rfw = robot_from_world(name, world, model.config.robot.origin_frame)
     with load_export(FIXTURES / f"{name}.zip") as export:
         groups = place_groups(model, export)
     expected_files = {"model.glb": model.base_links} | {c.file: c.links for c in model.components}
@@ -105,7 +155,7 @@ def test_every_mesh_is_where_the_urdf_puts_it(name, built):
             if not visuals:
                 continue
             center_local = visuals[0].origin[:3, 3]
-            expected = (robot_from_world @ world[link] @ np.append(center_local, 1.0))[:3]
+            expected = (rfw @ world[link] @ np.append(center_local, 1.0))[:3]
             np.testing.assert_allclose(by_name[link].mesh.bounds.mean(axis=0), expected, atol=1e-6)
 
 

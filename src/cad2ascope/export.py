@@ -21,7 +21,7 @@ import hashlib
 import shutil
 import tempfile
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from cad2ascope.errors import CadError
@@ -42,6 +42,8 @@ class Export:
     sha256: str
     _tmp: Path | None = None
     _index: dict[str, list[Path]] | None = None
+    # Mesh file -> its loaded meshes (meshes.load_cached), so the origin check and place_groups read each file once.
+    mesh_cache: dict[Path, list] = field(default_factory=dict)
 
     def _search_root(self) -> Path:
         return (self._tmp or (self.source if self.source.is_dir() else self.urdf_path.parent)).resolve()

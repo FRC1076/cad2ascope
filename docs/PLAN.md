@@ -374,7 +374,7 @@ Five short procedures cover every student task. Each one becomes a page in the r
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Run fails with "origin frame not found" | `ascope_origin` missing or inside a suppressed part | Add it on the drivetrain (C2) |
+| Run fails with "origin frame not found" | `ascope_origin` missing, inside a suppressed part, or inside a rigid subassembly exported as a single link | Add it on the drivetrain (C2); export with "Export rigid subassemblies as a single link" off |
 | A mechanism does not move | Its mate is missing the `j_` prefix or is not in the config | Rename the mate (C3), add it to the config |
 | A mechanism moves the wrong way | Direction mismatch between CAD and code | Set `direction: -1` for that joint |
 | A mechanism is offset at zero | Robot exported away from code zero | Re-export from `ascope_zero`, or set `zero_offset` |

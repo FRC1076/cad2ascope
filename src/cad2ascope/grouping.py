@@ -167,7 +167,8 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
         raise CadError(
             f"The robot origin frame {origin!r} is not in the export. Add a mate connector named {origin} on the "
             "drivetrain, at the center of the frame on the floor plane, +X toward the front and +Z up (PLAN §4 C2). "
-            "If it is there, check that it is not on a suppressed part in the export configuration."
+            "If it is there, check that it is not on a suppressed part in the export configuration. If it is inside a "
+            "subassembly, export with 'Export rigid subassemblies as a single link' turned off."
         )
 
     world = robot.world_poses()

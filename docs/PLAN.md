@@ -301,6 +301,7 @@ GitHub Actions is the main route because it works from any browser, including di
 | District MacBook | Upload an Onshape URDF zip to `cad/drops/` on a branch in the GitHub web UI | Nothing | No |
 | District MacBook, API route (set aside) | GitHub, Actions tab, "Update robot model", Run workflow | Nothing | Yes, through repo secrets |
 | Team Windows laptop | `./gradlew updateRobotModel`, or `cad2ascope run` in a terminal | WPILib, `uv` | Optional; a manual zip works without it |
+| Team laptop or mentor computer, checking CAD only | `cad2ascope app`: a page in the browser builds the model, previews and report (no robot code) | `uv` | No |
 | Team Windows PC, personal device, or mentor or faculty computer (viewing) | Pull the repo, point AdvantageScope at `assets/advantagescope` | AdvantageScope | No |
 
 ### 8.1 GitHub Actions workflow
@@ -319,6 +320,8 @@ GitHub Actions is the main route because it works from any browser, including di
 A typical run should take 5 to 15 minutes (*[Changed 2026-11-29, Bill:]* about a minute in the test repo with a dropped zip), almost all of it Onshape's translation time. *[Phase 0 measured]* the 2026 robot's API export at 63 s of translation and 74 s including download, so most of a CI run will be installing tools and running `./gradlew test`.
 
 ### 8.2 Local route on team laptops
+
+*[Added 2026-11-29, see `docs/local-app-plan.md`:]* `cad2ascope app` serves a check page on 127.0.0.1: pick an export and a config (the robot repo's, an uploaded one, or a starter made from the export), and it shows the report and previews and leaves the model in a folder AdvantageScope can use. It writes no robot code; the full route (workflow or `cad2ascope run`) does that. Its output is byte-for-byte the same as `cad2ascope build` plus `render`.
 
 A Gradle task `updateRobotModel` in the robot repo calls `uv run cad2ascope run`, so programmers already in VS Code use a familiar command. It reads API keys from environment variables if present and otherwise asks for a URDF zip path. Keys should live only on mentor-managed laptops, not on shared ones. [CONFIRM which laptops] *[Changed 2026-11-29, Bill:]* programmers use `./gradlew updateRobotModel -Pzip=export.zip`; no laptop needs a key while the API route is set aside.
 

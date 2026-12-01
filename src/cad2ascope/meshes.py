@@ -189,6 +189,9 @@ def glb_bytes(meshes) -> bytes:
             materials[part.color] = mat
         mesh = trimesh.Trimesh(vertices=part.mesh.vertices, faces=part.mesh.faces, process=False)
         mesh.visual = TextureVisuals(material=mat)
+        # Round normals so last-bit floating-point noise (values that should be 0 coming out as 1e-17) cannot make
+        # two platforms write different bytes. Found running the build under Pyodide (docs/web-preview-plan.md).
+        mesh.vertex_normals = np.round(np.asarray(mesh.vertex_normals, dtype=np.float64), 6) + 0.0
         scene.add_geometry(mesh, geom_name=part.name, node_name=part.name)
     buf = io.BytesIO(scene.export(file_type="glb", include_normals=True))
     return buf.getvalue()

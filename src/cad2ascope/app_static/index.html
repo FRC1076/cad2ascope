@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cad2ascope check</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Check an Onshape export</h1>
+    <p class="sub">Builds the AdvantageScope model, preview images and report on this computer. Nothing is uploaded anywhere, and no robot code is written.</p>
+  </header>
+
+  <main>
+    <section class="card" id="inputs">
+      <h2><span class="num">1</span> Robot config</h2>
+      <p class="hint">The config says which mates move and what the robot is called.</p>
+      <div class="choices" role="radiogroup" aria-label="Robot config">
+        <label class="choice" id="choice-repo" hidden>
+          <input type="radio" name="config" value="repo">
+          <span><b>This robot repo's config</b><br><small id="repo-robot"></small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="config" value="text">
+          <span><b>Upload a config file</b><br><small>a <code>cad/advantagescope.yaml</code> from a robot repo</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="config" value="starter">
+          <span><b>Make a starter config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look</small></span>
+        </label>
+      </div>
+      <input type="file" id="config-file" accept=".yaml,.yml" hidden>
+      <p class="picked" id="config-picked" hidden></p>
+
+      <h2><span class="num">2</span> Onshape export</h2>
+      <p class="hint">In Onshape: right-click the assembly tab, Export, URDF, GLTF, Medium. Choose the zip it downloads.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="zip-file" accept=".zip">
+        <span id="drop-text">Choose the export zip, or drop it here</span>
+      </label>
+
+      <button id="check" disabled>Check the export</button>
+    </section>
+
+    <section class="card" id="progress" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <p id="stage">Starting</p>
+        <p class="hint" id="elapsed"></p>
+      </div>
+    </section>
+
+    <section class="card error" id="error" hidden>
+      <h2>The check stopped</h2>
+      <p id="error-text"></p>
+      <p class="hint">Fix it in Onshape (or in the config), export again, and run the check again. The P5 troubleshooting sheet explains each message.</p>
+    </section>
+
+    <section id="result" hidden>
+      <div class="card summary">
+        <h2 id="result-title"></h2>
+        <ul id="facts"></ul>
+        <div class="assets">
+          <p>To see it in AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, then pick this folder and choose the robot in a 3D Field tab.</p>
+          <div class="path-row">
+            <code id="assets-path"></code>
+            <button class="secondary" id="copy-path">Copy</button>
+            <button class="secondary" id="open-folder" hidden>Open folder</button>
+          </div>
+        </div>
+      </div>
+      <div class="previews" id="previews"></div>
+      <details class="card" open>
+        <summary>Full report</summary>
+        <div id="report" class="report"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer>cad2ascope <span id="version"></span>. Runs only on this computer. Close this tab and stop the app in its window when you are done.</footer>
+
+  <script src="/static/engine-local.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

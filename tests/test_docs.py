@@ -49,7 +49,7 @@ def _commands() -> list[str]:
     cmds = []
     for doc in [*DOCS, PROCEDURES / "lab-sheets.html"]:
         for snippet in _code_snippets(doc.read_text()):
-            m = re.search(r"cad2ascope ((?:inspect|init|build|codegen|render|ci|fetch|run)\b.*)$", snippet.strip())
+            m = re.search(r"cad2ascope ((?:inspect|init|build|codegen|render|ci|fetch|run|app)\b.*)$", snippet.strip())
             if m and " + " not in m.group(1):  # "build + codegen" is a label in PLAN's diagram, not a command
                 cmds.append(m.group(1).replace("…", "").strip())
     return sorted(set(cmds))

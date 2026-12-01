@@ -1,0 +1,124 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #5d6677;
+  --line: #dfe3ea;
+  --accent: #b3261e;
+  --accent-text: #ffffff;
+  --ok: #1e7a3c;
+  --warn: #9a6200;
+  --bad: #b3261e;
+  --code: #eef1f5;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c;
+    --card: #1d2128;
+    --text: #e6e9ef;
+    --muted: #9aa3b2;
+    --line: #2f3540;
+    --accent: #e0574d;
+    --accent-text: #14171c;
+    --ok: #5cc27e;
+    --warn: #e0a83a;
+    --bad: #ef6b62;
+    --code: #262b34;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 28px; }
+h1 { margin: 0 0 4px; font-size: 1.6rem; }
+h2 { font-size: 1.1rem; margin: 20px 0 4px; }
+.sub, .hint, footer { color: var(--muted); }
+.hint { margin: 0 0 10px; font-size: 0.93rem; }
+footer { font-size: 0.85rem; padding-bottom: 32px; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 16px 0;
+}
+#inputs h2:first-child { margin-top: 0; }
+.num {
+  display: inline-grid; place-items: center;
+  width: 1.6em; height: 1.6em; margin-right: 6px;
+  border-radius: 50%; background: var(--accent); color: var(--accent-text);
+  font-size: 0.85rem;
+}
+.choices { display: grid; gap: 8px; }
+.choice {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.choice:has(input:checked) { border-color: var(--accent); }
+.choice small { color: var(--muted); }
+#config-file { margin-top: 10px; }
+.picked { margin: 6px 0 0; font-size: 0.93rem; }
+
+.drop {
+  display: block; position: relative;
+  border: 2px dashed var(--line); border-radius: 10px;
+  padding: 28px 16px; text-align: center; cursor: pointer;
+}
+.drop.over, .drop.has-file { border-color: var(--accent); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+button {
+  font: inherit; cursor: pointer;
+  border: 0; border-radius: 8px; padding: 10px 18px;
+  background: var(--accent); color: var(--accent-text);
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+#check { margin-top: 16px; font-weight: 600; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 6px 12px; }
+
+#progress { display: flex; gap: 16px; align-items: center; }
+#progress p { margin: 0; }
+.spinner {
+  width: 28px; height: 28px; flex: none;
+  border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error { border-color: var(--bad); }
+.error h2 { color: var(--bad); margin-top: 0; }
+#error-text { white-space: pre-wrap; }
+
+.summary h2 { margin-top: 0; }
+#facts { list-style: none; padding: 0; margin: 0 0 12px; }
+#facts li { padding-left: 1.4em; position: relative; }
+#facts li::before { position: absolute; left: 0; }
+#facts li.ok::before { content: "✓"; color: var(--ok); }
+#facts li.warn::before { content: "!"; color: var(--warn); font-weight: 700; }
+#facts li.bad::before { content: "✗"; color: var(--bad); }
+#facts li.info::before { content: "•"; color: var(--muted); }
+.assets p { margin: 0 0 8px; }
+.path-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.path-row code { flex: 1 1 280px; overflow-wrap: anywhere; padding: 6px 8px; }
+
+.previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.previews figure { margin: 0; padding: 8px; }
+.previews img { width: 100%; height: auto; display: block; border-radius: 6px; background: #fff; }
+.previews figcaption { font-size: 0.9rem; color: var(--muted); padding-top: 6px; }
+
+details summary { cursor: pointer; font-weight: 600; }
+.report { overflow-wrap: anywhere; }
+.report img { max-width: 100%; border-radius: 6px; }
+.report .table { overflow-x: auto; }
+.report table { border-collapse: collapse; font-size: 0.9rem; margin: 8px 0; }
+.report th, .report td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.report blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--warn); background: var(--code); }

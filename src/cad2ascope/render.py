@@ -17,6 +17,7 @@ import json
 import math
 import struct
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -271,8 +272,18 @@ def _placed(base: list[Mesh], comps: list[list[Mesh]], transforms: list[np.ndarr
     return out
 
 
-def render_folder(folder: Path, out_dir: Path, width: int = 960, height: int = 720) -> RenderResult:
-    """Write preview PNGs for a built robot folder and run the zero-pose check (PLAN §10.3 item 2)."""
+def render_folder(
+    folder: Path,
+    out_dir: Path,
+    width: int = 960,
+    height: int = 720,
+    progress: Callable[[str], None] | None = None,
+) -> RenderResult:
+    """Write preview PNGs for a built robot folder and run the zero-pose check (PLAN §10.3 item 2).
+
+    ``progress``, if given, is called before each image is drawn (used by `cad2ascope app`).
+    """
+    step = progress or (lambda _msg: None)
     try:
         config = json.loads((folder / "config.json").read_text())
         manifest = json.loads((folder / "manifest.json").read_text())
@@ -280,6 +291,7 @@ def render_folder(folder: Path, out_dir: Path, width: int = 960, height: int = 7
         raise CadError(
             f"{folder} does not look like a cad2ascope build (config.json or manifest.json missing). Run 'cad2ascope build' first."
         ) from None
+    step("Loading the model for the previews")
     base = load_glb(folder / "model.glb")
     comps = [load_glb(folder / c["file"]) for c in manifest["components"]]
     zeroed = [from_config(c["zeroedRotations"], c["zeroedPosition"]) for c in config["components"]]
@@ -293,7 +305,10 @@ def render_folder(folder: Path, out_dir: Path, width: int = 960, height: int = 7
     for old in out_dir.glob("preview_*.png"):
         old.unlink()
     previews = []
+    ranges = signal_ranges(manifest)
+    total = 1 + 2 * len(ranges)
     zero = [0.0] * len(signals)
+    step(f"Drawing preview 1 of {total}, and the zero-pose check")
     img_zero = render(at(zero), width, height)
     (out_dir / "preview_zero.png").write_bytes(png_bytes(img_zero))
     previews.append(Preview("preview_zero.png", "All mechanisms at zero"))
@@ -306,8 +321,9 @@ def render_folder(folder: Path, out_dir: Path, width: int = 960, height: int = 7
     img_none = render(_placed(base, comps, [robot] * len(comps)), width, height)
     differing = int(np.count_nonzero(np.any(np.abs(img_check.astype(int) - img_none.astype(int)) > 2, axis=2)))
 
-    for name, (lo, hi) in signal_ranges(manifest).items():
+    for name, (lo, hi) in ranges.items():
         for label, value in (("min", lo), ("max", hi)):
+            step(f"Drawing preview {len(previews) + 1} of {total}")
             values = list(zero)
             values[signals.index(name)] = value
             file = f"preview_{name}_{label}.png"

@@ -78,6 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", "--out", default="assets/advantagescope", help="custom assets folder (default assets/advantagescope)"
     )
     p.add_argument("--repo-root", default=".", help="robot repo root, for relative paths in the config (default .)")
+
+    p = sub.add_parser("app", help="open a page on this computer for checking an export in AdvantageScope")
+    p.add_argument("-c", "--config", help=f"team config to offer (default {CONFIG_NAME} if it exists here)")
+    p.add_argument("--repo-root", default=".", help="robot repo root, for relative paths in the config (default .)")
+    p.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
+    p.add_argument("--no-browser", action="store_true", help="print the address instead of opening the browser")
     return parser
 
 
@@ -201,6 +207,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     "Robot code needs changes before it compiles (see the first line of the report).", file=sys.stderr
                 )
+        elif args.command == "app":
+            from cad2ascope.app import serve
+
+            serve(args.port, args.repo_root, args.config, browser=not args.no_browser)
         elif args.command == "codegen":
             from pathlib import Path
 

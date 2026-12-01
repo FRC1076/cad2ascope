@@ -41,7 +41,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 
 | Module | Responsibility |
 | --- | --- |
-| `cli.py` | Commands: `inspect`, `init`, `build`, `codegen`, `render`, `ci`, `fetch`, `run` |
+| `cli.py` | Commands: `inspect`, `init`, `build`, `codegen`, `render`, `ci`, `fetch`, `run`, `app` |
 | `config.py` | Load and validate `cad/advantagescope.yaml`. A copy of the schema ships in `data/`; a test keeps it equal to `spec/` |
 | `export.py` | Read a zip, folder or `.urdf`. **Every assumption about Onshape's export layout lives here**, plus `onshape_notes` (grounded, unmated, cut loops) |
 | `urdf.py` | Parse standard URDF and check the tree (one root, no link with two parents) |
@@ -57,6 +57,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `onshape.py` | API client: export, poll with backoff, download, cache by version ID, call counter (route set aside for now) |
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
+| `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the check page in `app_static/`; builds and renders, never writes robot code (docs/local-app-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.
 

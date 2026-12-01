@@ -1,6 +1,6 @@
 # Plan: turn an upside-down `ascope_origin` right side up
 
-Status: proposed 2026-12-01, waiting for Bill's review.
+Status: approved by Bill and implemented on 2026-12-01 (branch `origin-flip`). As built, `build_model` takes the heights as a function it calls after its own joint and origin checks, so a config mistake is still reported before any mesh is read.
 
 ## Why
 

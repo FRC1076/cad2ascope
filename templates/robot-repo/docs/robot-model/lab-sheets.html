@@ -37,7 +37,7 @@
   <h2>In Onshape (main assembly)</h2>
   <ul class="check">
     <li>Configuration input <code>Export</code> = <code>Full</code> / <code>AdvantageScope</code>. In AdvantageScope, <b>suppress</b> game pieces, wiring, chain, belts, cosmetic parts. Hidden parts still export.</li>
-    <li>Mate connector <code>ascope_origin</code> on the drivetrain: center of frame, floor plane, +X front, +Z up.</li>
+    <li>Mate connector <code>ascope_origin</code> on the drivetrain: center of frame, floor plane, +X front, +Z up. A Z arrow pointing down is fine (cad2ascope turns it over); X must point to the front.</li>
     <li>Only one Fixed part, on the drivetrain. Every other part is mated (Fastened is fine).</li>
     <li>Each moving mechanism: one <b>Revolute</b> or <b>Slider</b> mate named <code>j_lowercase_name</code>, unique, <b>with limits</b>. No Planar, Cylindrical, Parallel or Ball.</li>
     <li>Closed loops (four-bars): fasten all but one joint in AdvantageScope.</li>

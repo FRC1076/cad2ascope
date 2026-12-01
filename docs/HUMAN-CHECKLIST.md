@@ -65,7 +65,7 @@ Work only in the copy in the Onshape folder `cad2ascope` (its URL is in `private
 - Add the `Export` configuration, then pose at `ascope_zero` and save that Named Position.
 - Export the URDF zip (P2 step 1) and send it to Bill or drop it in the test repo.
 
-This also answers Phase 0 A6 and A7 (mate connectors, relations). See [phase0-findings.md](phase0-findings.md).
+This also answers Phase 0 A7 (relations), and checks A6 (mate connectors, already answered from another export on 2026-12-01) on the pilot robot. See [phase0-findings.md](phase0-findings.md).
 
 ## 3. Make the Onshape edits on the 2025 copy
 

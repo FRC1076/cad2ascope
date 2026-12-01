@@ -14,7 +14,7 @@ Status on 2026-11-25: **section B (AdvantageScope) is done. Section A (Onshape e
    - The rotation rule is confirmed. Steps turn about fixed axes, in list order, and position applies after rotation. The composition is robot pose · component pose · zeroed. The PLAN §6.4 math (zeroed = T0⁻¹) is correct as written. The "must be confirmed" paragraph is replaced with the confirmed rule.
    - **Camera FOV needs a correction.** AdvantageScope's docs call `fov` the horizontal field of view, but the renderer computes the vertical FOV as `fov / aspect` (a linear division, not the trigonometric conversion). Writing the true horizontal FOV makes the view too narrow. For the 2026 FRONT_LEFT camera, writing 69.5° renders a 65.0° horizontal view. The converter should write `fov = aspect × true vertical FOV`, which is 75.0° for that camera, so the rendered view matches the real camera. This only changes how the AdvantageScope camera view looks. The generated `Transform3d` values are not affected. See B5.
    - **Mesh output rules for Phase 2.** AdvantageScope discards any mesh without normals, ignores vertex colors and textures (color comes only from the material's base color), and treats meshes with "carpet" in the name specially. The `.glb` writer must emit normals and one material per color. See B6.
-4. **Fixtures:** the frame representation (mate connectors as dummy links on fixed joints) is still an unverified assumption until A6 runs. One generator bug is fixed in this pull request: URDF numbers were written with 6 significant digits, so the origin yaw of π/2 became 1.5708 and the URDF disagreed with `expected.json` by about 4 µrad and 1 µm. Numbers are now written at full precision. `expected.json` did not change.
+4. **Fixtures:** the frame representation (mate connectors as dummy links on fixed joints) is still an unverified assumption until A6 runs. *[Confirmed 2026-12-01, see A6.]* One generator bug is fixed in this pull request: URDF numbers were written with 6 significant digits, so the origin yaw of π/2 became 1.5708 and the URDF disagreed with `expected.json` by about 4 µrad and 1 µm. Numbers are now written at full precision. `expected.json` did not change.
 5. **Export time, size, and API calls (A10):** one API export of the 2026 robot took 63 s to translate and 74 s including the 43 MB download, using 11 API calls (1 request, 9 status polls at 5 s, 1 download). The 2025 API export is not timed yet. Sizes: 2026 zip 43 MB (212 MB unzipped, about 6.3 million triangles); 2025 zip 101 MB (379 MB unzipped). Built unreduced, the 2026 model is about 180 MB of `.glb`, so Phase 2 must cut it by roughly 10×. API timing and call counts still need the keys.
 
 ## Section B: AdvantageScope semantics
@@ -188,9 +188,37 @@ The roles are inferred from the tree and part counts, so the Design leads should
 
 Joint names are the mate names lowercased, with spaces and punctuation turned into `_` (`Revolute 1` → `revolute_1`, `Fastened 2 (3) (1) (1)` → `fastened_2__3___1___1_`). Repeats across subassemblies get `_1`, `_2`, … suffixes. Non-ASCII part names survive (`零件5_12`). A `j_` mate named in lowercase with underscores will therefore arrive unchanged. Still to confirm by renaming one mate on the copy: that the `j_` prefix is kept exactly, and which instance gets the suffix when a subassembly with a `j_` mate is used twice.
 
-### A6, A7: not yet tested
+### A6: mate connectors export as empty links on fixed joints (answered 2026-12-01)
 
-Neither copy has `ascope_origin`, `cam_` or `frame_` mate connectors, or relations, so how connectors and relations export is still unknown. Neither export has any `<mimic>` element.
+A new robot exported by Bill on 2026-12-01 has an `ascope_origin` mate connector on a cube on the bellypan. In the URDF, the connector is an empty link named after it, with a tiny `<inertial>` and no `<visual>`, on a fixed joint with the same name whose parent is the part it sits on:
+
+```xml
+<link name="ascope_origin">
+    <inertial>
+        <mass value="1e-09" />
+        <origin xyz="0 0 0" rpy="0 -0 0" />
+        <inertia ixx="4e-14" ixy="0" ixz="0" iyy="4e-14" iyz="0" izz="4e-14" />
+    </inertial>
+</link>
+...
+<joint name="ascope_origin" type="fixed">
+    <origin xyz="8.67362e-19 -5.26427e-17 -1.04083e-17" rpy="3.14159 -0 0" />
+    <axis xyz="0 0 1" />
+    <parent link="origin_cube_2" />
+    <child link="ascope_origin" />
+</joint>
+```
+
+This is what `export.py` assumed, and what the fixtures model (they name the joint `<connector>_frame`, which does not matter: cad2ascope finds frames by link name). Onshape writes numbers with 6 significant digits, so the half turn comes out as `3.14159`, about 3 µrad short of π.
+
+Two more findings from the same export:
+
+- **The connector's +Z pointed down** (`rpy="3.14159 -0 0"`: +X right, +Z flipped), because a mate connector's Z follows the face it snaps to. The robot built without a complaint and rendered upside down. Bill decided cad2ascope should turn the frame over itself (DECISIONS #18, PLAN §4 C2, `docs/origin-flip-plan.md`).
+- **"Export rigid subassemblies as a single link" drops connectors.** With it on, a connector inside a rigid subassembly is lost with the rest of the subassembly's structure. The "is not in the export" error now says to turn the option off.
+
+### A7: not yet tested
+
+Neither pilot copy has relations, so how they export is still unknown. Neither export has any `<mimic>` element.
 
 ### A9: colors are kept
 
@@ -213,9 +241,9 @@ A second 2026 export with "Export rigid subassemblies as a single link" turned o
 Both build to the same model, because cad2ascope merges fastened parts itself. The option still costs something:
 
 - The grounded turret plate is merged into `root`, so cad2ascope can no longer see or report it, although the hood still does not ride on the turret. Unmated parts disappear from view the same way.
-- If mate connectors arrive as links on fixed joints (A6, untested), this option would likely merge them into their parent part and lose `ascope_origin`, `cam_` and `frame_` frames.
+- Mate connectors arrive as links on fixed joints (A6), and with this option on, a connector inside a rigid subassembly is dropped, losing `ascope_origin`, `cam_` and `frame_` frames (confirmed 2026-12-01).
 
-Recommendation: keep the option **off** for cad2ascope. Revisit after A6 if connectors survive it and the smaller URDF matters.
+Recommendation: keep the option **off** for cad2ascope.
 
 ### What Bill needs to provide
 

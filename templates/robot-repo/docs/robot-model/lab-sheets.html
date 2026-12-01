@@ -43,15 +43,15 @@
     <li>Closed loops (four-bars): fasten all but one joint in AdvantageScope.</li>
     <li>Stages driven by one motor: link the Sliders with a linear relation.</li>
     <li>Cameras: connector <code>cam_NAME</code> at the lens center (+X out of the lens, +Z up). Measured points: <code>frame_name</code>.</li>
-    <li>Pose every <code>j_</code> mate at code zero, save Named Position <code>ascope_zero</code>, create a Version.</li>
+    <li>Pose every <code>j_</code> mate at code zero and save Named Position <code>ascope_zero</code>.</li>
   </ul>
   <h2>On a team laptop (needs uv)</h2>
   <ol>
     <li>Export: right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Medium, rigid subassemblies <b>off</b>.</li>
     <li><code>uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope inspect export.zip</code>: every <code>j_</code> mate says MOVES; fix any Notes.</li>
-    <li><code>&hellip; cad2ascope init export.zip --name "1076 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions, <code>onshape_url</code>.</li>
+    <li><code>&hellip; cad2ascope init export.zip --name "1076 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions.</li>
     <li><code>&hellip; cad2ascope run --zip export.zip</code>, then wire <code>RobotVisualizer</code> and <code>visualizer.set(...)</code> calls; <code>./gradlew test</code>.</li>
-    <li>Mentor: copy the workflow, add secrets <code>ONSHAPE_ACCESS_KEY</code> / <code>ONSHAPE_SECRET_KEY</code> and variable <code>ONSHAPE_BASE_URL</code>, allow Actions to write and open pull requests, add <code>cad/drops/.gitkeep</code>, add <code>!cad/drops/*.zip</code> to <code>.gitignore</code>.</li>
+    <li>Mentor: copy the workflow, allow Actions to write and open pull requests, add <code>cad/drops/.gitkeep</code>, add <code>!cad/drops/*.zip</code> to <code>.gitignore</code>.</li>
     <li>Do P2 once to confirm.</li>
   </ol>
   <footer>Full version: docs/robot-model/P1-season-setup.md</footer>
@@ -59,12 +59,11 @@
 
 <section class="sheet">
   <header><h1>P2. Update the model</h1><span class="meta">Any student &middot; whenever CAD changes &middot; ~2 minutes of clicks</span></header>
-  <h2>Route A: Run workflow</h2>
   <ol>
-    <li>Onshape: Named Position <code>ascope_zero</code>, then <b>create a Version</b> with a clear name (&ldquo;Week 4, new intake plates&rdquo;).</li>
-    <li>GitHub: <b>Actions</b> &rarr; <b>Update robot model</b> &rarr; <b>Run workflow</b>. Leave blank for the newest Version.</li>
-    <li>Wait 5 to 15 minutes for the pull request on <code>robot-model/update</code>.</li>
-    <li>Read the pull request top to bottom:
+    <li>Onshape: <code>AdvantageScope</code> configuration, Named Position <code>ascope_zero</code> &rarr; right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Medium, rigid subassemblies <b>off</b> &rarr; download.</li>
+    <li>GitHub: new branch &rarr; <code>cad/drops/</code> &rarr; Add file &rarr; Upload files &rarr; <b>one</b> zip &rarr; commit.</li>
+    <li>Wait about 5 minutes. The workflow replaces the zip with the new model on your branch.</li>
+    <li>Read the report on the Actions run page, top to bottom:
       <ul>
         <li>First line says <b>Robot code changes needed</b>? &rarr; do P3.</li>
         <li>Preview images: everything attached and in place?</li>
@@ -73,14 +72,7 @@
         <li>Warnings.</li>
       </ul>
     </li>
-    <li>Ask the software lead or a mentor to review and merge. Nothing merges by itself.</li>
-  </ol>
-  <h2>Route B: no API key (drop a zip)</h2>
-  <ol>
-    <li>Onshape: AdvantageScope configuration, <code>ascope_zero</code> &rarr; Export &rarr; URDF, GLTF, Medium &rarr; download.</li>
-    <li>GitHub: new branch &rarr; <code>cad/drops/</code> &rarr; Add file &rarr; Upload files &rarr; <b>one</b> zip &rarr; commit.</li>
-    <li>The workflow replaces the zip with the new model on your branch. The report is on the Actions run page.</li>
-    <li>Open a pull request from your branch and ask for a review.</li>
+    <li>Open a pull request from your branch; the software lead or a mentor reviews and merges. Nothing merges by itself.</li>
   </ol>
   <div class="box warn">Run failed? Open it in Actions, find the red X step, look up the message on the P5 sheet.</div>
   <footer>Full version: docs/robot-model/P2-update-model.md</footer>
@@ -90,11 +82,11 @@
   <header><h1>P3. Add or remove a mechanism</h1><span class="meta">CAD student + programmer &middot; ~15 minutes</span></header>
   <div class="box">Adding or removing a moving mechanism changes the signals robot code must provide. The build breaks <b>on purpose</b> until the code catches up.</div>
   <ol>
-    <li><b>CAD student:</b> add or rename the Revolute/Slider mate <code>j_&hellip;</code> with limits. Pose at <code>ascope_zero</code>. Create a Version.</li>
-    <li><b>Programmer:</b> in <code>cad/advantagescope.yaml</code>, add (or remove) the joint under <code>joints</code> and its signal under <code>signals</code>. Commit.</li>
-    <li>Do P2 Route A. Expect the first line &ldquo;<b>Robot code changes needed</b>&rdquo; and a failing <code>./gradlew test</code>.</li>
-    <li><b>Programmer:</b> check out <code>robot-model/update</code>. In the subsystem's <code>periodic()</code>, add <code>visualizer.set(Signal.NEW_NAME, position)</code> (meters or radians), or delete the call for a removed signal. Push to the same branch.</li>
-    <li>Test passes &rarr; pull request goes green &rarr; review and merge.</li>
+    <li><b>CAD student:</b> add or rename the Revolute/Slider mate <code>j_&hellip;</code> with limits. Pose at <code>ascope_zero</code>.</li>
+    <li><b>Programmer:</b> in <code>cad/advantagescope.yaml</code>, add (or remove) the joint under <code>joints</code> and its signal under <code>signals</code>. Commit to a new branch.</li>
+    <li><b>CAD student:</b> do P2, uploading to that branch. Expect the first line &ldquo;<b>Robot code changes needed</b>&rdquo; and a failing <code>./gradlew test</code>.</li>
+    <li><b>Programmer:</b> pull that branch. In the subsystem's <code>periodic()</code>, add <code>visualizer.set(Signal.NEW_NAME, position)</code> (meters or radians), or delete the call for a removed signal. Push to the same branch.</li>
+    <li>Test passes &rarr; open a pull request &rarr; review and merge.</li>
   </ol>
   <footer>Full version: docs/robot-model/P3-add-mechanism.md</footer>
 </section>
@@ -120,7 +112,7 @@
   <table>
     <thead><tr><th>Message contains</th><th>Fix</th></tr></thead>
     <tbody>
-      <tr><td>&hellip;is not in the export. Add a mate connector named&hellip;</td><td>Add <code>ascope_origin</code> on the drivetrain; new Version</td></tr>
+      <tr><td>&hellip;is not in the export. Add a mate connector named&hellip;</td><td>Add <code>ascope_origin</code> on the drivetrain; export again</td></tr>
       <tr><td>&hellip;exports as several joints&hellip;</td><td>Make the <code>j_</code> mate a Revolute or Slider</td></tr>
       <tr><td>&hellip;Change it to Revolute or Slider in Onshape</td><td>Change the mate type, or remove it from the config</td></tr>
       <tr><td>&hellip;is grounded (Fixed) in Onshape&hellip;</td><td>Unfix it and mate it; only the drivetrain is Fixed</td></tr>
@@ -129,11 +121,7 @@
       <tr><td>&hellip;can move in Onshape but is not a j_ mate&hellip;</td><td>Fine if you do not animate it; else rename <code>j_&hellip;</code> and add to config</td></tr>
       <tr><td>&hellip;Did you mean&hellip;</td><td>Fix the joint name spelling</td></tr>
       <tr><td>&hellip;has no mate limits&hellip;</td><td>Set limits on the mate</td></tr>
-      <tr><td>&hellip;outside its own mate limits&hellip;</td><td>Pose at <code>ascope_zero</code>; new Version</td></tr>
-      <tr><td>&hellip;has no Versions yet&hellip; / &hellip;no Version named&hellip;</td><td>Create a Version / fix the Version name</td></tr>
-      <tr><td>&hellip;rejected the API key&hellip;</td><td>A mentor updates the repository secrets</td></tr>
-      <tr><td>&hellip;could not open the document&hellip;</td><td>Check <code>onshape_url</code>; share the document with the key owner</td></tr>
-      <tr><td>&hellip;could not export the assembly as URDF&hellip;</td><td>Fix red errors in the Onshape feature list; new Version</td></tr>
+      <tr><td>&hellip;outside its own mate limits&hellip;</td><td>Pose at <code>ascope_zero</code>; export again</td></tr>
       <tr><td>&hellip;Drop one Onshape export at a time&hellip;</td><td>Leave exactly one zip in <code>cad/drops/</code></td></tr>
       <tr><td>&hellip;over mesh.triangle_budget&hellip;</td><td>Add patterns to <code>mesh.exclude_names</code></td></tr>
       <tr><td>Robot code changes needed</td><td>Do P3</td></tr>

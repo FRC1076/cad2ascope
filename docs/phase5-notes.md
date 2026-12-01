@@ -20,7 +20,7 @@ Three pieces make PLAN §9 P2 ("Update the model", about two minutes of clicks) 
 ## Robot repo setup (once per robot repo)
 
 - Copy the workflow to `.github/workflows/update-robot-model.yml`.
-- Repository secrets `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` (the read-only key); repository variable `ONSHAPE_BASE_URL` = `https://aaps.onshape.com`.
+- Only for the Onshape API route, set aside 2026-11-29 (DECISIONS #17): repository secrets `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` (the read-only key) and repository variable `ONSHAPE_BASE_URL` = `https://aaps.onshape.com`. The drop route needs none of them.
 - Settings > Actions > General > Workflow permissions: "Read and write permissions", and "Allow GitHub Actions to create and approve pull requests".
 - `cad/advantagescope.yaml`, and an empty `cad/drops/` (a `.gitkeep` file) so students can upload into it from the web UI.
 - `!cad/drops/*.zip` at the end of `.gitignore`: WPILib's `.gitignore` has `*.zip`, which blocks committing a drop with git (found in the test repo, 2026-11-25).
@@ -53,9 +53,11 @@ Three problems found and fixed in the same pull request as these notes:
 ## Not verified: Phase 5 exit criterion (PLAN §11, "P2 works from a MacBook browser")
 
 Still open after the test repo runs:
-- the Onshape route (Run workflow), which needs the secrets, `robot.onshape_url` and a Version;
-- the export cache restoring, which only the Onshape route uses;
 - a student doing P2 from a MacBook browser (the runs above were pushed with git).
+
+Deferred with the Onshape API route (2026-11-29, DECISIONS #17), so not part of the exit check for now:
+- the Onshape route (Run workflow), which needs the secrets, `robot.onshape_url` and a Version;
+- the export cache restoring, which only the Onshape route uses.
 
 Also note: commits pushed by the workflow's `GITHUB_TOKEN` do not start other workflows, so the robot repo's own build check will not rerun on the bot's commit until someone pushes again. That is GitHub's rule to prevent loops.
 

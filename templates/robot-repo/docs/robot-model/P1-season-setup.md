@@ -2,7 +2,7 @@
 
 **Who:** Design leads with a programmer. **When:** once per robot, early in the season. **Time:** about 1 hour.
 
-This teaches the main assembly a few habits so every later update is one click. Do it in the main assembly the whole team uses; nothing here changes how the robot looks in the normal design view.
+This teaches the main assembly a few habits so every later update is one export and one upload. Do it in the main assembly the whole team uses; nothing here changes how the robot looks in the normal design view.
 
 ## A. In Onshape (Design leads)
 
@@ -13,7 +13,7 @@ This teaches the main assembly a few habits so every later update is one click. 
 5. **No loops.** If a moving mechanism is a closed loop (a four-bar), fasten all but one of its joints in the `AdvantageScope` configuration.
 6. **Linked stages.** Where one motor drives several stages, link the stage Sliders with an Onshape linear relation.
 7. **Cameras and measured points.** At each camera's lens center, add a mate connector `cam_` plus its PhotonVision name (+X out of the lens, +Z up). At points the code measures from, add `frame_` plus a name, like `frame_turret_pivot`.
-8. **Zero pose and Version.** Move every `j_` mate to the position the robot code calls zero. Save it as a Named Position `ascope_zero`. Create a Version.
+8. **Zero pose.** Move every `j_` mate to the position the robot code calls zero. Save it as a Named Position `ascope_zero`.
 
 ## B. On a team laptop (programmer)
 
@@ -30,12 +30,11 @@ Needs [uv](https://docs.astral.sh/uv/) (no admin rights) and the robot repo.
    uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope init export.zip --name "1076 2027"
    ```
    It writes `cad/advantagescope.yaml` with one signal per `j_` mate.
-4. Edit `cad/advantagescope.yaml` with the software lead: signal names that match the code, `ratio` (relative to the part it rides on), `direction: -1` where CAD and code disagree, and `zero_offset_deg` or `zero_offset_m` if needed. Paste the assembly URL into `robot.onshape_url` and set `robot.configuration: "Export=AdvantageScope"`. If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen` (2027 renamed WPILib's packages).
+4. Edit `cad/advantagescope.yaml` with the software lead: signal names that match the code, `ratio` (relative to the part it rides on), `direction: -1` where CAD and code disagree, and `zero_offset_deg` or `zero_offset_m` if needed. If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen` (2027 renamed WPILib's packages).
 5. Build once locally to check: `uvx --from git+https://github.com/FRC1076/cad2ascope cad2ascope run --zip export.zip`. It writes the model, `RobotModel.java`, and, the first time only, `RobotVisualizer.java` and `SweepRobotModel.java`.
 6. Wire `RobotVisualizer` into `RobotContainer` and add `visualizer.set(Signal.X, position)` in each subsystem's `periodic()`. Run `./gradlew test`.
 7. **Repo settings (a mentor, once):**
    - Copy `update-robot-model.yml` into `.github/workflows/`.
-   - Add the repository secrets `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` (read-only key) and the variable `ONSHAPE_BASE_URL`.
    - Under Settings > Actions > General, allow read and write permissions and allow Actions to create pull requests.
    - Add an empty `cad/drops/.gitkeep`.
    - Add the line `!cad/drops/*.zip` at the end of `.gitignore`. WPILib's `.gitignore` ignores every `.zip`, so without it a dropped export cannot be committed from a laptop.

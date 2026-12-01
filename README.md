@@ -31,7 +31,9 @@ Needs [uv](https://docs.astral.sh/uv/) (no admin rights). Run from the robot rep
    ```
 5. In AdvantageScope, choose App > Use Custom Assets Folder and pick `assets/advantagescope`.
 
-With an Onshape API key (read-only is enough), `cad2ascope run` exports the latest Version itself, cached by Version. In GitHub Actions, the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) turns an update into one click that opens a pull request, or accepts a hand-exported zip dropped into `cad/drops/` with no key at all.
+In GitHub Actions, the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) takes a hand-exported zip dropped into `cad/drops/` on a branch and commits the model, code and previews back to it. No API key is needed. This is the supported route: an export takes a student about a minute.
+
+The tool can also export straight from Onshape with a read-only API key (`cad2ascope fetch`, and the workflow's Run workflow button). That route is built and tested against a fake server but set aside for now; it has not run against the real API in a robot repo.
 
 ## Commands
 
@@ -41,8 +43,8 @@ With an Onshape API key (read-only is enough), `cad2ascope run` exports the late
 | `init <zip>` | Write a starter `cad/advantagescope.yaml` |
 | `build <zip>` | Build the AdvantageScope folder, `manifest.json` and `report.md` |
 | `codegen <zip>` | Write `RobotModel.java` and its test |
-| `fetch` | Export through the Onshape API (keys from `ONSHAPE_ACCESS_KEY` / `ONSHAPE_SECRET_KEY`) |
-| `run` | `fetch` (or `--zip`), then `build` and `codegen` |
+| `fetch` | Export through the Onshape API (keys from `ONSHAPE_ACCESS_KEY` / `ONSHAPE_SECRET_KEY`; set aside for now) |
+| `run` | `--zip` (or `fetch`), then `build` and `codegen` |
 | `render <folder>` | Preview PNGs and the zero-pose check |
 | `ci` | Everything the GitHub Actions workflow runs |
 

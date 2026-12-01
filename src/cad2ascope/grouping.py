@@ -5,6 +5,8 @@
 - Fixed joints always merge.
 - Components are numbered in depth-first order from the URDF root, children visited in joint-name order.
 - T0 for a component is its root link frame (the articulated joint's child frame) in robot frame at q = 0.
+- Robot frame is the origin connector's frame, turned 180 degrees about its +X axis when the connector's +Z points
+  down in the export (most of the robot below it). See ``origin_is_flipped``.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import difflib
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -23,6 +26,11 @@ from cad2ascope.transforms import invert
 from cad2ascope.urdf import Joint, Robot
 
 UNITS_FOR = {"revolute": "rad", "continuous": "rad", "prismatic": "m"}
+# Rx(pi), written out exactly so a flipped connector gives the same numbers as an upright one.
+FLIP = np.diag([1.0, -1.0, -1.0, 1.0])
+# Below this fraction of the robot's height, the gap between "above" and "below" the connector is too close to call.
+FLIP_MARGIN = 0.1
+Heights = tuple[float, float] | None  # (z_min, z_max) of the visible parts in the origin frame
 DEFAULT_PART_NAME = re.compile(r"^(part|part studio|mate connector|revolute|slider|fastened)[ _]*\d+", re.IGNORECASE)
 
 
@@ -56,6 +64,7 @@ class Model:
     frozen: list[Joint]
     group_of: dict[str, int | None]  # link -> component index, None = base
     warnings: Warnings = field(default_factory=Warnings)
+    origin_flipped: bool = False  # the connector's +Z pointed down, so robot frame is it turned over about +X
     _world: dict[str, np.ndarray] = field(default_factory=dict)
 
     def link_pose(self, link: str) -> np.ndarray:
@@ -115,8 +124,34 @@ def _check_listed_joint(name: str, jc: JointConfig, joint: Joint | None, robot: 
     return problems
 
 
-def build_model(robot: Robot, cfg: Config) -> Model:
-    """Group the robot into a base model and components. Raises CadError for anything the student must fix."""
+def origin_is_flipped(heights: Heights, origin: str, warnings: Warnings) -> bool:
+    """Whether the origin connector's +Z points down, from the robot's lowest and highest points in its frame.
+
+    A robot stands on the floor and rises from it, so with +Z up most of it is above the connector: z_max > -z_min.
+    When the two are within FLIP_MARGIN of the robot's height, leave the frame alone and warn. Only the 180 degree
+    case is handled: a sideways Z or a backward X cannot be told from the geometry (PLAN §4 C2).
+    """
+    if heights is None:
+        return False
+    z_min, z_max = heights
+    if abs(z_max + z_min) < FLIP_MARGIN * (z_max - z_min):
+        warnings.add(
+            f"{origin} is near the middle of the robot's height, so cad2ascope cannot tell whether its Z axis points "
+            f"up or down, and left it as it is. In Onshape, put the {origin} mate connector on the floor plane at the "
+            "center of the frame, with the blue Z arrow pointing up (PLAN §4 C2)."
+        )
+        return False
+    return -z_min > z_max
+
+
+def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heights] = None) -> Model:
+    """Group the robot into a base model and components. Raises CadError for anything the student must fix.
+
+    ``heights`` is (z_min, z_max) of every visible part in the origin frame (meshes.heights_in_frame), or a function
+    returning it. A function is called only after the joint and origin checks, so a problem in the config is
+    reported before any mesh is read. With heights, an origin connector whose +Z points down is turned over; without
+    them (bare-URDF unit tests), no check is made.
+    """
     warnings = Warnings()
 
     problems: list[str] = []
@@ -138,7 +173,10 @@ def build_model(robot: Robot, cfg: Config) -> Model:
     world = robot.world_poses()
     for note in onshape_notes(robot, origin):
         warnings.add(note)
+    flipped = origin_is_flipped(heights() if callable(heights) else heights, origin, warnings)
     robot_from_world = invert(world[origin])
+    if flipped:
+        robot_from_world = FLIP @ robot_from_world
 
     articulated = set(cfg.joints)
     group_of: dict[str, int | None] = {robot.root: None}
@@ -245,4 +283,4 @@ def build_model(robot: Robot, cfg: Config) -> Model:
             "reports are readable."
         )
 
-    return Model(robot, cfg, robot_from_world, base_links, components, frozen, group_of, warnings, world)
+    return Model(robot, cfg, robot_from_world, base_links, components, frozen, group_of, warnings, flipped, world)

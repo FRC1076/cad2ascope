@@ -124,6 +124,12 @@ def _codegen(model, cameras, frames, source: str, repo_root: str) -> None:
 def _print_build(result) -> None:
     for w in result.warnings:
         print(f"Warning: {w}", file=sys.stderr)
+    if result.model.origin_flipped:
+        origin = result.model.config.robot.origin_frame
+        print(
+            f"{origin}'s Z axis pointed down in the export, so cad2ascope turned the robot frame over. "
+            "Nothing needs to change in Onshape."
+        )
     comps = len(result.model.components)
     print(
         f"Built {result.folder}: base model + {comps} moving component{'s' if comps != 1 else ''}, "

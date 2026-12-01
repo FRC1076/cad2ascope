@@ -51,7 +51,8 @@ All the work runs in **native Python on the laptop, the same code CI runs**, so 
 ```
 Laptop
 ------
-uvx … cad2ascope app [--repo PATH] [--port N]
+uvx … cad2ascope app
+  (options: --repo-root, --config, --port, --no-browser)
   └─ Python stdlib HTTP server on 127.0.0.1, random port, random token in the URL
        ├─ serves the shared interface (index.html, app.js, style.css)
        ├─ POST /api/build      zip + robot choice → runs build() and render_folder() in a worker thread

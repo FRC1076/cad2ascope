@@ -55,17 +55,18 @@ AdvantageScope reads these files with `src/hub/dataSources/wpilog/WPILOGDecoder.
 It's built from `manifest.json` alone, so it works on any built robot folder, at 50 Hz (every 20,000 µs):
 
 1. **Hold the export pose for 1 second.** Every signal is at its zero offset, so the components sit exactly where Onshape exported them.
-2. **Each signal on its own**, in manifest order: ease from the export pose to the signal's minimum, then to its maximum, then back, over about 4 seconds. Continuous joints, which have no limits, make one full turn. A prismatic joint with no limits stays put, and the command says so.
-3. **All signals together**, the same way, so linked mechanisms such as a cascade elevator and a wrist move at once.
-4. **Hold the export pose for 1 second.**
+2. **A slow spin in place.** *[Added 2026-12-01, Bill:]* `RobotPose` turns one full 360° turn about the robot's vertical axis, counterclockwise seen from above (positive yaw in WPILib's frame). It takes about 8 seconds, easing in and out, the way a swerve drive spins in place. The position stays fixed, and the mechanisms hold the export pose, so the student sees the whole robot from every side before anything moves. The spin ends facing the start direction.
+3. **Each signal on its own**, in manifest order: ease from the export pose to the signal's minimum, then to its maximum, then back, over about 4 seconds. Continuous joints, which have no limits, make one full turn. A prismatic joint with no limits stays put, and the command says so.
+4. **All signals together**, the same way, so linked mechanisms such as a cascade elevator and a wrist move at once.
+5. **Hold the export pose for 1 second.**
 
-For a robot with one or two signals, that's about 15 seconds.
+For a robot with one or two signals, that's about 23 seconds.
 
 The log entries:
 
 | Entry | Type | What it holds |
 | --- | --- | --- |
-| `RobotPose` | `struct:Pose3d` | A fixed spot on the field, so the robot isn't half off the edge at the field corner |
+| `RobotPose` | `struct:Pose3d` | A fixed spot on the field, so the robot isn't half off the edge at the field corner, turning only during the spin |
 | `ComponentPoses` | `struct:Pose3d[]` | `component_poses(...)` at each step, in component order, the same order as `config.json` |
 | `Signals/<name>` | `double` | Each signal's value, so a line graph shows what's moving |
 
@@ -93,7 +94,8 @@ The exact clicks are to be confirmed in the current AdvantageScope during the ma
   - `nested_chain`: a turret with a hood on it, plus a camera on each;
   - `coupled`: a cascade elevator, linked by a relation, with a wrist.
 - **Repeatability:** writing the same folder twice gives identical bytes. A golden `sweep.wpilog` for one fixture catches accidental format changes.
-- **Edge cases:** a robot with no moving components still gets a valid log, holding just `RobotPose` and an empty `ComponentPoses`.
+- **The spin:** `RobotPose`'s yaw only ever increases, from 0 to 360°, its position never changes, it ends where it started, and the components hold the export pose throughout. The Java read-back checks this with `Pose3d.struct` too.
+- **Edge cases:** a robot with no moving components still gets a valid log, holding just `RobotPose`, which still spins, and an empty `ComponentPoses`.
 - **Real export:** the team's test robot, built from today's export with `j_elevator` listed, sweeps its elevator over the 1.63 m of travel the previews show.
 - **Manual check (Bill):** open the log in AdvantageScope, the current release that robot repos use, and confirm the mechanisms move as in the previews.
 
@@ -109,7 +111,7 @@ The exact clicks are to be confirmed in the current AdvantageScope during the ma
 1. **Field position:** where `RobotPose` puts the robot. The proposal is a fixed spot a couple of meters in from the blue alliance wall, facing downfield. It could also be a `sweep_log:` option in the config.
 2. **When it's written:** a separate command, as proposed, or by every build, which would add a file outside the robot folder.
 3. **The workflow template:** whether CI writes the log next to the previews and links it in the report.
-4. **Sweep timing:** about 4 seconds per signal, eased, as proposed.
+4. **Timing:** an 8-second spin, then about 4 seconds per signal, eased, as proposed.
 
 ## Not in this change
 

@@ -5,6 +5,8 @@ Exported from the plan doc on 2026-11-25. The doc is the living version; this co
 
 A student should be able to go from "the robot changed in Onshape" to "the new robot moves in AdvantageScope" in one click and about 15 minutes of waiting, with no hand-tuned numbers. This plan covers the CAD conventions, the converter software, the generated robot code, where it runs, and the student procedures. Items marked [CONFIRM] are decisions for Bill or the named owner (see `DECISIONS.md`).
 
+*[Changed 2026-11-29, Bill:]* for now, a student exporting a URDF zip from Onshape and dropping it in `cad/drops/` is the supported route. An export takes about a minute, and the direct API route adds a lot of development and setup work. The API route stays in the code and its tests but is set aside: no new work on it, no Onshape secrets in robot repos, and its exit checks are deferred (DECISIONS #17). Notes marked like this one show what changed.
+
 **Contents**
 
 1. §1 Purpose and scope
@@ -26,7 +28,7 @@ The goal is a repeatable pipeline that turns the main robot assembly in Onshape 
 
 **In scope.**
 
-- Export from the team's Onshape Enterprise (aaps.onshape.com), driven by the API or by a manual export as a fallback.
+- Export from the team's Onshape Enterprise (aaps.onshape.com), driven by the API or by a manual export as a fallback. *[Changed 2026-11-29, Bill:]* the manual export is the supported route; the API route is set aside.
 - Automatic split of the robot into a base model and one model per moving mechanism, including nested chains (hood on a turret, wrist on an elevator carriage).
 - Exact calculation of every `zeroedRotations` and `zeroedPosition` value, so the calibration steps in the AdvantageScope docs go away.
 - A generated Java class that computes the `Pose3d[]` component array from joint values.
@@ -110,6 +112,8 @@ The pipeline needs seven habits from the CAD subteam, and most of them are alrea
 Good part and subassembly names ("Elevator Carriage", not "Part 14") make the reports and generated code readable. The converter warns about default names.
 
 ## §5 Onshape API access
+
+*[Changed 2026-11-29, Bill:]* this whole section is set aside for now. The client is built and tested (Phase 4), but robot repos do not get the key or secrets, and students use the no-key route at the end of this section.
 
 One mentor-owned, read-only API key pair, stored only as GitHub repository secrets, covers every student. Students never see or handle the key.
 
@@ -290,10 +294,12 @@ The pipeline also generates the robot-to-camera transforms that vision code need
 
 GitHub Actions is the main route because it works from any browser, including district MacBooks where students cannot install software. Team Windows laptops get a local route for fast iteration while setting up the CAD conventions.
 
+*[Changed 2026-11-29, Bill:]* on every machine the input is a zip the student exported by hand. The Run workflow row and the API key column describe the route set aside for now.
+
 | Machine | How a student runs it | Needs installed | Uses the API key |
 | --- | --- | --- | --- |
-| District MacBook | GitHub, Actions tab, "Update robot model", Run workflow | Nothing | Yes, through repo secrets |
-| District MacBook, no API | Upload an Onshape URDF zip to `cad/drops/` on a branch in the GitHub web UI | Nothing | No |
+| District MacBook | Upload an Onshape URDF zip to `cad/drops/` on a branch in the GitHub web UI | Nothing | No |
+| District MacBook, API route (set aside) | GitHub, Actions tab, "Update robot model", Run workflow | Nothing | Yes, through repo secrets |
 | Team Windows laptop | `./gradlew updateRobotModel`, or `cad2ascope run` in a terminal | WPILib, `uv` | Optional; a manual zip works without it |
 | Team laptop or mentor computer, checking CAD only | `cad2ascope app`: a page in the browser builds the model, previews and report (no robot code) | `uv` | No |
 | Team Windows PC, personal device, or mentor or faculty computer (viewing) | Pull the repo, point AdvantageScope at `assets/advantagescope` | AdvantageScope | No |
@@ -311,13 +317,13 @@ GitHub Actions is the main route because it works from any browser, including di
 
 *[As built in Phase 5, see `docs/phase5-notes.md`:]* the workflow runs one command, `cad2ascope ci`, then `./gradlew test`. A zip dropped on a branch other than the default branch is processed and the result committed back onto that branch, so the student's own pull request updates; every other run opens or updates `robot-model/update`. If `./gradlew test` fails the pull request still opens and the job then fails, because an added or removed joint is meant to break the build until the subsystems catch up (§9 P3). Preview renders and the zero-pose check (§10.3 item 2) are in the pull request body.
 
-A typical run should take 5 to 15 minutes, almost all of it Onshape's translation time. *[Phase 0 measured]* the 2026 robot's API export at 63 s of translation and 74 s including download, so most of a CI run will be installing tools and running `./gradlew test`.
+A typical run should take 5 to 15 minutes (*[Changed 2026-11-29, Bill:]* about a minute in the test repo with a dropped zip), almost all of it Onshape's translation time. *[Phase 0 measured]* the 2026 robot's API export at 63 s of translation and 74 s including download, so most of a CI run will be installing tools and running `./gradlew test`.
 
 ### 8.2 Local route on team laptops
 
 *[Added 2026-11-29, see `docs/local-app-plan.md`:]* `cad2ascope app` serves a check page on 127.0.0.1: pick an export and a config (the robot repo's, an uploaded one, or a starter made from the export), and it shows the report and previews and leaves the model in a folder AdvantageScope can use. It writes no robot code; the full route (workflow or `cad2ascope run`) does that. Its output is byte-for-byte the same as `cad2ascope build` plus `render`.
 
-A Gradle task `updateRobotModel` in the robot repo calls `uv run cad2ascope run`, so programmers already in VS Code use a familiar command. It reads API keys from environment variables if present and otherwise asks for a URDF zip path. Keys should live only on mentor-managed laptops, not on shared ones. [CONFIRM which laptops]
+A Gradle task `updateRobotModel` in the robot repo calls `uv run cad2ascope run`, so programmers already in VS Code use a familiar command. It reads API keys from environment variables if present and otherwise asks for a URDF zip path. Keys should live only on mentor-managed laptops, not on shared ones. [CONFIRM which laptops] *[Changed 2026-11-29, Bill:]* programmers use `./gradlew updateRobotModel -Pzip=export.zip`; no laptop needs a key while the API route is set aside.
 
 ### 8.3 Where the files live
 
@@ -342,6 +348,8 @@ Five short procedures cover every student task. Each one becomes a page in the r
 7. Paste the assembly URL into `cad/advantagescope.yaml`, commit, and run P2.
 
 ### P2. Update the model (any student, about 2 minutes of clicks)
+
+*[Changed 2026-11-29, Bill:]* P2 is now the zip drop: export from Onshape at `ascope_zero`, upload the zip to `cad/drops/` on a branch, wait for the workflow, read the report, open a pull request. The steps below are the original API version, set aside.
 
 1. In Onshape, put the robot in the `ascope_zero` position and create a Version with a clear name ("Week 4, new intake plates").
 2. In the robot repo on GitHub, open Actions, choose "Update robot model", and click Run workflow.
@@ -399,7 +407,7 @@ Names are taken from the subsystem folders in each code repo. The CAD may split 
 
 ### 10.3 Pass criteria for each pilot
 
-1. P2 runs from a MacBook browser and opens a pull request with no file edits.
+1. P2 runs from a MacBook browser and opens a pull request with no file edits. *[Changed 2026-11-29, Bill:]* with a dropped zip; the only file a student adds is the export.
 2. With component poses at zero, the model looks identical to the model with no poses published. A screenshot diff from `cad2ascope render` checks this.
 3. A simulation command sweeps each joint from its lower to its upper mate limit. In AdvantageScope every component stays attached at its joint through the whole sweep, checked by a student watching a replay.
 4. For 2026, real match logs replay with mechanisms moving correctly, using a code branch with the visualizer added and AdvantageKit replay. No 2025 logs are available, so the 2025 robot is checked with the simulation sweep only.
@@ -411,7 +419,7 @@ Names are taken from the subsystem folders in each code repo. The CAD may split 
 
 Build it in eight phases, each ending in a pull request and a stop for Bill's review. Phase 0 matters most, because two facts the design rests on are unverified. The goal is Phases 0 to 5 done before the January 2027 kickoff, so the 2027 robot uses the pipeline from its first assembly. [CONFIRM target]
 
-*Status on 2026-11-26:* the code for Phases 0 to 6 is merged to `main` (pull requests #1 to #7; Phase 4 was built before Phase 3). Follow-ups #9 to #12 added a robot-code trial on the 2026 code, a test robot repo, and support for WPILib 2027. Everything that can be done without a person is done; the remaining exit criteria wait on people. `docs/HUMAN-CHECKLIST.md` lists the 18 items and where to start (the Onshape edits on the 2026 copy unblock most of them).
+*Status on 2026-11-26:* the code for Phases 0 to 6 is merged to `main` (pull requests #1 to #7; Phase 4 was built before Phase 3). Follow-ups #9 to #12 added a robot-code trial on the 2026 code, a test robot repo, and support for WPILib 2027. Everything that can be done without a person is done; the remaining exit criteria wait on people. `docs/HUMAN-CHECKLIST.md` lists the items and where to start (the Onshape edits on the 2026 copy unblock most of them). On 2026-11-29 Bill set the API route aside in favor of the zip drop, so Phase 4's Version route and Phase 5's Onshape-route check are deferred, not pending.
 
 | Phase | Merged | Exit criterion |
 | --- | --- | --- |
@@ -419,8 +427,8 @@ Build it in eight phases, each ending in a pull request and a stop for Bill's re
 | 1. Core build | #2 | Builds the real 2026 export. Line-up at zero in AdvantageScope itself not yet checked (needs the CAD edits and a team laptop). |
 | 2. Mesh reduction | #3 | Size met: 2026 at 13.0 MB and 2025 at 14.6 MB, both under 300,000 triangles. Loads in about 0.16 s on an Apple M5 Mac; a team laptop is not yet measured (decision #5). |
 | 3. Code generation | #5, #10, #12 | Generated Java compiles and passes its tests against WPILib 2026 and 2027 alpha-8, in CI too. Wired into the 2026 code for the hood alone, where the sweep passes (§10.3 item 3). The other joints, and §10.3 item 7, wait on the CAD edits. |
-| 4. Onshape API | #4 | `run` works end to end from a URL (workspace route, 82 s, 11 calls; cached re-run 1 call). Version route waits on a Version in the copy. |
-| 5. CI | #6, #11 | Both drop routes (commit-back and pull request) pass in a test robot repo, and the preview images display in the pull request page. The Onshape route and P2 from a MacBook browser are not yet checked. |
+| 4. Onshape API | #4 | `run` works end to end from a URL (workspace route, 82 s, 11 calls; cached re-run 1 call). Set aside 2026-11-29; the Version route check is deferred with it. |
+| 5. CI | #6, #11 | Both drop routes (commit-back and pull request) pass in a test robot repo, and the preview images display in the pull request page. P2 by a student from a MacBook browser is not yet checked. The Onshape route is set aside (deferred). |
 | 6. Documentation | #7 | Procedures P1 to P5, printable sheets, README and CLAUDE.md done. New-student test (§10.3 item 6) pending. |
 | 7. Pilots and handover | | Not started: waits on HUMAN-CHECKLIST items 1 to 11. |
 
@@ -434,8 +442,8 @@ Build it in eight phases, each ending in a pull request and a stop for Bill's re
 2. **Phase 1, core build from a zip.** `inspect`, `init`, and `build` working from a manual zip, with the grouping, frame, and zeroed-transform logic and all §10.1 tests except the mesh budget. Exit when the 2026 pilot builds and its components line up at zero in AdvantageScope.
 3. **Phase 2, mesh reduction.** Filtering, merging by material, decimation, and `NOSIMPLIFY` tagging. Exit when both pilots meet the size and load-time targets, with sizes recorded for the Git LFS decision.
 4. **Phase 3, code generation.** `RobotModel.java`, `RobotModelTest.java`, the `RobotVisualizer` template, and a joint-sweep simulation command. Add the camera and frame transforms (§7.4). Wire them into a branch of the 2026 code repo. Exit when §10.3 items 2, 3, and 7 pass.
-5. **Phase 4, Onshape API.** `fetch` with versioned caching, backoff, and call counting. Exit when `run` works end to end from a URL.
-6. **Phase 5, CI.** The GitHub Actions workflow, zip drops, pull request creation, and preview renders. Exit when P2 works from a MacBook browser.
+5. **Phase 4, Onshape API.** `fetch` with versioned caching, backoff, and call counting. Exit when `run` works end to end from a URL. (*[Changed 2026-11-29, Bill:]* set aside.)
+6. **Phase 5, CI.** The GitHub Actions workflow, zip drops, pull request creation, and preview renders. Exit when P2 works from a MacBook browser. (*[Changed 2026-11-29, Bill:]* P2 by zip drop.)
 7. **Phase 6, documentation.** Procedures P1 to P5 in the robot repo, the printable lab sheets, and an updated `CLAUDE.md` in the converter repo.
 8. **Phase 7, pilots and handover.** Run §10.3 on both robots, fix what students trip on, then set up the 2027 robot at kickoff.
 

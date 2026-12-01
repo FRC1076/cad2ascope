@@ -5,6 +5,8 @@
 robot:
   name: "1076 2027"                 # shown in AdvantageScope's robot list; must be unique
   folder: Robot_1076_2027           # output folder under assets/advantagescope/
+  # The next three are used only by the Onshape API route, which is set aside for now (PLAN §8.1). The normal route
+  # is a zip exported by hand and dropped in cad/drops/; leave them out or as they are.
   onshape_url: https://aaps.onshape.com/documents/000000000000000000000000/w/000000000000000000000000/e/000000000000000000000000   # placeholder: paste your assembly URL
   configuration: "Export=AdvantageScope"
   version: latest                   # "latest" or an Onshape version name

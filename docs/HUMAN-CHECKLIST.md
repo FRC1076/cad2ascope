@@ -1,18 +1,20 @@
 # What needs a person
 
-Status as of 2026-11-26, after Phases 0 to 6 merged and the follow-up checks in pull requests #9 to #12. Everything below is blocked on a person, not on code: what could be done without one is done.
+Status as of 2026-11-29, after Phases 0 to 6 merged and the follow-up pull requests #9 to #13. Everything below is blocked on a person, not on code: what could be done without one is done.
+
+**Exporting by hand is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route is set aside, so the items that only it needed are under "Deferred" at the end and block nothing.
 
 ## Where to start
 
 Most items wait on items 1 and 2. The Onshape edits on the 2026 copy unblock:
-- the Onshape route in CI (5);
+- a student updating the model from a MacBook browser (5);
 - the full robot-code wiring (6);
 - the sweep check (7);
 - match-log replay (8);
 - the camera review (9);
 - Phase 0's last two answers.
 
-Tag a release (15) before any robot repo depends on the workflow. The decisions (12 to 16) can be made any time.
+Tag a release (15) before any robot repo depends on the workflow. The decisions (12, 14 to 16) can be made any time.
 
 ## Checklist
 
@@ -23,7 +25,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 4. Approve the proposed CAD conventions (PLAN §4 C1 to C4)
 
 **Robot repo and robot code (Bill and Software lead)**
-- [ ] 5. Add the Onshape secrets to a robot repo (or the test repo) and run the workflow from the Actions tab; the drop route already passes
+- [ ] 5. Have a student update the model from a MacBook browser by dropping a zip (P2); the drop route already passes when pushed with git
 - [ ] 6. Wire the visualizer into a branch of the 2026 robot code; the hood alone already works
 - [ ] 7. Run the joint sweep in simulation and watch it; the hood alone already passes
 - [ ] 8. Replay 2026 match logs with the model
@@ -35,7 +37,6 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
-- [ ] 13. Bill: decision #10 (which laptops may hold the key)
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 - [ ] 15. Bill: tag a cad2ascope release for robot repos to pin (decision #15)
 - [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
@@ -43,6 +44,10 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
 - [ ] 18. Ask for the WPILib 2027 pin to be updated when a new alpha, beta or the release comes out
+
+**Deferred: the Onshape API route (set aside 2026-11-29)**
+- [ ] 13. Bill: decision #10 (which laptops may hold the key)
+- [ ] 19. Add the Onshape secrets to a robot repo and run the workflow's Onshape route
 
 ---
 
@@ -57,7 +62,8 @@ Work only in the copy in the Onshape folder `cad2ascope` (its URL is in `private
 - Change the turret's Planar mate to a Revolute `j_turret`.
 - Name the hood, slapdown, climber and hook mates `j_…`, with limits.
 - Add `ascope_origin`, four `cam_…` connectors and `frame_turret_pivot`.
-- Add the `Export` configuration, then pose at `ascope_zero` and create the Version `ascope pilot 1`.
+- Add the `Export` configuration, then pose at `ascope_zero` and save that Named Position.
+- Export the URDF zip (P2 step 1) and send it to Bill or drop it in the test repo.
 
 This also answers Phase 0 A6 and A7 (mate connectors, relations). See [phase0-findings.md](phase0-findings.md).
 
@@ -84,25 +90,19 @@ The mate table is in [phase0-findings.md](phase0-findings.md) under A4.
 
 Bill and the Design leads own these conventions (DECISIONS #3; open as #13). Once approved, remove the "Proposed" markers and add them to the team's CAD standards.
 
-## 5. Run the workflow's Onshape route
+## 5. Have a student update the model from a MacBook browser
 
 This is the rest of Phase 5's exit check: PLAN §9 P2 working from a MacBook browser.
 
-**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. See [phase5-notes.md](phase5-notes.md).
+**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. Those drops were pushed with git. See [phase5-notes.md](phase5-notes.md).
 
-**What is left needs a person:**
-- Add the secrets `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` and the variable `ONSHAPE_BASE_URL` to the repo. Use the read-only key, and enter it yourself.
-- Set `robot.onshape_url` in its `cad/advantagescope.yaml`.
-- Run the workflow once from the Actions tab. That checks the Onshape route and the export cache.
-- Have a student run P2 from a MacBook browser.
-
-This works best after item 2, so there is a Version to export. For a new robot repo, the full setup list is in [P1-season-setup.md](../templates/robot-repo/docs/robot-model/P1-season-setup.md), part B, step 7.
+**What is left:** a student follows [P2](../templates/robot-repo/docs/robot-model/P2-update-model.md) on a district MacBook. They export the zip from Onshape, upload it to `cad/drops/` on a new branch in the GitHub web page, and open the pull request. Note anything they get stuck on. This works best after item 2, so the export has real joints.
 
 ## 6. Wire the visualizer into a branch of the 2026 robot code
 
 **Already done (2026-11-25):** a trial with the hood alone, on a local branch of [FRC1076/2026-Competition](https://github.com/FRC1076/2026-Competition) that was not pushed. Its six lines of wiring and what to watch for are in [phase3-notes.md](phase3-notes.md), under "Trial on the 2026 robot code".
 
-**After item 2**, on a branch of the 2026 code, run `cad2ascope run` (or `./gradlew updateRobotModel`, from [updateRobotModel.gradle](../templates/robot-repo/updateRobotModel.gradle)). Then:
+**After item 2**, on a branch of the 2026 code, run `cad2ascope run --zip export.zip` with the new export (or `./gradlew updateRobotModel -Pzip=export.zip`, from [updateRobotModel.gradle](../templates/robot-repo/updateRobotModel.gradle)). Then:
 - create the visualizer in `RobotContainer`;
 - add `visualizer.set(Signal.X, …)` in each subsystem's `periodic()`;
 - use `RobotModel.Cameras` in place of the hand-typed `PhotonConfig` transforms once item 9 agrees;
@@ -149,10 +149,6 @@ From [DECISIONS.md](DECISIONS.md):
 - **#8 AdvantageKit `Logger` or WPILib `Telemetry` for 2027:** both compile against WPILib 2027 alpha-8. The generated 2027 `RobotVisualizer` uses AdvantageKit, and its header comment gives the two `Telemetry` lines to swap in ([readiness-checks.md](readiness-checks.md) §3).
 - **#12 where the shared AdvantageScope layout file lives.**
 
-## 13. Bill: decision #10
-
-Decide which laptops may hold the local API key (draft: mentor-managed laptops only), per [DECISIONS.md](DECISIONS.md) #10. The key's owner and creation date are now recorded under decision #1; rotate it each August (PLAN §5).
-
 ## 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 
 The [README](../README.md) leaves open whether the living Claude Doc plan or `docs/PLAN.md` is authoritative. `PLAN.md` has had many updates through 2026-11-26 since the snapshot. Either copy those changes back into the doc, or retire the doc.
@@ -176,3 +172,17 @@ At kickoff, follow [P1-season-setup.md](../templates/robot-repo/docs/robot-model
 ## 18. Ask for the WPILib 2027 pin to be updated
 
 cad2ascope's CI tests the generated code against WPILib 2027 alpha-8 (`scripts/fetch-java-deps.py`). When WPILib publishes a newer alpha, a beta, or the 2027 release, ask Claude Code to move the pin and rerun the tests. A rename like the one in alpha-8 then shows up in cad2ascope's CI, not in the robot code.
+
+## Deferred: the Onshape API route
+
+Bill set this route aside on 2026-11-29 (PLAN §8.1, DECISIONS #17). An export by hand takes a student about a minute, and the API route needs more development and setup. The code (`cad2ascope fetch`, the workflow's Run workflow button) stays and is tested against a fake server. Pick these up only if the route comes back.
+
+### 13. Bill: decision #10
+
+Decide which laptops may hold the local API key (draft: mentor-managed laptops only), per [DECISIONS.md](DECISIONS.md) #10. The key's owner and creation date are recorded under decision #1; rotate it each August (PLAN §5).
+
+### 19. Add the Onshape secrets and run the workflow's Onshape route
+
+- Add the secrets `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` and the variable `ONSHAPE_BASE_URL` to the robot repo. Use the read-only key, and enter it yourself.
+- Set `robot.onshape_url` in its `cad/advantagescope.yaml`, and create a Version in Onshape.
+- Run the workflow once from the Actions tab. That checks the Onshape route, the Version route of Phase 4, and the export cache.

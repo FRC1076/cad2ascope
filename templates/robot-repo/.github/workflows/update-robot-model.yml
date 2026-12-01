@@ -1,13 +1,14 @@
 # Copy into the robot repo at .github/workflows/update-robot-model.yml (PLAN §8.1).
-# Repository settings it needs: secrets ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY (read-only key), variable
-# ONSHAPE_BASE_URL (https://aaps.onshape.com), and "Allow GitHub Actions to create and approve pull requests"
+# Repository setting it needs: "Allow GitHub Actions to create and approve pull requests"
 # (Settings > Actions > General > Workflow permissions).
 #
-# Two ways to run it:
-#   API route:  Actions > "Update robot model" > Run workflow. Opens or updates the pull request
-#               robot-model/update for review.
-#   Drop route: export a URDF zip from Onshape by hand, put it in cad/drops/ on a branch, and push (the GitHub web
-#               UI works). The result is committed back onto that branch, so its pull request picks it up.
+# How students use it (P2): export a URDF zip from Onshape by hand, put it in cad/drops/ on a branch, and push (the
+# GitHub web UI works). The result is committed back onto that branch, so its pull request picks it up. A drop on
+# the default branch opens or updates the pull request robot-model/update instead.
+#
+# Set aside for now (PLAN §8.1): the Onshape API route, Actions > "Update robot model" > Run workflow. It needs the
+# secrets ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY (read-only key) and the variable ONSHAPE_BASE_URL
+# (https://aaps.onshape.com). Without them, Run workflow with no zip in cad/drops/ stops with an explanation.
 # Nothing merges automatically. Actions are pinned to full commit SHAs; the comment shows the release.
 
 name: Update robot model

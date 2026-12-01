@@ -69,10 +69,12 @@ def test_two_drops_are_refused(tmp_path, capsys):
     assert (repo / "cad/drops/a.zip").exists() and (repo / "cad/drops/b.zip").exists()
 
 
-def test_no_url_and_no_drop_explains_both_routes(tmp_path, capsys):
+def test_no_url_and_no_drop_points_to_the_drop_route(tmp_path, capsys):
     repo = robot_repo(tmp_path)
     assert main(["ci", "--repo-root", str(repo), "--no-render"]) == 1
-    assert "drop a URDF zip exported from Onshape into cad/drops/" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "Export the robot from Onshape as a URDF zip and upload it into cad/drops/" in err
+    assert "set aside for now" in err
 
 
 def test_api_route_and_breaking_change(tmp_path, monkeypatch):

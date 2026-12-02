@@ -20,7 +20,7 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 1. Do steps 1 and 2 above, so AdvantageScope has this model.
 2. Open the log: **File > Open Log(s)...** and choose `sweep.wpilog`, or drag the file onto the AdvantageScope window.
 3. Add a **3D Field** tab. Drag `RobotPose` to the **Poses** section, then click its colored icon (or right-click its name) and choose this season's robot model.
-4. Drag `ComponentPoses` onto that robot and set its type to **Component**.
+4. **Don't skip this step.** Add `ComponentPoses` to that robot as a child: drag it onto `RobotPose` in the **Poses** list, then set its type to **Component**. Without it, the robot spins but no mechanism moves, because AdvantageScope has no positions for the moving parts.
 5. Move through the log with the timeline at the top of the tab (click and drag on it), or play it. The `Signals` entries hold each mechanism's value at each moment.
 
 To put the robot somewhere else on the field, change the X, Y and heading boxes on the check page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file.

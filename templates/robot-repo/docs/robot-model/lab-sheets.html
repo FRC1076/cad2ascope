@@ -103,6 +103,7 @@
     <li>Optional ghost: robot pose again as a ghost, with <code>RobotModel/Setpoint</code> as components.</li>
     <li>Camera views: pick a <code>cam_</code> view in the 3D field's camera menu and compare with the PhotonVision stream.</li>
   </ol>
+  <div class="box">No robot code? Open <code>cad/previews/sweep.wpilog</code> instead: drag <code>RobotPose</code> onto the field, then <b>drag <code>ComponentPoses</code> onto the robot as a Component</b>. Skip that and the robot only spins.</div>
   <div class="box">Save your layout so the next person skips steps 4 to 7.</div>
   <footer>Full version: docs/robot-model/P4-view-model.md</footer>
 </section>
@@ -129,6 +130,7 @@
   </table>
   <h2>Symptoms</h2>
   <ul>
+    <li><b>Sweep log only spins:</b> drag <code>ComponentPoses</code> onto <code>RobotPose</code> as a Component.</li>
     <li><b>Does not move:</b> mate missing <code>j_</code>, not in the config, or on a grounded part.</li>
     <li><b>Moves the wrong way:</b> <code>direction: -1</code>. <b>Offset at zero:</b> re-export from <code>ascope_zero</code> or set <code>zero_offset_deg</code>/<code>_m</code>.</li>
     <li><b>Comes apart when moving:</b> cut loop; fasten all but one joint. <b>Slow or missing parts:</b> tune <code>mesh.*</code> settings.</li>

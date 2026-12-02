@@ -43,6 +43,24 @@ POSE3D = "struct:Pose3d"
 POSE3D_ARRAY = "struct:Pose3d[]"
 POSE3D_SIZE = 56
 
+# Names shared by the sweep log, a drive's --record file and a live drive, so one AdvantageScope 3D Field setup works
+# for all three. AdvantageScope keys a live NetworkTables topic as "NT:" + its name (NT4Source.getKeyFromTopic and
+# getLogPrefix, WPILOG_PREFIX = "NT:", in its src/hub/dataSources/nt4/NT4Source.ts) and a log entry as its own name
+# (src/hub/dataSources/wpilog/wpilogWorker.ts). So the live topics are /RobotPose, /ComponentPoses and
+# /Signals/<name>, and the log entries carry the same names with "NT:" in front, as WPILib's DataLogManager does.
+ROBOT_TOPIC = "/RobotPose"
+COMPONENTS_TOPIC = "/ComponentPoses"
+NT_PREFIX = "NT:"
+
+
+def signal_topic(name: str) -> str:
+    return f"/Signals/{name}"
+
+
+def log_name(topic: str) -> str:
+    """The log entry name that AdvantageScope shows under the same key as the live topic."""
+    return NT_PREFIX + topic
+
 
 def _num(x: float) -> float:
     v = round(float(x), DIGITS)

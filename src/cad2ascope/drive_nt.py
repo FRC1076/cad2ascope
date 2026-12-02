@@ -24,7 +24,7 @@ import ntcore
 
 from cad2ascope.drive import PORT, Frame, port_message
 from cad2ascope.errors import CadError
-from cad2ascope.wpilog import POSE3D, POSE3D_ARRAY, SCHEMAS
+from cad2ascope.wpilog import COMPONENTS_TOPIC, POSE3D, POSE3D_ARRAY, ROBOT_TOPIC, SCHEMAS, signal_topic
 
 HOST = "127.0.0.1"
 
@@ -62,9 +62,9 @@ class Server:
         self.inst.startServer(str(self._dir / "networktables.json"), HOST, 0, port)
         for name in ("Pose3d", "Translation3d", "Rotation3d", "Quaternion"):
             self.inst.addSchema(f"struct:{name}", "structschema", SCHEMAS[name].encode())
-        self._robot = self.inst.getRawTopic("/RobotPose").publish(POSE3D)
-        self._components = self.inst.getRawTopic("/ComponentPoses").publish(POSE3D_ARRAY)
-        self._signals = [self.inst.getDoubleTopic(f"/Signals/{n}").publish() for n in signal_names]
+        self._robot = self.inst.getRawTopic(ROBOT_TOPIC).publish(POSE3D)
+        self._components = self.inst.getRawTopic(COMPONENTS_TOPIC).publish(POSE3D_ARRAY)
+        self._signals = [self.inst.getDoubleTopic(signal_topic(n)).publish() for n in signal_names]
         self._closed = False
 
     def publish(self, frame: Frame) -> None:

@@ -31,7 +31,18 @@ from cad2ascope import __version__
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses, signal_ranges
 from cad2ascope.sweep import Position, default_position, export_values, field_size, read_manifest
-from cad2ascope.wpilog import POSE3D, POSE3D_ARRAY, Writer, double_bytes, pose3d_bytes, yaw_pose_bytes
+from cad2ascope.wpilog import (
+    COMPONENTS_TOPIC,
+    POSE3D,
+    POSE3D_ARRAY,
+    ROBOT_TOPIC,
+    Writer,
+    double_bytes,
+    log_name,
+    pose3d_bytes,
+    signal_topic,
+    yaw_pose_bytes,
+)
 
 PORT = 5810  # NT4_PORTS_DEFAULT in AdvantageScope's src/hub/dataSources/nt4/NT4.ts
 DRIVE_SPEED = 4.0  # m/s at full stick in the full speed range (Bill, 2026-12-02)
@@ -268,9 +279,9 @@ class Recorder:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._log = Writer(EXTRA_HEADER)
         self._log.add_pose3d_schemas()
-        self._robot = self._log.start("RobotPose", POSE3D)
-        self._components = self._log.start("ComponentPoses", POSE3D_ARRAY)
-        self._signals = [self._log.start(f"Signals/{n}", "double") for n in signal_names]
+        self._robot = self._log.start(log_name(ROBOT_TOPIC), POSE3D)
+        self._components = self._log.start(log_name(COMPONENTS_TOPIC), POSE3D_ARRAY)
+        self._signals = [self._log.start(log_name(signal_topic(n)), "double") for n in signal_names]
         try:
             self._file = self.path.open("wb")
         except OSError as e:

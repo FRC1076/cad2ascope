@@ -23,8 +23,8 @@ jobs:
           java-version: |
             25
             17
-      - name: Install
-        run: uv sync --locked
+      - name: Install (with the drive extra, so the NetworkTables read-back and window tests run)
+        run: uv sync --locked --all-extras
       - name: Cache WPILib and JUnit jars
         uses: actions/cache@v4
         with:

@@ -311,8 +311,12 @@ def test_wpilib_reads_the_log(name, year, folders, tmp_path):
     robots = [row for row in lines if row[0] == "pose"]
     assert len(poses) == len(robots) == len(steps)
     center = (FIELDS[2026][0] / 2, FIELDS[2026][1] / 2, 0.0)
+    # The file stores microseconds in every year (datalog.adoc). WPILib 2027's Java DataLogReader multiplies each
+    # timestamp by 1000 and returns nanoseconds from getTimestamp() (DataLogReader.java and DataLogRecord.java at
+    # allwpilib v2027.0.0-alpha-8); 2026's returns microseconds.
+    per_microsecond = 1000 if year >= 2027 else 1
     for row, robot, (t, yaw, values) in zip(poses, robots, steps, strict=True):
-        assert int(row[2]) == int(robot[2]) == t
+        assert int(row[2]) == int(robot[2]) == t * per_microsecond
         want = component_poses(manifest, values)
         assert int(row[3]) == len(want)
         nums = [float(v) for v in row[4:]]

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,7 +27,7 @@ from trimesh.visual.material import PBRMaterial
 from cad2ascope.errors import CadError, Warnings
 from cad2ascope.export import Export
 from cad2ascope.grouping import Model
-from cad2ascope.transforms import make_transform
+from cad2ascope.transforms import invert, make_transform
 
 DEFAULT_COLOR = (180, 180, 180, 255)
 MESH_TYPES = {".glb", ".gltf", ".stl", ".obj", ".ply", ".off", ".dae"}
@@ -120,11 +121,42 @@ def load_mesh_file(path: Path) -> list[tuple[trimesh.Trimesh, tuple[int, int, in
     return out
 
 
+def load_cached(export: Export, path: Path) -> list[tuple[trimesh.Trimesh, tuple[int, int, int, int]]]:
+    """load_mesh_file, remembered on the export so each file is read only once per build."""
+    if path not in export.mesh_cache:
+        export.mesh_cache[path] = load_mesh_file(path)
+    return export.mesh_cache[path]
+
+
+def heights_in_frame(export: Export, frame: str) -> tuple[float, float] | None:
+    """Lowest and highest vertex z of every visible part at the export pose, in the frame of link ``frame``.
+
+    grouping.build_model uses these to tell whether ``ascope_origin``'s +Z points down. None if the frame is not in
+    the export (build_model reports that) or nothing is visible.
+    """
+    robot = export.robot
+    if frame not in robot.links:
+        return None
+    world = robot.world_poses()
+    frame_from_world = invert(world[frame])
+    z_min, z_max = math.inf, -math.inf
+    for link_name, pose in world.items():
+        for visual in robot.links[link_name].visuals:
+            path = export.resolve_mesh(visual.mesh)
+            scale = make_transform()
+            scale[:3, :3] = np.diag(visual.scale)
+            row = (frame_from_world @ pose @ visual.origin @ scale)[2]
+            for mesh, _color in load_cached(export, path):
+                z = np.asarray(mesh.vertices) @ row[:3] + row[3]
+                if len(z):
+                    z_min, z_max = min(z_min, float(z.min())), max(z_max, float(z.max()))
+    return None if z_min > z_max else (z_min, z_max)
+
+
 def place_groups(model: Model, export: Export, warnings: Warnings | None = None) -> list[GroupMesh]:
     """One GroupMesh for the base model, then one per component, all in robot frame at the export pose."""
     warnings = warnings if warnings is not None else model.warnings
     groups = [GroupMesh("model.glb", model.base_links, [])] + [GroupMesh(c.file, c.links, []) for c in model.components]
-    cache: dict[Path, list[tuple[trimesh.Trimesh, tuple[int, int, int, int]]]] = {}
     for gi, group in enumerate(groups):
         for link_name in group.links:
             link = model.robot.links[link_name]
@@ -132,12 +164,10 @@ def place_groups(model: Model, export: Export, warnings: Warnings | None = None)
             n = 0
             for vi, visual in enumerate(link.visuals):
                 path = export.resolve_mesh(visual.mesh)
-                if path not in cache:
-                    cache[path] = load_mesh_file(path)
                 scale = make_transform()
                 scale[:3, :3] = np.diag(visual.scale)
                 placement = pose @ visual.origin @ scale
-                for mesh, color in cache[path]:
+                for mesh, color in load_cached(export, path):
                     m = mesh.copy()
                     m.apply_transform(placement)
                     name = link_name if n == 0 else f"{link_name}_{n}"

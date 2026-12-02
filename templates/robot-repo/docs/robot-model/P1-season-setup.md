@@ -7,7 +7,7 @@ This teaches the main assembly a few habits so every later update is one export 
 ## A. In Onshape (Design leads)
 
 1. **Export configuration.** Add a configuration input named `Export` with the values `Full` and `AdvantageScope`. In `AdvantageScope`, **suppress** (do not just hide) game pieces, field elements, wiring, chain, belts, and cosmetic parts. Hidden parts still get exported.
-2. **Robot origin.** On the drivetrain, add a mate connector named `ascope_origin` at the center of the frame perimeter, on the floor plane (bottom of the wheels), with +X toward the robot front and +Z up.
+2. **Robot origin.** On the drivetrain, add a mate connector named `ascope_origin` at the center of the frame perimeter, on the floor plane (bottom of the wheels), with +X toward the robot front and +Z up. If the Z arrow comes out pointing down, that's fine; cad2ascope turns it over. The X arrow must point to the front.
 3. **One Fixed part.** Only one part on the drivetrain may be Fixed. Every other part must be mated to something; Fastened is fine.
 4. **Moving mates.** For each mechanism that should move in AdvantageScope, use one **Revolute** or **Slider** mate (not Planar, Cylindrical, Parallel, or Ball). Name it `j_` plus a lowercase name with underscores, like `j_elevator_stage1`, unique in the whole assembly. Give it mate limits.
 5. **No loops.** If a moving mechanism is a closed loop (a four-bar), fasten all but one of its joints in the `AdvantageScope` configuration.

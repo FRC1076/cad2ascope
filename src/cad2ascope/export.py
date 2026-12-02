@@ -11,8 +11,12 @@ Confirmed on manual UI exports of the 2025 and 2026 robots (Onshape 1.224, 2026-
    ``fixed_node_to_root_joint`` for the grounded (Fixed) instance, ``hanging_node_to_root_joint[_N]`` for instances
    with no mates. It cuts closed loops itself and names the cut joints and helper links ``*_loop_closure*``.
 
-Still unverified (A6): mate connectors arriving as links with no visuals, attached by a fixed joint, named after
-the connector (onshape-to-robot style). ``ascope_origin``, ``cam_<NAME>`` and ``frame_<name>`` are found by link name.
+Confirmed on a real export (2026-12-01, A6):
+
+4. A mate connector arrives as a link with no visuals (Onshape gives it a tiny ``<inertial>``), named after the
+   connector, on a fixed joint of the same name whose parent is the part it sits on. ``ascope_origin``,
+   ``cam_<NAME>`` and ``frame_<name>`` are found by link name. Numbers have 6 significant digits.
+5. With "Export rigid subassemblies as a single link" on, a connector inside a rigid subassembly is dropped.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ import hashlib
 import shutil
 import tempfile
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from cad2ascope.errors import CadError
@@ -42,6 +46,8 @@ class Export:
     sha256: str
     _tmp: Path | None = None
     _index: dict[str, list[Path]] | None = None
+    # Mesh file -> its loaded meshes (meshes.load_cached), so the origin check and place_groups read each file once.
+    mesh_cache: dict[Path, list] = field(default_factory=dict)
 
     def _search_root(self) -> Path:
         return (self._tmp or (self.source if self.source.is_dir() else self.urdf_path.parent)).resolve()

@@ -55,6 +55,14 @@ def _origin(joint: ET.Element) -> np.ndarray:
     return t
 
 
+def robot_from_world(name: str, world: dict[str, np.ndarray], origin: str) -> np.ndarray:
+    """Robot frame from a URDF FK walk: the origin frame, turned 180 degrees about +X when expected.json says so."""
+    t = np.linalg.inv(world[origin])
+    if json.loads((FIXTURES / name / "expected.json").read_text())["origin_flipped"]:
+        t = np.diag([1.0, -1.0, -1.0, 1.0]) @ t
+    return t
+
+
 def _link_frames(urdf: Path) -> dict[str, np.ndarray]:
     """World frame of every link at q = 0, from the URDF text alone."""
     robot = ET.parse(urdf).getroot()
@@ -82,8 +90,8 @@ def _load(name: str) -> tuple[dict, dict]:
     return cfg, exp
 
 
-def test_index_lists_seven_fixtures():
-    assert len(ALL) == 7
+def test_index_lists_nine_fixtures():
+    assert len(ALL) == 9
     assert sum(not f["valid"] for f in INDEX) == 2
 
 
@@ -124,14 +132,14 @@ def test_example_config_matches_schema():
 def test_oracle_agrees_with_urdf(name):
     cfg, exp = _load(name)
     world = _link_frames(FIXTURES / name / "robot.urdf")
-    robot_from_world = np.linalg.inv(world[cfg["robot"]["origin_frame"]])
+    rfw = robot_from_world(name, world, cfg["robot"]["origin_frame"])
     for comp in exp["components"]:
         t0 = np.array(comp["T0"])
-        np.testing.assert_allclose(t0, robot_from_world @ world[comp["child_link"]], atol=1e-8)
+        np.testing.assert_allclose(t0, rfw @ world[comp["child_link"]], atol=1e-8)
     for prefix_key, default, section in (("cameras", "cam_", "cameras"), ("frames", "frame_", "frames")):
         prefix = cfg.get(prefix_key, {}).get("frame_prefix", default)
         for short, mat in exp[section].items():
-            np.testing.assert_allclose(np.array(mat), robot_from_world @ world[prefix + short], atol=1e-8)
+            np.testing.assert_allclose(np.array(mat), rfw @ world[prefix + short], atol=1e-8)
 
 
 @pytest.mark.parametrize("name", VALID)

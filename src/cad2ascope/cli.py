@@ -154,6 +154,12 @@ def _print_sweep(sweep) -> None:
 def _print_build(result) -> None:
     for w in result.warnings:
         print(f"Warning: {w}", file=sys.stderr)
+    if result.model.origin_flipped:
+        origin = result.model.config.robot.origin_frame
+        print(
+            f"{origin}'s Z axis pointed down in the export, so cad2ascope turned the robot frame over. "
+            "Nothing needs to change in Onshape."
+        )
     if result.sweep is not None:
         _print_sweep(result.sweep)
     comps = len(result.model.components)

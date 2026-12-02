@@ -98,6 +98,13 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
     lines.append("")
     lines.append(f"Built from {what} by cad2ascope {manifest['tool_version']}.")
     lines.append("")
+    if manifest.get("origin_flipped"):
+        origin = manifest["robot"].get("origin_frame", "ascope_origin")
+        lines.append(
+            f"`{origin}`'s Z axis pointed down in the export, so cad2ascope turned the robot frame over. "
+            "Nothing needs to change in Onshape."
+        )
+        lines.append("")
 
     # 2. Cameras and frames
     def section(kind: str, key: str):

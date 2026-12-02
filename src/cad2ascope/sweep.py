@@ -84,14 +84,21 @@ def _ease(u: float) -> float:
     return (1 - math.cos(math.pi * u)) / 2
 
 
+def export_values(manifest: dict) -> list[float]:
+    """Each signal's value at the export pose, in manifest order: its first joint's zero offset."""
+    out = []
+    for name in manifest.get("signals") or []:
+        comps = [c for c in manifest["components"] if c["signal"] == name]
+        out.append(float(comps[0].get("zero_offset", 0.0)) if comps else 0.0)
+    return out
+
+
 def _motions(manifest: dict, notes: list[str]) -> tuple[list[float], list[Callable[[float], float]]]:
     """Each signal's export-pose value and its 4-second motion, as a function of u from 0 to 1."""
     ranges = signal_ranges(manifest)
-    export, motions = [], []
-    for name in manifest.get("signals") or []:
+    export, motions = export_values(manifest), []
+    for name, e in zip(manifest.get("signals") or [], export, strict=True):
         comps = [c for c in manifest["components"] if c["signal"] == name]
-        e = float(comps[0].get("zero_offset", 0.0)) if comps else 0.0
-        export.append(e)
         if name in ranges:
             lo, hi = ranges[name]
 

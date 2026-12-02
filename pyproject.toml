@@ -18,6 +18,11 @@ dependencies = [
     "jinja2>=3.1",
 ]
 
+[project.optional-dependencies]
+# `cad2ascope drive` (docs/drive-plan.md): a NetworkTables server for AdvantageScope and a gamepad window.
+# Kept out of the normal install because these packages are much bigger than everything else.
+drive = ["pyntcore==2026.*", "pygame-ce>=2.5"]
+
 [project.scripts]
 cad2ascope = "cad2ascope.cli:main"
 
@@ -25,6 +30,7 @@ cad2ascope = "cad2ascope.cli:main"
 dev = [
     "pytest>=8.3",
     "ruff>=0.8",
+    "robotpy-wpimath==2026.*",  # tests decode the drive command's poses with WPILib's own Pose3d
 ]
 
 [build-system]

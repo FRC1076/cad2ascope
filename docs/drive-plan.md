@@ -1,0 +1,121 @@
+# Plan: drive the robot model in AdvantageScope with a gamepad
+
+Status: proposed 2026-12-02, waiting for Bill's review.
+
+## Why
+
+The sweep log shows every mechanism moving, but on a fixed script. Students want to drive the robot model around the field and move its mechanisms themselves, before any robot code exists. AdvantageScope can't read a joystick; it only shows the poses something else sends it. So cad2ascope needs a small live program that reads a gamepad and sends the poses to AdvantageScope over NetworkTables, the way a robot or the WPILib simulator does.
+
+If the team's robot code runs in WPILib simulation, students can already drive it from the simulator, with its real controls and limits, and this command isn't needed. This plan is for Design students checking CAD before that code exists.
+
+## What already exists
+
+- **`render.component_poses(manifest, signals)`** gives every component's pose from signal values. The sweep log uses it, and tests check it against the generated Java.
+- **`render.signal_ranges(manifest)`** gives each signal's limits.
+- **`sweep.py`** has the field-size table, taken from WPILib's AprilTag layouts, and the field center.
+- **`wpilog.py`** packs `Pose3d` structs and holds the four struct schemas.
+
+## Facts confirmed on 2026-12-02
+
+- **AdvantageScope's "Connect to Simulator"** connects to `127.0.0.1` (`src/hub/hub.ts`, line 465 on main) on NetworkTables 4 port 5810 (`NT4_PORTS_DEFAULT` in `src/hub/dataSources/nt4/NT4.ts`). So a NetworkTables server on this computer, on port 5810, is all AdvantageScope needs.
+- **robotpy's NetworkTables library, `pyntcore`,** exposes `getStructTopic`, `getStructArrayTopic`, `getRawTopic` and `addSchema` on `NetworkTableInstance`. That's in its wrapper definition, `subprojects/pyntcore/semiwrap/NetworkTableInstance.yml` in robotpy/mostrobotpy.
+- **Python 3.12 wheels on PyPI**, so students install with no admin rights:
+
+  | Package | Version | Wheels |
+  | --- | --- | --- |
+  | `pyntcore` | 2026.2.2 | macOS arm64 and x86_64 (13+), Windows x64, Linux x86_64 and aarch64 |
+  | `robotpy-wpimath` | 2026.2.2 | the same |
+  | `pygame-ce` | 2.5.8 | macOS universal, Windows x64, x86 and arm64, Linux |
+
+  robotpy's Linux wheels need glibc 2.35, which means Ubuntu 22.04 or newer. Older Linux laptops can't run this command, but they can still use the sweep log.
+
+## What changes
+
+### 1. A new command: `cad2ascope drive <folder> [--position X Y HEADING]`
+
+- It reads a built robot folder's `manifest.json`, like `sweep-log`.
+- It opens a small window that shows the controls, the selected mechanism, and whether a gamepad and AdvantageScope are connected. The window also gives the keyboard somewhere to send its keys.
+- It starts a NetworkTables server and loops at 50 Hz until the window closes:
+  1. read the gamepad, or the keyboard;
+  2. update the robot's field position and each signal;
+  3. publish the poses.
+
+### 2. Controls (Xbox-style gamepad, with a keyboard fallback)
+
+| Action | Gamepad | Keyboard |
+| --- | --- | --- |
+| Drive across the field, field-relative, like swerve | Left stick | W A S D |
+| Turn in place | Right stick, left and right | Q and E |
+| Pick which mechanism to move | Left and right bumpers | 1 to 9 |
+| Move the picked mechanism down or up | Left and right triggers | Down and Up arrows |
+| Put every mechanism back at the export pose | A | Z |
+| Put the robot back at its start | B | R |
+
+- **Speeds:** up to 4 m/s and 360°/s on the sticks, with a small deadband. A mechanism crosses its full range in 2 seconds at full trigger.
+- **Limits:** the robot stays inside the field edges, using the same field table as the sweep log. Each signal stays inside its mate limits. Continuous joints with no limits turn freely.
+- **Gamepad layout:** read through SDL's game-controller layer (`pygame._sdl2.controller`), which maps common controllers to the same Xbox-style layout on macOS, Windows and Linux. A raw joystick fallback with a printed axis list is used only if that fails. This needs a check on each system, because controllers report differently.
+
+### 3. What it publishes
+
+Under the same names as the sweep log, so the AdvantageScope setup is the same, including adding `ComponentPoses` to the robot as a Component:
+
+| Topic | Type |
+| --- | --- |
+| `/RobotPose` | `struct:Pose3d` |
+| `/ComponentPoses` | `struct:Pose3d[]` |
+| `/Signals/<name>` | `double` |
+
+- **Preferred:** publish raw bytes with the `struct:` type strings, and register the four schemas with `addSchema`, reusing `wpilog.py`'s packing. That needs only `pyntcore`.
+- **Fallback:** if raw topics with struct type strings don't show up in AdvantageScope as poses, use `getStructArrayTopic` with `robotpy-wpimath`'s `Pose3d`.
+- **The server listens only on 127.0.0.1, port 5810.** That keeps it off the network, and it shouldn't trigger the Windows firewall prompt that would need an administrator. Its persistence file goes in a temporary folder, not the student's working folder.
+- **If port 5810 is already in use,** usually because a robot simulator is running, the command stops with a plain message: "Another program, probably a robot simulator, is already using port 5810. Close it and run cad2ascope drive again."
+
+### 4. Installing it
+
+These packages are much bigger than anything cad2ascope needs now, so they go in an optional extra, and the normal install stays lean:
+
+```toml
+[project.optional-dependencies]
+drive = ["pyntcore==2026.*", "pygame-ce>=2.5"]
+```
+
+Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@vX.Y.Z" cad2ascope drive <folder>`. Without the extra, `cad2ascope drive` stops and prints that command. The exact uvx syntax for an extra from a git URL gets checked during implementation, and `test_release.py` checks the pin like the other install commands.
+
+### 5. Optional: record the drive
+
+`--record FILE` writes what was published to a `.wpilog`, using the existing writer, so a student can share a drive or replay it later.
+
+## Tests
+
+- **Driving logic, with fake gamepad input and no window:**
+  - stick input moves the robot field-relative, at the right speeds;
+  - the robot can't leave the field;
+  - each signal stops at its limits;
+  - A and B reset the mechanisms and the robot;
+  - the bumpers cycle through the signals.
+- **Read-back through NetworkTables:** a test starts the server on a free port, connects a `pyntcore` client in the same process, subscribes to `/ComponentPoses` as `struct:Pose3d[]` using `robotpy-wpimath`'s `Pose3d` (a test-only dependency), and compares each pose to `component_poses` to 1e-9. That checks our packing through WPILib's own decoder, as the Java test does for the sweep log.
+- **Without the extra:** the command prints the install hint and exits non-zero.
+- **CI:** these tests run where the wheels install: Linux in CI, and macOS locally. They skip with a clear reason where the extra isn't installed.
+- **Manual check (Bill or a student):** with a gamepad, drive the elevator robot around the field in AdvantageScope's 3D Field and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer.
+
+## Docs
+
+- **PLAN:** a new subsection under §6 and a row in §11.
+- **README:** the command and the install line.
+- **P4:** a "Drive the model with a gamepad" section, with the controls table and AdvantageScope's **Connect to Simulator**. The setup is the same as for the sweep log, live instead of from a file.
+- **P5:** the port-in-use message, the "no gamepad found" message, and "the robot moves but no mechanism does", which is the same Component step.
+
+## Decisions for Bill
+
+1. **Controls:** the table above, or the team's own driver layout.
+2. **Speeds:** 4 m/s and 360°/s, with a 2-second full range for mechanisms.
+3. **Recording:** include `--record` now, or later.
+4. **The local app:** add a "Drive" button that starts this command, or keep it command-line only for now. A button would also need the optional extra installed on that laptop.
+5. **Linux:** accept that Linux laptops older than Ubuntu 22.04 can't use it.
+
+## Not in this change
+
+- **Realistic swerve behavior:** acceleration limits, wheel slip, module angles and collisions.
+- **Spinning wheels or swerve modules,** unless they're listed as `j_` joints like any other mechanism.
+- **Moving the camera view.** AdvantageScope's camera views still come from `config.json` and stay where the robot was exported.
+- **Driving the real robot.** This never connects to a robot; it serves only on 127.0.0.1.

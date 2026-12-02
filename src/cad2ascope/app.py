@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -523,6 +524,12 @@ def serve(port: int = 0, repo_root: str = ".", config: str | None = None, browse
     print("Press Ctrl+C (or close this window) to stop it.", flush=True)
     if browser:
         webbrowser.open(url)
+
+    def stop(_signum, _frame):  # stopped by the system rather than Ctrl+C: still stop the drive on the way out
+        raise KeyboardInterrupt
+
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, stop)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

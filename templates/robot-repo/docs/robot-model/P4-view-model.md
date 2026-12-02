@@ -19,7 +19,7 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 
 1. Do steps 1 and 2 above, so AdvantageScope has this model.
 2. Open the log: **File > Open Log(s)...** and choose `sweep.wpilog`, or drag the file onto the AdvantageScope window.
-3. Add a **3D Field** tab. Drag `RobotPose` to the **Poses** section, then click its colored icon (or right-click its name) and choose this season's robot model.
+3. Add a **3D Field** tab. In the sidebar, open **NT** and drag `RobotPose` to the **Poses** section, then click its colored icon (or right-click its name) and choose this season's robot model.
 4. **Don't skip this step.** Add `ComponentPoses` to that robot as a child: drag it onto `RobotPose` in the **Poses** list, then set its type to **Component**. Without it, the robot spins but no mechanism moves, because AdvantageScope has no positions for the moving parts.
 5. Move through the log with the timeline at the top of the tab (click and drag on it), or play it. The `Signals` entries hold each mechanism's value at each moment.
 
@@ -38,7 +38,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
    Or, on the check page (`cad2ascope app`, started the same way with `cad2ascope app` at the end), click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.
 3. In AdvantageScope, choose **File > Connect to Simulator** (then **Default** if it asks). The drive window says "AdvantageScope: connected" when it works.
-4. Set up the 3D Field exactly as for the sweep log: `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar under `NT`.
+4. Set up the 3D Field exactly as for the sweep log: `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar under **NT**, with the same names as in the sweep log, so a tab you set up for the sweep log works for a drive too, and the other way round.
 5. Drive. The gamepad works even while AdvantageScope is in front; the keyboard works only while the drive window is in front, so click it first.
 
 | Action | Gamepad | Keyboard |

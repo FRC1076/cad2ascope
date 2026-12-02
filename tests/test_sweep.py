@@ -112,15 +112,15 @@ def test_component_poses_follow_the_python_kinematics(name, folders):
     log = sweep_log(manifest)
     entries = _entries(log.data)
     steps = timeline(manifest)
-    assert [t for t, _ in entries["ComponentPoses"].records] == [t for t, _, _ in steps]
-    for (_t, payload), (_, _, values) in zip(entries["ComponentPoses"].records, steps, strict=True):
+    assert [t for t, _ in entries["NT:/ComponentPoses"].records] == [t for t, _, _ in steps]
+    for (_t, payload), (_, _, values) in zip(entries["NT:/ComponentPoses"].records, steps, strict=True):
         got = wpilog.unpack_poses(payload)
         want = component_poses(manifest, values)
         assert len(got) == len(want) == len(manifest["components"])
         for g, w in zip(got, want, strict=True):
             np.testing.assert_allclose(_matrix(g), w, atol=1e-8)
     for i, name_ in enumerate(manifest["signals"]):
-        recs = entries[f"Signals/{name_}"].records
+        recs = entries[f"NT:/Signals/{name_}"].records
         assert [struct.unpack("<d", p)[0] for _, p in recs] == pytest.approx([v[i] for _, _, v in steps])
 
 
@@ -129,7 +129,7 @@ def test_each_signal_reaches_its_limits(name, folders):
     manifest = read_manifest(folders[name])
     entries = _entries(sweep_log(manifest).data)
     for sig, (lo, hi) in signal_ranges(manifest).items():
-        values = [struct.unpack("<d", p)[0] for _, p in entries[f"Signals/{sig}"].records]
+        values = [struct.unpack("<d", p)[0] for _, p in entries[f"NT:/Signals/{sig}"].records]
         assert min(values) == pytest.approx(lo, abs=1e-9) and max(values) == pytest.approx(hi, abs=1e-9)
 
 
@@ -145,8 +145,8 @@ def test_timing_matches_the_plan(folders):
 def test_spin_turns_once_counterclockwise_and_nothing_else_moves(folders):
     manifest = read_manifest(folders["nested_chain"])
     entries = _entries(sweep_log(manifest).data)
-    robot = [(t, wpilog.unpack_poses(p)[0]) for t, p in entries["RobotPose"].records]
-    comps = dict(entries["ComponentPoses"].records)
+    robot = [(t, wpilog.unpack_poses(p)[0]) for t, p in entries["NT:/RobotPose"].records]
+    comps = dict(entries["NT:/ComponentPoses"].records)
     export = b"".join(
         wpilog.pose3d_bytes(p)
         for p in component_poses(manifest, [0.0] * len(manifest["signals"]), use_zero_offset=False)
@@ -172,11 +172,11 @@ def test_default_position_is_the_field_center_and_can_be_moved(folders):
     manifest = read_manifest(folders["prismatic"])
     log = sweep_log(manifest)
     assert manifest["wpilib"] == 2026 and log.season == 2026 and not log.warnings
-    first = wpilog.unpack_poses(_entries(log.data)["RobotPose"].records[0][1])[0]
+    first = wpilog.unpack_poses(_entries(log.data)["NT:/RobotPose"].records[0][1])[0]
     assert first[:2] == pytest.approx((8.2705, 4.0345), abs=1e-9)
 
     moved = sweep_log(manifest, Position(2.0, 3.0, 90.0))
-    x, y, _, qw, _, _, qz = wpilog.unpack_poses(_entries(moved.data)["RobotPose"].records[0][1])[0]
+    x, y, _, qw, _, _, qz = wpilog.unpack_poses(_entries(moved.data)["NT:/RobotPose"].records[0][1])[0]
     assert (x, y) == (2.0, 3.0) and 2 * math.degrees(math.atan2(qz, qw)) == pytest.approx(90)
     assert not moved.warnings
 
@@ -198,9 +198,9 @@ def test_robot_with_no_moving_parts_still_spins(folders):
     log = sweep_log(manifest)
     entries = _entries(log.data)
     assert log.duration_s == 10
-    assert all(p == b"" for _, p in entries["ComponentPoses"].records)
-    assert not [k for k in entries if k.startswith("Signals/")]
-    mid = wpilog.unpack_poses(dict(entries["RobotPose"].records)[HOLD_US + SPIN_US // 2])[0]
+    assert all(p == b"" for _, p in entries["NT:/ComponentPoses"].records)
+    assert not [k for k in entries if k.startswith("NT:/Signals/")]
+    mid = wpilog.unpack_poses(dict(entries["NT:/RobotPose"].records)[HOLD_US + SPIN_US // 2])[0]
     assert mid[3] == pytest.approx(0.0, abs=1e-9)  # half way through the spin it faces the other way
 
 
@@ -301,9 +301,9 @@ def test_wpilib_reads_the_log(name, year, folders, tmp_path):
     starts = {row[2]: row[3] for row in lines if row[0] == "start"}
     assert starts == {
         **{f"/.schema/struct:{n}": "structschema" for n in wpilog.SCHEMAS},
-        "RobotPose": "struct:Pose3d",
-        "ComponentPoses": "struct:Pose3d[]",
-        **{f"Signals/{s}": "double" for s in manifest["signals"]},
+        "NT:/RobotPose": "struct:Pose3d",
+        "NT:/ComponentPoses": "struct:Pose3d[]",
+        **{f"NT:/Signals/{s}": "double" for s in manifest["signals"]},
     }
 
     steps = timeline(manifest)
@@ -325,3 +325,12 @@ def test_wpilib_reads_the_log(name, year, folders, tmp_path):
         r = [float(v) for v in robot[3:]]
         assert tuple(r[:3]) == pytest.approx(center, abs=1e-9)
         np.testing.assert_allclose(r[3:], _seven(_yaw(yaw))[3:], rtol=0, atol=1e-9)
+
+
+def test_log_names_are_the_live_keys():
+    """AdvantageScope keys a live NetworkTables topic as "NT:" + its name (NT4Source.getKeyFromTopic) and a log entry
+    as its own name, so the sweep log names its entries "NT:" + the drive's topics. One 3D Field setup then works for
+    the sweep log, a --record file and a live drive."""
+    assert wpilog.log_name(wpilog.ROBOT_TOPIC) == "NT:/RobotPose"
+    assert wpilog.log_name(wpilog.COMPONENTS_TOPIC) == "NT:/ComponentPoses"
+    assert wpilog.log_name(wpilog.signal_topic("elevator")) == "NT:/Signals/elevator"

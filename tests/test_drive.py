@@ -265,13 +265,13 @@ def test_record_reads_back_with_the_published_poses(folders, tmp_path):
     extra, entries = wpilog.read(out.read_bytes())
     assert extra == "cad2ascope drive"
     assert entries["/.schema/struct:Pose3d"].records[0][1] == wpilog.SCHEMAS["Pose3d"].encode()
-    robot, comps = entries["RobotPose"].records, entries["ComponentPoses"].records
+    robot, comps = entries["NT:/RobotPose"].records, entries["NT:/ComponentPoses"].records
     assert len(robot) == len(publisher.frames) == len(script) + 1  # the start, then one per step
     assert [t for t, _ in robot] == [round(i * STEP_S * 1e6) for i in range(len(script) + 1)]  # from zero
     for frame, (_, r), (_, c) in zip(publisher.frames, robot, comps, strict=True):
         assert r == frame.robot and c == frame.components
     last = publisher.frames[-1]
-    assert entries["Signals/wrist"].records[-1][1] == wpilog.double_bytes(last.signals[1])
+    assert entries["NT:/Signals/wrist"].records[-1][1] == wpilog.double_bytes(last.signals[1])
     assert last.signals[0] == pytest.approx(30 * STEP_S * 1.4 / 2)  # the elevator rose, then the wrist moved
 
 
@@ -281,7 +281,7 @@ def test_recording_is_on_disk_while_the_drive_goes(folders, tmp_path):
     rec = Recorder(out, m["signals"])
     rec.write(0, Driver(m).frame())
     _, entries = wpilog.read(out.read_bytes())  # before close: a crash would keep this much
-    assert len(entries["ComponentPoses"].records) == 1
+    assert len(entries["NT:/ComponentPoses"].records) == 1
     rec.close()
 
 

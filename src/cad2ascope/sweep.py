@@ -25,7 +25,18 @@ from pathlib import Path
 
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses, signal_ranges
-from cad2ascope.wpilog import POSE3D, POSE3D_ARRAY, Writer, double_bytes, pose3d_bytes, yaw_pose_bytes
+from cad2ascope.wpilog import (
+    COMPONENTS_TOPIC,
+    POSE3D,
+    POSE3D_ARRAY,
+    ROBOT_TOPIC,
+    Writer,
+    double_bytes,
+    log_name,
+    pose3d_bytes,
+    signal_topic,
+    yaw_pose_bytes,
+)
 
 DEFAULT_SWEEP_LOG = "cad/previews/sweep.wpilog"
 STEP_US = 20_000  # 50 Hz
@@ -190,9 +201,9 @@ def sweep_log(manifest: dict, position: Position | None = None, season: int | No
 
     log = Writer(EXTRA_HEADER)
     log.add_pose3d_schemas()
-    robot = log.start("RobotPose", POSE3D)
-    comps = log.start("ComponentPoses", POSE3D_ARRAY)
-    sigs = [log.start(f"Signals/{name}", "double") for name in names]
+    robot = log.start(log_name(ROBOT_TOPIC), POSE3D)
+    comps = log.start(log_name(COMPONENTS_TOPIC), POSE3D_ARRAY)
+    sigs = [log.start(log_name(signal_topic(name)), "double") for name in names]
     for t, yaw, values in steps:
         log.append(robot, t, yaw_pose_bytes(pos.x, pos.y, heading + yaw))
         poses = component_poses(manifest, values)

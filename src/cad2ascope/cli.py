@@ -9,6 +9,8 @@ from cad2ascope import __version__
 from cad2ascope.config import CONFIG_NAME
 from cad2ascope.errors import CadError
 
+SWEEP_DEFAULT = "cad/previews/sweep.wpilog"  # sweep.DEFAULT_SWEEP_LOG; kept here so --help stays fast
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -35,6 +37,11 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", "--out", default="assets/advantagescope", help="custom assets folder (default assets/advantagescope)"
     )
     p.add_argument("--repo-root", default=".", help="robot repo root, for relative paths in the config (default .)")
+    p.add_argument(
+        "--sweep-log",
+        default=SWEEP_DEFAULT,
+        help=f"where to write the sweep log for AdvantageScope (default {SWEEP_DEFAULT})",
+    )
 
     p = sub.add_parser("codegen", help="write RobotModel.java and its test from an export")
     p.add_argument("export", help="URDF zip downloaded from Onshape")
@@ -44,6 +51,17 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("render", help="write preview PNGs of a built robot folder")
     p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
     p.add_argument("-o", "--out", default="cad/previews", help="where to write the PNGs (default cad/previews)")
+
+    p = sub.add_parser("sweep-log", help="write the sweep log again, for a different spot on the field")
+    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
+    p.add_argument("-o", "--out", default=SWEEP_DEFAULT, help=f"where to write it (default {SWEEP_DEFAULT})")
+    p.add_argument(
+        "--position",
+        nargs=3,
+        type=float,
+        metavar=("X", "Y", "HEADING"),
+        help="where the robot sits: X and Y in meters from the blue corner, heading in degrees (default: field center, 0)",
+    )
 
     p = sub.add_parser(
         "ci", help="what the robot repo's GitHub Actions workflow runs (drop or API, build, code, previews)"
@@ -78,6 +96,11 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", "--out", default="assets/advantagescope", help="custom assets folder (default assets/advantagescope)"
     )
     p.add_argument("--repo-root", default=".", help="robot repo root, for relative paths in the config (default .)")
+    p.add_argument(
+        "--sweep-log",
+        default=SWEEP_DEFAULT,
+        help=f"where to write the sweep log for AdvantageScope (default {SWEEP_DEFAULT})",
+    )
 
     p = sub.add_parser("app", help="open a page on this computer for checking an export in AdvantageScope")
     p.add_argument("-c", "--config", help=f"team config to offer (default {CONFIG_NAME} if it exists here)")
@@ -121,13 +144,23 @@ def _codegen(model, cameras, frames, source: str, repo_root: str) -> None:
         print(f"Created {p} (yours to edit from now on)")
 
 
+def _print_sweep(sweep) -> None:
+    for w in sweep.warnings:
+        print(f"Warning: {w}", file=sys.stderr)
+    for n in sweep.notes:
+        print(f"Note: {n}", file=sys.stderr)
+
+
 def _print_build(result) -> None:
     for w in result.warnings:
         print(f"Warning: {w}", file=sys.stderr)
+    if result.sweep is not None:
+        _print_sweep(result.sweep)
     comps = len(result.model.components)
+    log = f" Sweep log: {result.sweep_log}." if result.sweep_log is not None else ""
     print(
         f"Built {result.folder}: base model + {comps} moving component{'s' if comps != 1 else ''}, "
-        f"{len(result.cameras)} camera(s), {len(result.frames)} frame(s), {len(result.warnings)} warning(s)."
+        f"{len(result.cameras)} camera(s), {len(result.frames)} frame(s), {len(result.warnings)} warning(s).{log}"
     )
 
 
@@ -150,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "build":
             from cad2ascope.build import build
 
-            _print_build(build(args.export, args.config, args.out, args.repo_root))
+            _print_build(build(args.export, args.config, args.out, args.repo_root, sweep_log=args.sweep_log))
         elif args.command == "fetch":
             got = _fetch(args)
             print(got.zip_path)
@@ -160,11 +193,18 @@ def main(argv: list[str] | None = None) -> int:
             from cad2ascope.codegen import source_description
 
             if args.zip:
-                result = build(args.zip, args.config, args.out, args.repo_root)
+                result = build(args.zip, args.config, args.out, args.repo_root, sweep_log=args.sweep_log)
                 source = source_description(None, result.source_name, result.source_sha256)
             else:
                 got = _fetch(args)
-                result = build(got.zip_path, args.config, args.out, args.repo_root, onshape_source=got.source)
+                result = build(
+                    got.zip_path,
+                    args.config,
+                    args.out,
+                    args.repo_root,
+                    onshape_source=got.source,
+                    sweep_log=args.sweep_log,
+                )
                 source = source_description(got.source, result.source_name, result.source_sha256)
             _print_build(result)
             _codegen(result.model, result.cameras, result.frames, source, args.repo_root)
@@ -180,6 +220,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Zero-pose check (zero poses vs no poses): {check}", file=sys.stderr)
             if res.zero_check_pixels:
                 return 1
+        elif args.command == "sweep-log":
+            from pathlib import Path
+
+            from cad2ascope.sweep import Position, read_manifest, write_sweep_log
+
+            position = Position(*args.position) if args.position else None
+            sweep = write_sweep_log(read_manifest(Path(args.folder)), args.out, position)
+            _print_sweep(sweep)
+            p = sweep.position
+            print(
+                f"Wrote {args.out}: {sweep.duration_s:g} s, robot at X {p.x:g} m, Y {p.y:g} m, heading {p.heading:g}°."
+            )
         elif args.command == "ci":
             from pathlib import Path
 

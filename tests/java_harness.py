@@ -211,3 +211,51 @@ def compile_robot_code(
         capture_output=True,
         text=True,
     )
+
+
+# The packages SweepLogDump.java imports from. In 2027 the log reader moved to its own datalog artifact
+# (org.wpilib.datalog, checked at allwpilib tag v2027.0.0-alpha-8 on 2026-12-02).
+DUMP_PACKAGES = {
+    2026: {
+        "__DATALOG__": "edu.wpi.first.util.datalog",
+        "__GEOMETRY__": "edu.wpi.first.math.geometry",
+        "__STRUCT__": "edu.wpi.first.util.struct",
+    },
+    2027: {
+        "__DATALOG__": "org.wpilib.datalog",
+        "__GEOMETRY__": "org.wpilib.math.geometry",
+        "__STRUCT__": "org.wpilib.util.struct",
+    },
+}
+DUMP_ARTIFACTS = {2026: [], 2027: ["org/wpilib/datalog/datalog-java"]}
+
+
+def run_sweep_log_dump(log: Path, workdir: Path, year: int = 2026) -> subprocess.CompletedProcess:
+    """Read a .wpilog with WPILib's DataLogReader and Pose3d.struct (tests/java/SweepLogDump.java)."""
+    jars = classpath(maven_root(year), DUMP_ARTIFACTS[year], year)  # type: ignore[arg-type]
+    if jars is None:
+        raise RuntimeError(f"WPILib {year} jars for the log reader not found")
+    source = (HERE / "java" / "SweepLogDump.java").read_text()
+    for placeholder, package in DUMP_PACKAGES[year].items():
+        source = source.replace(placeholder, package)
+    src = workdir / "src"
+    src.mkdir(parents=True, exist_ok=True)
+    (src / "SweepLogDump.java").write_text(source)
+    out = workdir / "classes"
+    out.mkdir(exist_ok=True)
+    cp = os.pathsep.join(str(j) for j in jars)
+    bin_ = jdk_bin(year)
+    assert bin_ is not None
+    javac = subprocess.run(
+        [str(bin_ / "javac"), "-d", str(out), "-cp", cp, str(src / "SweepLogDump.java")],
+        capture_output=True,
+        text=True,
+    )
+    if javac.returncode != 0:
+        return javac
+    return subprocess.run(
+        [str(bin_ / "java"), "-cp", os.pathsep.join([str(out), cp]), "SweepLogDump", str(log)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )

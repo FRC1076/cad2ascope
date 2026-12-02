@@ -80,7 +80,9 @@ jobs:
           fi
 
       # Inputs reach the script only through environment variables, never pasted into it.
-      - name: Build the model, robot code and previews
+      # It also writes cad/previews/sweep.wpilog, a log in which every mechanism moves through its range (P4). It is
+      # committed with the previews below, and the report links it through the same LINK_BASE.
+      - name: Build the model, robot code, previews and sweep log
         id: ci
         env:
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}

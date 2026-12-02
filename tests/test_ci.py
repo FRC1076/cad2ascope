@@ -58,6 +58,10 @@ def test_drop_route(tmp_path, monkeypatch):
     report = (repo / out["report"]).read_text()
     assert "![All mechanisms at zero](https://github.com/team/robot/blob/b/cad/previews/preview_zero.png)" in report
     assert "Zero-pose check (PLAN §10.3 item 2): the model with zero poses published looks identical" in report
+    # The sweep log sits next to the previews (committed with them) and the report links it the same way.
+    assert (repo / "cad/previews/sweep.wpilog").read_bytes()[:6] == b"WPILOG"
+    assert "[sweep.wpilog](https://github.com/team/robot/blob/b/cad/previews/sweep.wpilog)" in report
+    assert not list(tmp_path.glob("cwd/cad/previews/*"))  # nothing written outside the robot repo
 
 
 def test_two_drops_are_refused(tmp_path, capsys):

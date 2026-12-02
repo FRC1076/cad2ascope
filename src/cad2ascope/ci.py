@@ -2,8 +2,8 @@
 
 1. Source: exactly one zip in cad/drops/ (manual export, no key needed), else the Onshape API (latest Version,
    a named Version, or the workspace as a preview).
-2. Build the AdvantageScope folder, generate RobotModel.java and its test, render preview PNGs.
-3. Write the pull request body (report.md plus previews) and delete the processed zip, so drops do not pile up.
+2. Build the AdvantageScope folder and the sweep log, generate RobotModel.java and its test, render preview PNGs.
+3. Write the pull request body (report.md plus previews and a link to the sweep log) and delete the processed zip, so drops do not pile up.
 4. Tell the workflow what happened through $GITHUB_OUTPUT: mode, title, report path, and whether robot code
    will need changes before it compiles.
 
@@ -22,6 +22,7 @@ from cad2ascope.config import load_config
 from cad2ascope.errors import CadError
 from cad2ascope.onshape import fetch
 from cad2ascope.render import preview_markdown, render_folder
+from cad2ascope.sweep import SweepLog
 
 BREAKING_MARK = "> **Robot code changes needed:**"
 
@@ -86,7 +87,8 @@ def run_ci(
         else:
             mode, title = "version", f'Update robot model from Onshape version "{got.source.get("version_name")}"'
 
-    result = build(export, root / config_path, root / out, root, onshape_source=onshape)
+    sweep_path = root / previews / "sweep.wpilog"
+    result = build(export, root / config_path, root / out, root, onshape_source=onshape, sweep_log=sweep_path)
     java, test = generate(
         result.model,
         result.cameras,
@@ -103,6 +105,7 @@ def run_ci(
             result.model.warnings.add(
                 f"Zero-pose check: {rendered.zero_check_pixels} pixels differ between zero poses and no poses."
             )
+    body = body.rstrip() + "\n\n" + sweep_markdown(result.sweep, link_base) + "\n"
     report_path = root / report
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(body)
@@ -112,6 +115,22 @@ def run_ci(
         drop.unlink()
         removed = drop
     return CiResult(mode, title, report_path, body.startswith(BREAKING_MARK), removed, list(result.model.warnings))
+
+
+def sweep_markdown(sweep: SweepLog | None, link_base: str) -> str:
+    """The report's link to sweep.wpilog, which sits next to the previews (docs/sweep-log-plan.md)."""
+    base = link_base.rstrip("/") + "/" if link_base else ""
+    lines = [
+        "## Sweep log",
+        "",
+        f"[sweep.wpilog]({base}sweep.wpilog): open it in AdvantageScope to watch every mechanism move through its "
+        "range, with no robot code. The robot spins once in place at the center of the field, then each mechanism "
+        "moves on its own, then all together. Procedure P4 says how to open it.",
+    ]
+    if sweep is not None:
+        lines += ["", f"It is {sweep.duration_s:g} seconds long."]
+        lines += [f"- {n}" for n in sweep.notes]
+    return "\n".join(lines)
 
 
 def write_github_output(result: CiResult, repo_root: Path, path: str | None = None) -> None:

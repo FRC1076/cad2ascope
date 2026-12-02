@@ -25,7 +25,7 @@ from cad2ascope.build import analyze
 from cad2ascope.codegen import _joints, _signals, fk, generate, java_const, java_method, quaternion
 from cad2ascope.config import load_config
 from cad2ascope.errors import Warnings
-from test_fixtures import FIXTURES, VALID
+from test_fixtures import FIXTURES, VALID, robot_from_world
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
@@ -97,15 +97,13 @@ def test_reference_fk_matches_urdf_with_joints_moved(name):
         poses = fk(joints, values)
         q_joint = {j.name: j.scale * (values[j.signal] - j.zero_offset) for j in joints}
         world = _urdf_fk(name, q_joint)
-        robot_from_world = np.linalg.inv(world[model.config.robot.origin_frame])
+        rfw = robot_from_world(name, world, model.config.robot.origin_frame)
         for comp, pose in zip(model.components, poses, strict=True):
-            np.testing.assert_allclose(pose, robot_from_world @ world[comp.root_link], atol=1e-9)
+            np.testing.assert_allclose(pose, rfw @ world[comp.root_link], atol=1e-9)
         for item in cams + frames:
             if item.component is not None:
                 local = np.linalg.inv(model.components[item.component].T0) @ item.T
-                np.testing.assert_allclose(
-                    poses[item.component] @ local, robot_from_world @ world[item.link], atol=1e-9
-                )
+                np.testing.assert_allclose(poses[item.component] @ local, rfw @ world[item.link], atol=1e-9)
 
 
 @pytest.mark.parametrize("name", VALID)

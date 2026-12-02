@@ -13,6 +13,7 @@ You export the robot from Onshape yourself and upload the zip to GitHub. No API 
    - Check that the **zero-pose check** says Pass.
    - Read the camera table. Any camera that moved needs a look from the vision lead.
    - Read the warnings.
+   - If it says `ascope_origin`'s Z axis pointed down, that's fine; cad2ascope turned it over. The X arrow must still point to the front.
 5. **Open a pull request** from your branch and ask the software lead or a mentor to review and merge. Nothing merges by itself.
 
 If the run fails, open it in **Actions**, find the step marked with a red X, and look up the message in [P5](P5-troubleshooting.md).

@@ -11,11 +11,14 @@ converter, so it works as a test oracle:
   - zeroed transform = inverse(T0)
   - camera and frame transforms in robot frame
   - frozen joints (movable but not listed in the config)
+  - whether the origin connector is upside down (origin_flipped): then robot
+    frame is the connector frame turned 180 degrees about its +X axis
 
-ASSUMPTION to re-check after Phase 0: Onshape mate connectors arrive as
-massless dummy links attached by fixed joints (onshape-to-robot style), named
-after the connector. If the native exporter does it differently, change
-`frame()` below and regenerate.
+Confirmed on a real export (2026-12-01, Phase 0 A6): Onshape mate connectors
+arrive as empty links named after the connector (a tiny <inertial>, no
+<visual>), attached to their part by a fixed joint. Onshape names that joint
+after the connector too; frame() adds a _frame suffix, which does not matter
+because cad2ascope finds frames by link name.
 
 Run:  uv run python tests/fixtures/make_fixtures.py   (needs numpy, trimesh)
 """
@@ -96,6 +99,8 @@ class Fixture:
     joints: list[Joint] = field(default_factory=list)
     config: str = ""
     expect_error: str | None = None  # substring the converter's error must mention
+    expect_flip: bool = False  # ascope_origin's +Z points down, so the converter must turn robot frame over
+    expect_warning: str | None = None  # substring one of the converter's warnings must contain
 
     def link(self, *a, **k):
         self.links.append(Link(*a, **k))
@@ -104,7 +109,7 @@ class Fixture:
         self.joints.append(Joint(*a, **k))
 
     def frame(self, name: str, parent: str, xyz=(0, 0, 0), rpy=(0, 0, 0)):
-        """A mate connector, represented as a dummy link on a fixed joint (ASSUMPTION)."""
+        """A mate connector: an empty link on a fixed joint, as Onshape exports it (Phase 0 A6)."""
         self.link(name)
         self.joint(f"{name}_frame", "fixed", parent, name, xyz, rpy)
 
@@ -181,6 +186,20 @@ def expected(fx: Fixture) -> dict:
     origin_name = cfg["robot"]["origin_frame"]
     robot_from_world = np.linalg.inv(world[origin_name])
 
+    # Cross-check the fixture's expect_flip flag against the box corners: upside down if more of the robot is below
+    # the connector than above it, and too close to call within 10% of the robot's height.
+    heights = []
+    for ln in fx.links:
+        if ln.box:
+            corners = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * ln.box / 2
+            pts = (robot_from_world @ world[ln.name] @ transform(ln.box_xyz))[:3] @ np.vstack([corners.T, np.ones(8)])
+            heights += list(pts[2])
+    z_min, z_max = min(heights), max(heights)
+    close = abs(z_max + z_min) < 0.1 * (z_max - z_min)
+    assert fx.expect_flip == (not close and -z_min > z_max), f"{fx.name}: expect_flip disagrees with the geometry"
+    if fx.expect_flip:
+        robot_from_world = np.diag([1.0, -1.0, -1.0, 1.0]) @ robot_from_world
+
     def in_robot(name: str) -> list[list[float]]:
         return np.round(robot_from_world @ world[name], 9).tolist()
 
@@ -205,6 +224,8 @@ def expected(fx: Fixture) -> dict:
     frm_prefix = cfg.get("frames", {}).get("frame_prefix", "frame_")
     return {
         "root_link": root,
+        "origin_flipped": fx.expect_flip,
+        "origin_too_close_to_call": bool(close),
         "components": comps,
         "frozen_joints": sorted(movable - articulated),
         "cameras": {ln.name[len(cam_prefix) :]: in_robot(ln.name) for ln in fx.links if ln.name.startswith(cam_prefix)},
@@ -230,9 +251,13 @@ def base(fx: Fixture, origin_xyz=(0.05, -0.02, -0.1), origin_rpy=(0, 0, math.pi 
     fx.frame("ascope_origin", "drivetrain", origin_xyz, origin_rpy)
 
 
-def single_revolute() -> Fixture:
-    fx = Fixture("single_revolute", "One arm on a revolute joint about the robot's left-right axis.")
-    base(fx)
+def single_revolute(
+    name="single_revolute",
+    description="One arm on a revolute joint about the robot's left-right axis.",
+    origin_rpy=(0, 0, math.pi / 2),
+) -> Fixture:
+    fx = Fixture(name, description)
+    base(fx, origin_rpy=origin_rpy)
     fx.link("arm", box=(0.5, 0.05, 0.05), box_xyz=(0.25, 0, 0), color=(220, 120, 0, 255))
     fx.joint("j_arm", "revolute", "drivetrain", "arm", (0.2, 0.1, 0.5), (0, 0, 0), (0, 1, 0), (-1.0, 2.0))
     fx.config = (
@@ -403,7 +428,53 @@ joints:
     return fx
 
 
-ALL = [single_revolute, prismatic, nested_chain, coupled, frozen, invalid_two_parents, missing_origin]
+def flipped_origin() -> Fixture:
+    """single_revolute with ascope_origin turned 180 degrees about its +X axis, so its +Z points down.
+
+    Rz(pi/2) Rx(pi) Rx(pi) = Rz(pi/2), so once the converter turns the frame over, the output must equal
+    single_revolute's.
+    """
+    fx = single_revolute(
+        "flipped_origin",
+        "single_revolute with ascope_origin's Z axis pointing down. Must build the same robot, turned over.",
+        origin_rpy=(math.pi, 0, math.pi / 2),
+    )
+    fx.expect_flip = True
+    return fx
+
+
+def mid_height_origin() -> Fixture:
+    fx = Fixture(
+        "mid_height_origin",
+        "ascope_origin at the vertical middle of the robot. Too close to call: must not flip, and must warn.",
+        expect_warning="blue Z arrow pointing up",
+    )
+    base(fx, origin_xyz=(0.05, -0.02, 0.05))
+    fx.link("arm", box=(0.5, 0.05, 0.05), box_xyz=(0.25, 0, 0), color=(220, 120, 0, 255))
+    fx.joint("j_arm", "revolute", "drivetrain", "arm", (0.2, 0.1, 0.05), (0, 0, 0), (0, 1, 0), (-1.0, 2.0))
+    fx.config = (
+        BASE_CFG.format(name=fx.name)
+        + """\
+signals:
+  arm: {units: rad}
+joints:
+  j_arm: {signal: arm}
+"""
+    )
+    return fx
+
+
+ALL = [
+    single_revolute,
+    prismatic,
+    nested_chain,
+    coupled,
+    frozen,
+    invalid_two_parents,
+    missing_origin,
+    flipped_origin,
+    mid_height_origin,
+]
 
 
 def main() -> None:
@@ -435,6 +506,7 @@ def main() -> None:
                 "description": fx.description,
                 "valid": fx.expect_error is None,
                 "expect_error_mentions": fx.expect_error,
+                "expect_warning_mentions": fx.expect_warning,
             }
         )
     (HERE / "index.json").write_text(json.dumps(index, indent=2) + "\n")

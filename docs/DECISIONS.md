@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Five more came up during the build: #13 to #16 are open, and #17 is decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Six more came up during the build: #13 to #16 are open, and #17 and #18 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -21,5 +21,6 @@ Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `d
 | 15 | Release tag for robot repos to pin (`CAD2ASCOPE_REF` in the workflow and Gradle task) | Bill | Before the first robot repo uses the workflow | Decided | Pin a release tag, 2026-11-29. The first is `v0.1.0`. The workflow, the Gradle task, the README and the student procedures all pin it, and `tests/test_release.py` keeps them equal to the package version. Laptops and robot repos move to a new release only when someone changes the pin. How to release: CLAUDE.md, "Releasing". |
 | 16 | Source of truth for the plan: the Claude Doc or `docs/PLAN.md` | Bill | Any time | Open | `PLAN.md` has many as-built updates since the snapshot. |
 | 17 | Supported route for updating the model: a hand export dropped in `cad/drops/`, or the Onshape API | Bill | Phase 7 | Decided | Hand export, 2026-11-29. An export takes a student about a minute, and the API route adds development and setup work (secrets, Versions, the key's laptop policy). The API code (`onshape.py`, `fetch`, Run workflow) stays and keeps its tests, but gets no new work, and its remaining checks are deferred (HUMAN-CHECKLIST, "Deferred"). |
+| 18 | What to do when `ascope_origin`'s +Z points down in the export | Bill | Any time | Decided | Flip it, don't warn, 2026-12-01. If more of the robot is below the connector than above it, cad2ascope turns robot frame 180° about the connector's +X axis and says so in a note in the build output, `report.md` and `manifest.json` (`origin_flipped`). Too close to call (within 10% of the robot's height): no flip, and a warning. +X must still point to the front. Plan: `docs/origin-flip-plan.md`; PLAN §4 C2. |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

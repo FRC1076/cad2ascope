@@ -66,6 +66,17 @@ def test_build_warnings_exit_zero(tmp_path, capsys):
     assert "Warning: Mate 'Revolute 7'" in capsys.readouterr().err
 
 
+def test_build_says_when_it_turned_the_origin_over(tmp_path, capsys):
+    cfg = str(FIXTURES / "flipped_origin" / "advantagescope.yaml")
+    assert main(["build", str(FIXTURES / "flipped_origin.zip"), "-c", cfg, "-o", str(tmp_path)]) == 0
+    captured = capsys.readouterr()
+    assert (
+        "ascope_origin's Z axis pointed down in the export, so cad2ascope turned the robot frame over. "
+        "Nothing needs to change in Onshape." in captured.out
+    )
+    assert "0 warning(s)" in captured.out and captured.err == ""
+
+
 def test_build_error_exits_one(tmp_path, capsys):
     rc = main(
         [

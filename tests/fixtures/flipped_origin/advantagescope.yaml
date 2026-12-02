@@ -1,0 +1,8 @@
+robot:
+  name: "flipped_origin"
+  folder: Robot_flipped_origin
+  origin_frame: ascope_origin
+signals:
+  arm: {units: rad}
+joints:
+  j_arm: {signal: arm}

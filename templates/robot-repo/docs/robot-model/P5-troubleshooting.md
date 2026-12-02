@@ -6,7 +6,7 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 
 | Message contains | What it means | Fix |
 | --- | --- | --- |
-| `is not in the export. Add a mate connector named` | The `ascope_origin` connector is missing or on a suppressed part | Add it on the drivetrain (P1 A2) and export again |
+| `is not in the export. Add a mate connector named` | The `ascope_origin` connector is missing, on a suppressed part, or inside a subassembly that was exported as a single link | Add it on the drivetrain (P1 A2), turn off "Export rigid subassemblies as a single link", and export again |
 | `exports as several joints (Planar, Cylindrical, Parallel, or` | A `j_` mate is a Planar, Cylindrical, Parallel, or Ball mate | Change it to a Revolute or Slider mate |
 | `Change it to Revolute or Slider in Onshape` | A listed `j_` mate is Fastened (or another type that cannot move) | Change the mate type, or remove it from `cad/advantagescope.yaml` |
 | `is grounded (Fixed) in Onshape` | A part that is not on the drivetrain is Fixed, so things mounted on it stop moving with their mechanism | Unfix it and mate it (P1 A3) |

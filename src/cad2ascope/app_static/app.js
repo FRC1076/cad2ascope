@@ -112,6 +112,8 @@
     Object.entries(boxes).forEach(([key, id]) => ($(id).value = round(job.position[key])));
     $("sweep-link").href = job.url(job.sweep_log);
     $("sweep-status").textContent = "";
+    $("drive-status").textContent = "";
+    $("drive-record-link").hidden = true;
   }
 
   async function rewriteSweep() {
@@ -146,6 +148,56 @@
     e.preventDefault();
     await pending;
     $("sweep-link").click();
+  });
+
+  // ---------------------------------------------------------------------------------------------- drive
+  // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.
+  let canDrive = false;
+  let driving = false;
+  let drivePoll = null;
+
+  function showDrive(state) {
+    const wasDriving = driving;
+    driving = !!state.running;
+    $("drive").textContent = driving ? "Stop driving" : "Drive";
+    $("drive").disabled = !canDrive;
+    $("drive-record").disabled = !canDrive || driving;
+    const link = $("drive-record-link");
+    link.hidden = !(state.record && lastJob && state.job === lastJob.id);
+    if (!link.hidden) link.href = lastJob.url(state.record);
+    if (state.error) $("drive-status").textContent = state.error;
+    else if (driving) $("drive-status").textContent = "Driving. Close the drive window, or click Stop driving, when you are done.";
+    else if (wasDriving) $("drive-status").textContent = link.hidden ? "The drive stopped." : "The drive stopped. Its recording is ready.";
+    if (driving && !drivePoll) drivePoll = setInterval(pollDrive, 1000);
+    if (!driving && drivePoll) { clearInterval(drivePoll); drivePoll = null; }
+  }
+
+  async function pollDrive() {
+    try { showDrive(await engine.driveStatus()); } catch (e) { /* the app stopped; leave the page as it is */ }
+  }
+
+  $("drive").addEventListener("click", async () => {
+    if (!lastJob || !canDrive) return;
+    $("drive").disabled = true;
+    try {
+      if (driving) {
+        showDrive(await engine.stopDrive());
+        return;
+      }
+      if (pending) await pending;
+      const raw = Object.values(boxes).map((id) => $(id).value.trim());
+      const [x, y, heading] = raw.map(Number);
+      if (raw.some((v) => v === "") || ![x, y, heading].every(Number.isFinite)) {
+        $("drive-status").textContent = "X, Y and heading must be numbers.";
+        $("drive").disabled = false;
+        return;
+      }
+      $("drive-status").textContent = "Starting the drive window";
+      showDrive(await engine.drive(lastJob, x, y, heading, $("drive-record").checked));
+    } catch (e) {
+      $("drive-status").textContent = e.message;
+      $("drive").disabled = !canDrive;
+    }
   });
 
   $("copy-path").addEventListener("click", async () => {
@@ -205,6 +257,11 @@
   engine.info().then((info) => {
     $("version").textContent = info.version;
     $("open-folder").hidden = !(info.capabilities && info.capabilities.open_folder);
+    canDrive = !!(info.capabilities && info.capabilities.drive);
+    $("drive-install").hidden = canDrive;
+    $("drive-install-command").textContent = info.drive_install || "";
+    showDrive({ running: false });
+    if (canDrive) pollDrive();
     if (info.repo_config) {
       $("choice-repo").hidden = false;
       $("repo-robot").textContent = (info.repo_robot ? `${info.repo_robot}, from ` : "") + info.repo_config;

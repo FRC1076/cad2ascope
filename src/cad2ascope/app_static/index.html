@@ -79,7 +79,15 @@
           <p class="hint">Where the robot sits on the field. It starts at the center, facing the red alliance. Change a box to write the log again; the model is not rebuilt.</p>
           <div class="path-row">
             <a class="button" id="sweep-link" download="sweep.wpilog">Download sweep log</a>
+            <button id="drive" type="button">Drive</button>
+            <label class="check"><input type="checkbox" id="drive-record"> Record this drive</label>
             <span class="hint" id="sweep-status" role="status"></span>
+          </div>
+          <p class="hint drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (P4).</p>
+          <p class="hint" id="drive-install" hidden>Driving needs the drive extra on this computer. A mentor starts the app this way once, and the desktop shortcut can use the same command: <code id="drive-install-command"></code></p>
+          <div class="path-row">
+            <span class="hint" id="drive-status" role="status"></span>
+            <a class="button secondary" id="drive-record-link" download="drive.wpilog" hidden>Download the recording</a>
           </div>
         </div>
       </div>

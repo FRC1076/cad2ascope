@@ -123,6 +123,11 @@ a.button {
   background: var(--accent); color: var(--accent-text);
 }
 a.button.busy { opacity: 0.45; }
+a.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 6px 12px; }
+#drive { padding: 8px 16px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.93rem; }
+.sweep p.drive-help { margin-top: 8px; }
+#drive-install code { overflow-wrap: anywhere; }
 
 .previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .previews figure { margin: 0; padding: 8px; }

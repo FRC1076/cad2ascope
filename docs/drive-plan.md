@@ -52,8 +52,21 @@ If the team's robot code runs in WPILib simulation, students can already drive i
 | Move the picked mechanism down or up | Left and right triggers | Down and Up arrows |
 | Put every mechanism back at the export pose | A | Z |
 | Put the robot back at its start | B | R |
+| Slower or faster speed range | D-pad left and right | `-` and `=` |
 
-- **Speeds:** *[Decided 2026-12-02, Bill:]* up to 10 m/s and 360°/s on the sticks, with a small deadband. 10 m/s is roughly twice a fast FRC swerve's top speed, so a light push on the stick moves the robot at a realistic pace. A mechanism crosses its full range in 2 seconds at full trigger.
+- **Speeds:** *[Changed 2026-12-02, Bill:]* the top speed is 4 m/s and 360°/s at full stick, with a small deadband.
+  - **A speed-range control** steps the top speed down and back up. D-pad left lowers it and D-pad right raises it; on the keyboard, `-` and `=` do the same. There are four ranges:
+
+    | Range | Drive | Turn |
+    | --- | --- | --- |
+    | Full (the start) | 4 m/s | 360°/s |
+    | 1/2 | 2 m/s | 180°/s |
+    | 1/4 | 1 m/s | 90°/s |
+    | 1/8 | 0.5 m/s | 45°/s |
+
+  - The stick still gives smooth control within the range. A lower range makes small, careful moves easier, such as lining up with a field element.
+  - The window shows the current range, and it can't go above 4 m/s.
+  - The mechanisms keep their own speed, crossing their full range in 2 seconds at full trigger.
 - **Limits:** the robot stays inside the field edges, using the same field table as the sweep log. Each signal stays inside its mate limits. Continuous joints with no limits turn freely.
 - **Gamepad layout:** read through SDL's game-controller layer (`pygame._sdl2.controller`), which maps common controllers to the same Xbox-style layout on macOS, Windows and Linux. A raw joystick fallback with a printed axis list is used only if that fails. This needs a check on each system, because controllers report differently.
 
@@ -100,6 +113,7 @@ Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC
 
 - **Driving logic, with fake gamepad input and no window:**
   - stick input moves the robot field-relative, at the right speeds;
+  - the speed-range control steps through the four ranges, can't go above 4 m/s or below 0.5 m/s, and scales turning the same way;
   - the robot can't leave the field;
   - each signal stops at its limits;
   - A and B reset the mechanisms and the robot;
@@ -123,7 +137,7 @@ Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC
 Decided on 2026-12-02:
 
 1. **Controls:** the table above, for now.
-2. **Speeds:** 10 m/s and 360°/s, with a 2-second full range for mechanisms.
+2. **Speeds:** 4 m/s and 360°/s at most, with a speed-range control to step down to 1/2, 1/4 and 1/8 of that. Mechanisms take 2 seconds for their full range. (First set at 10 m/s, then changed to 4 m/s with the range control.)
 3. **Recording:** include `--record`.
 4. **The local app:** add a **Drive** button (section 6).
 5. **Linux:** Linux laptops older than Ubuntu 22.04 can't use it, and that's accepted.

@@ -47,11 +47,12 @@ It opens in your browser, works only on your computer, and builds the same model
 | --- | --- |
 | `inspect <zip>` | Print the joints, limits and parts in an export, plus notes on grounded or unmated parts and cut loops |
 | `init <zip>` | Write a starter `cad/advantagescope.yaml` |
-| `build <zip>` | Build the AdvantageScope folder, `manifest.json` and `report.md` |
+| `build <zip>` | Build the AdvantageScope folder, `manifest.json` and `report.md`, plus the sweep log `cad/previews/sweep.wpilog` (`--sweep-log` moves it) |
 | `codegen <zip>` | Write `RobotModel.java` and its test |
 | `fetch` | Export through the Onshape API (keys from `ONSHAPE_ACCESS_KEY` / `ONSHAPE_SECRET_KEY`; set aside for now) |
 | `run` | `--zip` (or `fetch`), then `build` and `codegen` |
 | `render <folder>` | Preview PNGs and the zero-pose check |
+| `sweep-log <folder>` | Write the sweep log again without rebuilding, for example with `--position X Y HEADING` to put the robot somewhere else on the field. Open it in AdvantageScope to watch every mechanism move (P4) |
 | `ci` | Everything the GitHub Actions workflow runs |
 | `app` | Open a page on this computer for checking an export: model, previews and report, ready for AdvantageScope. No robot code is written |
 

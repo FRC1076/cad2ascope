@@ -154,6 +154,7 @@ Python 3.12 managed by `uv`, with `numpy`, `scipy` (rotations), `trimesh` (mesh 
 | `cad2ascope codegen` | Writes `RobotModel.java` and its unit test. |
 | `cad2ascope run` | Runs fetch, build, and codegen, then writes the report. This is what CI calls. |
 | `cad2ascope render` | Writes preview PNGs of the model at zero and at each joint's limits (Phase 5). |
+| `cad2ascope sweep-log` | Rewrites the sweep log (§6.7) from a built folder, for another spot on the field. |
 
 ### 6.3 Team config file
 
@@ -230,6 +231,16 @@ If the URDF carries `<mimic>` elements from Onshape relations, `init` pre-fills 
 ### 6.6 Error messages
 
 Students will hit errors, so every message names the mate or part, says what is wrong, and says what to do in Onshape. One example: `j_wrist is a Fastened mate. Change it to Revolute, or remove it from cad/advantagescope.yaml.` The CLI exits non-zero on errors and zero with warnings, so CI can tell the two apart.
+
+### 6.7 Sweep log
+
+*[Added 2026-12-02, see `docs/sweep-log-plan.md`, decided by Bill:]* every build also writes `cad/previews/sweep.wpilog`, a WPILib data log in which the robot spins once in place and then every mechanism moves through its range. A Design student opens it in AdvantageScope's 3D Field (P4) and checks the model moving, with no robot code.
+
+- **Format** (`wpilog.py`, checked against allwpilib v2026.2.1): fixed field widths (4-byte entry ID, 4-byte size, 8-byte timestamp), entries `RobotPose` (`struct:Pose3d`), `ComponentPoses` (`struct:Pose3d[]`, in `config.json` order) and `Signals/<name>` (`double`), plus the four Pose3d schemas under `/.schema/`. Numbers are rounded to 1e-9 and quaternions kept with w ≥ 0, so the bytes repeat on every platform.
+- **Timeline** (`sweep.py`, from `manifest.json` alone, with the same kinematics as the previews): hold 1 s, an 8 s counterclockwise spin in place, 4 s per signal (export pose, lowest limit, highest limit, back; a rotating joint with no limits turns once; a sliding one with no limits stays put, with a note), all signals together, hold 1 s, at 50 Hz.
+- **Position:** the center of the season's field (from `codegen.wpilib`, recorded in the manifest), facing red. The sizes come from WPILib's default AprilTag layout for each season; a season with no row uses the newest, with a note. A spot off the field is allowed, with a warning.
+- **Commands:** `build --sweep-log PATH` changes where it goes; `cad2ascope sweep-log <folder>` rewrites it without rebuilding (`-o FILE` for where, `--position X Y HEADING` for the spot). The app's X, Y and heading boxes use the same code, and the workflow commits the log with the previews and links it in the report.
+- **Tests:** WPILib's own `DataLogReader` and `Pose3d.struct` read the file back, and every pose matches the Python kinematics to 1e-9 (`tests/test_sweep.py`).
 
 ## §7 Generated Java and robot code integration
 
@@ -431,6 +442,7 @@ Build it in eight phases, each ending in a pull request and a stop for Bill's re
 | 5. CI | #6, #11 | Both drop routes (commit-back and pull request) pass in a test robot repo, and the preview images display in the pull request page. P2 by a student from a MacBook browser is not yet checked. The Onshape route is set aside (deferred). |
 | 6. Documentation | #7 | Procedures P1 to P5, printable sheets, README and CLAUDE.md done. New-student test (§10.3 item 6) pending. |
 | 7. Pilots and handover | | Not started: waits on HUMAN-CHECKLIST items 1 to 11. |
+| Follow-up: sweep log (§6.7) | | Every build writes `sweep.wpilog`; WPILib's own reader reads it back and every pose matches to 1e-9 (WPILib 2026 locally, 2026 and 2027 in CI). The real test robot's export sweeps its elevator over its full travel. Opening it in AdvantageScope (Bill's manual check) is pending. |
 
 1. **Phase 0, verification spike.** Answer these with real exports of the 2026 robot copy, and write the answers to `docs/phase0-findings.md` (checklist in `docs/PHASE0-CHECKLIST.md`).
     - The exact Onshape API call for URDF with glTF meshes on aaps.onshape.com, including the parameters for configuration, version, mesh resolution, and merging rigid subassemblies. Use the API Explorer and `getAllTranslatorFormats`.

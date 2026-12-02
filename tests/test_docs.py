@@ -49,7 +49,9 @@ def _commands() -> list[str]:
     cmds = []
     for doc in [*DOCS, PROCEDURES / "lab-sheets.html"]:
         for snippet in _code_snippets(doc.read_text()):
-            m = re.search(r"cad2ascope ((?:inspect|init|build|codegen|render|ci|fetch|run|app)\b.*)$", snippet.strip())
+            m = re.search(
+                r"cad2ascope ((?:inspect|init|build|codegen|render|sweep-log|ci|fetch|run|app)\b.*)$", snippet.strip()
+            )
             if m and " + " not in m.group(1):  # "build + codegen" is a label in PLAN's diagram, not a command
                 cmds.append(m.group(1).replace("…", "").strip())
     return sorted(set(cmds))
@@ -60,7 +62,7 @@ def test_documented_commands_parse(command):
     args = shlex.split(command)
     if args[0] in ("inspect", "init", "build", "codegen") and len(args) == 1:
         args.append("export.zip")
-    if args[0] == "render" and len(args) == 1:
+    if args[0] in ("render", "sweep-log") and len(args) == 1:
         args.append("assets/advantagescope/Robot_x")
     build_parser().parse_args(args)
 

@@ -1,6 +1,6 @@
 # Plan: a sweep log, so AdvantageScope can show the CAD moving without robot code
 
-Status: proposed 2026-12-01. Bill made every decision on 2026-12-02 (listed at the end). Ready to implement when he says.
+Status: implemented 2026-12-02 on the `sweep-log` branch (PLAN §6.7). Proposed 2026-12-01; Bill made every decision on 2026-12-02 (listed at the end).
 
 ## Why
 
@@ -88,7 +88,7 @@ The log entries:
   - A `--sweep-log PATH` option changes where it goes. The workflow and the app point it at their own previews folder.
   - It costs a second or two per build. Like the robot folder, it's written only if every check passes.
   - The build's summary line says where the log went.
-- **`cad2ascope sweep-log <folder> [-o FILE] [--position X Y HEADING]`** rewrites the log from an already-built robot folder, without rebuilding. It reads `manifest.json`, the way `render` does. It's for a different position, and it's what the app's position boxes use.
+- **`cad2ascope sweep-log <folder>`** (with `-o FILE` and `--position X Y HEADING`) rewrites the log from an already-built robot folder, without rebuilding. It reads `manifest.json`, the way `render` does. It's for a different position, and it's what the app's position boxes use.
 - **Local app:** each check's build writes the log, and the page gets a "Download sweep log" link next to the asset folder, with the position boxes above it. Changing a box rewrites the log with `sweep-log`; the robot isn't rebuilt.
 - **The robot-repo workflow:** *[Decided 2026-12-02, Bill:]* the build step writes `sweep.wpilog` next to the preview PNGs, and the report links it, so every model update comes with a log to open.
 
@@ -122,6 +122,18 @@ The exact clicks are to be confirmed in the current AdvantageScope during the ma
 - README: the command in its table.
 - P4: the section above.
 - The P5 troubleshooting page, if the command has error messages worth listing.
+
+## As built (2026-12-02)
+
+What the implementation settled that the plan left open:
+
+- **The season reaches `sweep-log` through the manifest.** `manifest.json` now records `"wpilib"` (the config's `codegen.wpilib`), so `cad2ascope sweep-log` and the app find the field without the config. A manifest without it uses the newest field.
+- **Legs within a signal's 4 seconds:** 1 s to the lowest limit, 2 s to the highest, 1 s back, each eased with a cosine. The "all together" step runs whenever there is at least one signal, so a one-signal robot's log is 18 s and a two-signal robot's 22 s.
+- **Timestamps start at 0** and every entry is logged at every 20 ms step. The extra header is `cad2ascope sweep log`, with no version in it, so a release does not change the bytes.
+- **The 1e-9 comparison is on the packed numbers** (x, y, z and the quaternion), which WPILib's `Pose3d.struct` decodes. Rebuilt rotation matrices can differ by about 1.2e-9, because each quaternion part is rounded to 1e-9.
+- **Notes and warnings:** a position off the field prints `Warning:`; a season with no field row, or a sliding joint with no limits, prints `Note:`. None of them is an error, so P5 gets no new rows.
+- **P4's AdvantageScope steps** go only as far as AdvantageScope's own docs confirm (Open Log(s), the Poses section, the robot model from the colored icon, the Component type, the timeline). The manual check should confirm them in the current release.
+- **Tests run from a temporary folder for the whole session** (`tests/conftest.py`), because `build` now writes `cad/previews/sweep.wpilog` by default and module-scoped fixtures run before the per-test folder exists.
 
 ## Decisions for Bill
 

@@ -155,6 +155,7 @@ Python 3.12 managed by `uv`, with `numpy`, `scipy` (rotations), `trimesh` (mesh 
 | `cad2ascope run` | Runs fetch, build, and codegen, then writes the report. This is what CI calls. |
 | `cad2ascope render` | Writes preview PNGs of the model at zero and at each joint's limits (Phase 5). |
 | `cad2ascope sweep-log` | Rewrites the sweep log (§6.7) from a built folder, for another spot on the field. |
+| `cad2ascope drive` | Drives a built robot around the field live in AdvantageScope with a gamepad or the keyboard (§6.8). Needs the optional `drive` extra. |
 
 ### 6.3 Team config file
 
@@ -241,6 +242,20 @@ Students will hit errors, so every message names the mate or part, says what is 
 - **Position:** the center of the season's field (from `codegen.wpilib`, recorded in the manifest), facing red. The sizes come from WPILib's default AprilTag layout for each season; a season with no row uses the newest, with a note. A spot off the field is allowed, with a warning.
 - **Commands:** `build --sweep-log PATH` changes where it goes; `cad2ascope sweep-log <folder>` rewrites it without rebuilding (`-o FILE` for where, `--position X Y HEADING` for the spot). The app's X, Y and heading boxes use the same code, and the workflow commits the log with the previews and links it in the report.
 - **Tests:** WPILib's own `DataLogReader` and `Pose3d.struct` read the file back, and every pose matches the Python kinematics to 1e-9 (`tests/test_sweep.py`).
+
+### 6.8 Drive with a gamepad
+
+*[Added 2026-12-02, see `docs/drive-plan.md`, decided by Bill:]* `cad2ascope drive <folder>` lets a Design student drive the built robot around the field and move its mechanisms live in AdvantageScope, before any robot code exists. AdvantageScope can't read a gamepad, so this small program reads one and serves the poses over NetworkTables, as a robot simulator would.
+
+- **Install:** an optional extra, `drive = ["pyntcore==2026.*", "pygame-ce>=2.5"]`, so the normal install stays lean: `uvx --from "cad2ascope[drive] @ git+…@vX.Y.Z" cad2ascope drive <folder>` (that form checked with uvx 0.13.9). Without it, the command prints that line and exits 1. Wheels exist for Python 3.12 on macOS, Windows and Linux; robotpy's Linux wheels need glibc 2.35 (Ubuntu 22.04 or newer).
+- **Modules:** `drive.py` is the driving logic with no window or network (input and a time step in, field pose and signals out), plus `--record`; `drive_nt.py` is the server; `drive_window.py` is the pygame window, gamepad and keyboard. The last two are imported only when the command runs.
+- **Server:** an NT4 server on 127.0.0.1, port 5810, where AdvantageScope's **Connect to Simulator** looks; NT3 off; its persistence file in a temporary folder. If something already answers on 5810 (usually a robot simulator), it stops with a plain message; this is checked first, because ntcore binds with `SO_REUSEADDR` and would otherwise start alongside it on macOS.
+- **Published**, under the sweep log's names: `/RobotPose` (`struct:Pose3d`), `/ComponentPoses` (`struct:Pose3d[]`), `/Signals/<name>` (`double`), with `wpilog.py`'s packing and the four schemas through `addSchema`. The plan's preferred raw-topic route works: a pyntcore client decodes it with robotpy-wpimath's `Pose3d` (checked 2026-12-02, and in every test run), so the fallback was not needed.
+- **Driving** (50 Hz, field-relative like swerve): 4 m/s and 360°/s at full stick, with four speed ranges (full, 1/2, 1/4, 1/8) on the D-pad or `-` and `=`; a mechanism crosses its range in 2 s at full trigger and stops at its mate limits; a rotating joint with no limits turns freely; a sliding one with no limits doesn't move, with a note. The robot's center stays on the season's field (the sweep log's table); a start off the field is moved onto it, with a warning. The controls table is in P4.
+- **Gamepad:** SDL's game-controller layer (`pygame._sdl2.controller`) gives every known gamepad the Xbox layout. A gamepad SDL doesn't know falls back to a raw joystick with a guessed layout, printed with its axis and button counts. `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` keeps the gamepad working while AdvantageScope is in front.
+- **`--record FILE`** writes the same entries to a `.wpilog` with the sweep log's writer, as the drive goes, timestamps from zero.
+- **The app:** a **Drive** button next to "Download sweep log" starts `cad2ascope drive` on the checked model at the position boxes' spot, as a separate process; it becomes **Stop driving**, one drive runs at a time, and the app stops it when it stops. "Record this drive" saves `previews/drive.wpilog` in the job folder, with a download link. Without the extra the button is greyed out and the page shows the install command. The endpoints keep the token and Host checks, and only a job id and numbers come from the page.
+- **Tests** (`tests/test_drive.py`, `tests/test_app.py`): the logic with made-up input; a pyntcore client reads `/ComponentPoses` back through WPILib's `Pose3d` and matches `component_poses` to 1e-9; the recording reads back with the published bytes; the window with SDL's dummy video driver; the app with a stand-in command. CI installs the extra, so they run on Linux too.
 
 ## §7 Generated Java and robot code integration
 
@@ -443,6 +458,7 @@ Build it in eight phases, each ending in a pull request and a stop for Bill's re
 | 6. Documentation | #7 | Procedures P1 to P5, printable sheets, README and CLAUDE.md done. New-student test (§10.3 item 6) pending. |
 | 7. Pilots and handover | | Not started: waits on HUMAN-CHECKLIST items 1 to 11. |
 | Follow-up: sweep log (§6.7) | | Every build writes `sweep.wpilog`; WPILib's own reader reads it back and every pose matches to 1e-9 (WPILib 2026 locally, 2026 and 2027 in CI). The real test robot's export sweeps its elevator over its full travel. Opening it in AdvantageScope (Bill's manual check) is pending. |
+| Follow-up: drive with a gamepad (§6.8) | | `cad2ascope drive` serves the model on 127.0.0.1:5810; a pyntcore client decodes `/ComponentPoses` with WPILib's `Pose3d` to 1e-9 (macOS locally, Linux in CI). Run headless on a real build with no gamepad: the start pose arrived at the field center. Driving with a gamepad in AdvantageScope on a Mac and a team Windows laptop (Bill or a student) is pending. |
 
 1. **Phase 0, verification spike.** Answer these with real exports of the 2026 robot copy, and write the answers to `docs/phase0-findings.md` (checklist in `docs/PHASE0-CHECKLIST.md`).
     - The exact Onshape API call for URDF with glTF meshes on aaps.onshape.com, including the parameters for configuration, version, mesh resolution, and merging rigid subassemblies. Use the API Explorer and `getAllTranslatorFormats`.

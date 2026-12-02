@@ -6,6 +6,7 @@ Each test starts the real server on a free port on 127.0.0.1 and talks to it ove
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 import urllib.error
@@ -65,6 +66,7 @@ class App:
         raise AssertionError("the check did not finish")
 
     def close(self):
+        self.state.stop_drive()  # as serve() does when the app stops
         self.server.shutdown()
         self.server.server_close()
 
@@ -276,3 +278,124 @@ def test_progress_reports_stages(tmp_path):
     render_folder(result.folder, tmp_path / "p", progress=stages.append)
     assert stages[0] == "Reading the export" and "Reducing the meshes" in stages
     assert stages[-1] == "Drawing preview 5 of 5"
+
+
+# ------------------------------------------------------------------------------------------------- drive
+# A stand-in for `cad2ascope drive`, so no window opens: it saves its arguments, writes the recording if asked, and
+# waits to be stopped, like the real one.
+STAND_IN = (
+    "import json, pathlib, sys, time\n"
+    "pathlib.Path('argv.json').write_text(json.dumps(sys.argv[1:]))\n"
+    "if '--record' in sys.argv:\n"
+    "    pathlib.Path(sys.argv[sys.argv.index('--record') + 1]).write_bytes(b'WPILOG')\n"
+    "time.sleep(60)\n"
+)
+FAILING = (
+    "import sys; print('Error: Another program, probably a robot simulator, is already using port 5810.'); sys.exit(1)"
+)
+
+
+def _wait(predicate, what: str):
+    for _ in range(400):
+        if predicate():
+            return
+        time.sleep(0.025)
+    raise AssertionError(f"timed out waiting for {what}")
+
+
+@pytest.fixture
+def drive_app(tmp_path):
+    a = App(tmp_path)
+    a.state.drive_command = [sys.executable, "-c", STAND_IN]
+    a.state._drive_available = True
+    yield a
+    a.close()
+
+
+def test_drive_starts_and_stops_one_drive(drive_app):
+    app = drive_app
+    job = app.check(FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    folder = Path(job["robot_folder"])
+    job_folder = folder.parents[1]
+    status, data = app.json("/api/drive", {"job": job["id"], "x": 2, "y": "3.5", "heading": -90, "record": True})
+    assert status == 200 and data == {"running": True, "job": job["id"], "record": "", "error": ""}
+    _wait(lambda: (job_folder / "argv.json").is_file(), "the drive to start")
+    argv = json.loads((job_folder / "argv.json").read_text())
+    record = job_folder / "previews" / "drive.wpilog"
+    assert argv == [str(folder), "--position", "2.0", "3.5", "-90.0", "--record", str(record)]
+
+    status, data = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})
+    assert status == 409 and "already running" in data["error"]
+    assert app.json("/api/drive")[1]["running"] is True
+
+    status, data = app.json("/api/drive/stop", {})
+    assert status == 200
+    assert data == {"running": False, "job": job["id"], "record": "previews/drive.wpilog", "error": ""}
+    status, raw, _ = app.request(f"/out/{job['id']}/previews/drive.wpilog")
+    assert status == 200 and raw == b"WPILOG"
+
+    # Once stopped, another drive can start; without the box ticked, nothing is recorded.
+    status, data = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0, "record": False})
+    assert status == 200 and data["running"]
+    run = app.state.drive
+    app.state.stop_drive()  # what serve() does when the app stops
+    assert run.proc.poll() is not None
+    assert app.json("/api/drive")[1] == {"running": False, "job": job["id"], "record": "", "error": ""}
+
+
+def test_drive_refuses_what_the_app_did_not_make(drive_app):
+    app = drive_app
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    status, _ = app.json("/api/drive", {"job": "nope", "x": 1, "y": 1, "heading": 0})
+    assert status == 404
+    for bad in ({"x": "left", "y": 1, "heading": 0}, {"x": 1, "y": 1}, {"x": "inf", "y": 1, "heading": 0}):
+        status, data = app.json("/api/drive", {"job": job["id"], **bad})
+        assert status == 400 and "must be numbers" in data["error"]
+    # A robot folder outside the job folder is never driven, even if the app's own record of it were changed.
+    app.state.jobs[job["id"]].robot_folder = str(FIXTURES)
+    status, _ = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})
+    assert status == 404
+    assert app.state.drive is None
+
+
+def test_drive_endpoints_keep_the_access_checks(drive_app):
+    app = drive_app
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    body = json.dumps({"job": job["id"], "x": 1, "y": 1, "heading": 0}).encode()
+    for path in ("/api/drive", "/api/drive/stop"):
+        status, _, _ = app.request(path, body, {"Content-Type": "application/json"}, token=False)
+        assert status == 403
+        status, _, _ = app.request(path, body, {"Content-Type": "application/json", "Host": "evil.example:80"})
+        assert status == 403
+    status, _, _ = app.request("/api/drive", token=False)
+    assert status == 403
+    assert app.state.drive is None
+
+
+def test_drive_error_is_shown_on_the_page(drive_app):
+    app = drive_app
+    app.state.drive_command = [sys.executable, "-c", FAILING]
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    status, _ = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})
+    assert status == 200
+    _wait(lambda: not app.json("/api/drive")[1]["running"], "the drive to stop")
+    assert "already using port 5810" in app.json("/api/drive")[1]["error"]
+
+
+def test_without_the_drive_extra_the_page_shows_the_install_command(app):
+    app.state._drive_available = False
+    _, info = app.json("/api/info")
+    assert info["capabilities"]["drive"] is False
+    assert info["drive_install"].startswith('uvx --from "cad2ascope[drive] @ ')
+    assert info["drive_install"].endswith(" cad2ascope app")
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    status, data = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})
+    assert status == 400 and info["drive_install"] in data["error"]
+    assert app.state.drive is None
+    _, page, _ = app.request(f"/?t={app.state.token}", token=False)
+    for needle in (b'id="drive"', b'id="drive-record"', b"Record this drive", b'id="drive-install"'):
+        assert needle in page
+    _, script, _ = app.request("/static/app.js", token=False)
+    assert b"Stop driving" in script and b"drive-install" in script
+    _, engine, _ = app.request("/static/engine-local.js", token=False)
+    assert b"/api/drive" in engine and b"/api/drive/stop" in engine

@@ -39,7 +39,8 @@ def test_gradle_task_pins_this_release():
 def test_install_commands_pin_this_release():
     unpinned = []
     for path in COPIED:
-        for ref in re.findall(r"git\+https://github\.com/FRC1076/cad2ascope(@\S+)?", path.read_text()):
+        # A quote can close the URL: the drive extra's command is `uvx --from "cad2ascope[drive] @ git+…@vX.Y.Z"`.
+        for ref in re.findall(r"git\+https://github\.com/FRC1076/cad2ascope(@[^\s\"'`<]+)?", path.read_text()):
             if ref != f"@{TAG}":
                 unpinned.append(f"{path.relative_to(ROOT)}: {ref or '(no tag)'}")
     assert not unpinned, f"install commands must pin @{TAG}: {unpinned}"

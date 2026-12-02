@@ -20,12 +20,18 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 | `Drop one Onshape export at a time` | More than one zip is in `cad/drops/` | Delete the extra zips on your branch and push |
 | `over mesh.triangle_budget` | The model is too detailed to load fast | Add patterns to `mesh.exclude_names`; `manifest.json` lists the largest parts |
 | `Robot code changes needed` | A mechanism was added or removed | Do [P3](P3-add-mechanism.md) |
+| `probably a robot simulator, is already using port` | `cad2ascope drive` can't start, because another program, usually a robot simulator or another drive, already serves NetworkTables on this computer | Close that program (or the other drive window) and run the drive again |
+| `No gamepad found` | The drive didn't find a gamepad when it started, or it was unplugged | Plug the gamepad in; the drive picks it up without restarting. Or click the drive window and use the keyboard (P4) |
+| `needs the drive extra` | This install of cad2ascope doesn't have the gamepad and NetworkTables packages | Run the command it prints, which adds them. On the check page, a mentor starts the app with the install command the page shows |
 
 ## Symptoms
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | The sweep log spins the robot, but no mechanism moves | `ComponentPoses` was not added to the robot as a Component in the 3D Field. Less often, AdvantageScope's custom assets folder holds an older build with no moving components | Drag `ComponentPoses` onto `RobotPose` and set its type to **Component** (P4). If it still doesn't move, check that the custom assets folder is the latest build, and that the build summary listed the moving components |
+| In a drive (`cad2ascope drive`), the robot moves but no mechanism does | The same missing step: `ComponentPoses` is not on the robot as a Component. Or the triggers are moving a different mechanism than the one you watch | Drag `ComponentPoses` onto `RobotPose` and set its type to **Component** (P4). Check which mechanism the drive window says is picked; the bumpers (or 1 to 9) change it |
+| In a drive, AdvantageScope shows nothing new | It is not connected, or it is connected to a robot instead | In AdvantageScope choose **File > Connect to Simulator**; the drive window says "AdvantageScope: connected" when it works |
+| In a drive, the keyboard does nothing | The drive window is not in front | Click the drive window first. A gamepad works with any window in front |
 | A mechanism does not move | Its mate has no `j_` prefix, is not in the config, or rides on a grounded part | Check the run's warnings; rename the mate and add it to the config |
 | A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint |
 | A mechanism is offset at zero | The export was not made at `ascope_zero`, or code zero differs from CAD zero | Re-export from `ascope_zero`, or set `zero_offset_deg` / `zero_offset_m` |

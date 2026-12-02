@@ -2,11 +2,14 @@
 
 The page picks an export zip and a config, then this server runs the same build() and render_folder() as the
 workflow and shows the report and previews, with a link to the sweep log (docs/sweep-log-plan.md). The page's
-position boxes rewrite that log for another spot on the field without rebuilding. The model lands in a folder AdvantageScope can use as its custom assets
-folder. It writes no robot code and never touches a robot repo checkout: the workflow or `cad2ascope run` does that.
+position boxes rewrite that log for another spot on the field without rebuilding. Its Drive button starts
+`cad2ascope drive` on the checked model, from the same spot (docs/drive-plan.md §6). The model lands in a folder
+AdvantageScope can use as its custom assets folder. It writes no robot code and never touches a robot repo checkout: the workflow or `cad2ascope run` does that.
 
 Security: the server listens only on 127.0.0.1, every API call must carry the random token from the opening URL,
 and the Host header must name 127.0.0.1 or localhost, so another web page or computer cannot drive it.
+The Drive button starts only `cad2ascope drive`, on a robot folder inside a job folder this app made; no path from the
+page is ever passed on. One drive runs at a time, and it stops when the app stops.
 Only the Python standard library is used, so the app adds no dependencies.
 """
 
@@ -18,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -41,6 +45,8 @@ MAX_UPLOAD = 1024**3  # 1 GiB; the largest real export so far is 101 MB
 STATIC = {"app.js": "text/javascript", "engine-local.js": "text/javascript", "style.css": "text/css"}
 CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
 SWEEP_LOG = "previews/sweep.wpilog"  # in each job folder, next to the previews, as in a robot repo
+DRIVE_RECORD = "previews/drive.wpilog"  # "Record this drive" saves here, in the job folder
+DRIVE_LOG = "drive.log"  # what the drive printed, so the page can show its error
 
 
 def default_app_dir() -> Path:
@@ -88,6 +94,28 @@ class Job:
         return d
 
 
+@dataclass
+class DriveRun:
+    job: Job
+    proc: subprocess.Popen
+    record: str  # DRIVE_RECORD when recording, else ""
+    log: Path
+    stopped: bool = False  # stopped from the page or by the app, rather than by closing the window
+
+    def public(self) -> dict:
+        code = self.proc.poll()
+        running = code is None
+        error = ""
+        if not running and code != 0 and not self.stopped:
+            lines = self.log.read_text(errors="replace").splitlines() if self.log.is_file() else []
+            said = [ln.removeprefix("Error: ") for ln in lines if ln.startswith("Error: ")]
+            error = " ".join(said) or f"The drive stopped unexpectedly (exit code {code}). Its window printed:\n" + (
+                "\n".join(lines[-5:]) or "nothing"
+            )
+        recorded = self.record and not running and (self.job.folder / self.record).is_file()
+        return {"running": running, "job": self.job.id, "record": self.record if recorded else "", "error": error}
+
+
 class AppState:
     def __init__(self, repo_root: Path, config: Path | None, work_dir: Path, opener: Callable[[Path], None]):
         self.token = secrets.token_urlsafe(24)
@@ -99,6 +127,49 @@ class AppState:
         self.jobs: dict[str, Job] = {}
         self.busy = threading.Lock()  # one check at a time; a big export uses a lot of memory
         self.port = 0
+        # Tests swap in a stand-in command, so no window opens. The page never supplies any part of it.
+        self.drive_command = [sys.executable, "-m", "cad2ascope.cli", "drive"]
+        self.drive: DriveRun | None = None
+        self.drive_lock = threading.Lock()
+        self._drive_available: bool | None = None
+
+    def drive_available(self) -> bool:
+        if self._drive_available is None:
+            from cad2ascope.drive import drive_available
+
+            self._drive_available = drive_available()
+        return self._drive_available
+
+    def start_drive(self, job: Job, position: list[float], record: bool) -> DriveRun:
+        """Start `cad2ascope drive` on the job's robot folder. Raises CadError if one is already running."""
+        with self.drive_lock:
+            if self.drive is not None and self.drive.proc.poll() is None:
+                raise CadError("A drive is already running. Click Stop driving, or close its window, first.")
+            args = [*self.drive_command, job.robot_folder, "--position", *(repr(v) for v in position)]
+            if record:
+                (job.folder / DRIVE_RECORD).unlink(missing_ok=True)
+                args += ["--record", str(job.folder / DRIVE_RECORD)]
+            log = job.folder / DRIVE_LOG
+            with log.open("wb") as out:
+                proc = subprocess.Popen(  # noqa: S603 (our own command; the page gives only a job id and numbers)
+                    args, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, cwd=job.folder
+                )
+            self.drive = DriveRun(job, proc, DRIVE_RECORD if record else "", log)
+            return self.drive
+
+    def stop_drive(self) -> None:
+        """Stop the running drive, if any. It finishes its recording on the way out, as when its window closes."""
+        with self.drive_lock:
+            run = self.drive
+            if run is None or run.proc.poll() is not None:
+                return
+            run.stopped = True
+            run.proc.terminate()
+            try:
+                run.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                run.proc.kill()
+                run.proc.wait()
 
     def info(self) -> dict:
         robot = None
@@ -111,7 +182,8 @@ class AppState:
             "version": __version__,
             "repo_config": str(self.config) if self.config else None,
             "repo_robot": robot,
-            "capabilities": {"open_folder": True},
+            "capabilities": {"open_folder": True, "drive": self.drive_available()},
+            "drive_install": _drive_install(),
         }
 
     def prune(self) -> None:
@@ -242,6 +314,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._refuse()
         if path == "/api/info":
             return self._json(self.state.info())
+        if path == "/api/drive":
+            run = self.state.drive
+            return self._json(run.public() if run else {"running": False, "job": "", "record": "", "error": ""})
         if path.startswith("/api/jobs/"):
             job = self.state.jobs.get(path[len("/api/jobs/") :])
             return self._json(job.public()) if job else self._json({"error": "No such check."}, 404)
@@ -286,7 +361,40 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if path == "/api/sweep-log":
             return self._sweep_log(body)
+        if path == "/api/drive":
+            return self._drive(body)
+        if path == "/api/drive/stop":
+            self.state.stop_drive()
+            run = self.state.drive
+            return self._json(run.public() if run else {"running": False, "job": "", "record": "", "error": ""})
         self._json({"error": "Not found."}, 404)
+
+    def _drive(self, body: dict) -> None:
+        """Start `cad2ascope drive` on a check's model, at the position boxes' spot (docs/drive-plan.md §6)."""
+        if not self.state.drive_available():
+            return self._json(
+                {"error": f"Driving needs the drive extra. A mentor starts the app with it once: {_drive_install()}"},
+                400,
+            )
+        job = self.state.jobs.get(str(body.get("job", "")))
+        if job is None or not job.robot_folder:
+            return self._json({"error": "That check has no model yet."}, 404)
+        folder = Path(job.robot_folder).resolve()
+        if not folder.is_relative_to(job.folder.resolve()) or not (folder / "manifest.json").is_file():
+            return self._json({"error": "That check has no model yet."}, 404)
+        try:
+            values = [float(body[k]) for k in ("x", "y", "heading")]
+        except (KeyError, TypeError, ValueError):
+            values = []
+        if len(values) != 3 or not all(math.isfinite(v) for v in values):
+            return self._json(
+                {"error": "X, Y and heading must be numbers: meters for X and Y, degrees for heading."}, 400
+            )
+        try:
+            run = self.state.start_drive(job, values, bool(body.get("record")))
+        except CadError as e:
+            return self._json({"error": str(e)}, 409)
+        return self._json(run.public())
 
     def _sweep_log(self, body: dict) -> None:
         """Write the job's sweep log again with the robot somewhere else, like `cad2ascope sweep-log --position`."""
@@ -375,6 +483,12 @@ def _without_baseline(text: str, job: Job) -> str:
     return text
 
 
+def _drive_install() -> str:
+    from cad2ascope.drive import install_command
+
+    return install_command("app")
+
+
 def _static(name: str) -> bytes:
     return resources.files("cad2ascope").joinpath("app_static", name).read_bytes()
 
@@ -410,9 +524,16 @@ def serve(port: int = 0, repo_root: str = ".", config: str | None = None, browse
     print("Press Ctrl+C (or close this window) to stop it.", flush=True)
     if browser:
         webbrowser.open(url)
+
+    def stop(_signum, _frame):  # stopped by the system rather than Ctrl+C: still stop the drive on the way out
+        raise KeyboardInterrupt
+
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, stop)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
+        state.stop_drive()
         server.server_close()

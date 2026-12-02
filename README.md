@@ -41,6 +41,12 @@ uvx --from git+https://github.com/FRC1076/cad2ascope@v0.2.0 cad2ascope app
 ```
 It opens in your browser, works only on your computer, and builds the same model the workflow would.
 
+To drive the model around the field in AdvantageScope with a gamepad (or the keyboard), before any robot code exists, add the `drive` extra, which brings the NetworkTables and gamepad packages:
+```
+uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.2.0" cad2ascope drive assets/advantagescope/Robot_1076_2027
+```
+Then choose **File > Connect to Simulator** in AdvantageScope ([P4](templates/robot-repo/docs/robot-model/P4-view-model.md)). Starting the check page the same way, with `cad2ascope app` at the end, gives it a **Drive** button. On Linux the extra needs Ubuntu 22.04 or newer.
+
 ## Commands
 
 | Command | What it does |
@@ -53,6 +59,7 @@ It opens in your browser, works only on your computer, and builds the same model
 | `run` | `--zip` (or `fetch`), then `build` and `codegen` |
 | `render <folder>` | Preview PNGs and the zero-pose check |
 | `sweep-log <folder>` | Write the sweep log again without rebuilding, for example with `--position X Y HEADING` to put the robot somewhere else on the field. Open it in AdvantageScope to watch every mechanism move (P4) |
+| `drive <folder>` | Drive the built robot around the field live in AdvantageScope, with a gamepad or the keyboard, and move its mechanisms (`--position X Y HEADING` for the start, `--record FILE` to save a `.wpilog`). Needs the `drive` extra (above) |
 | `ci` | Everything the GitHub Actions workflow runs |
 | `app` | Open a page on this computer for checking an export: model, previews and report, ready for AdvantageScope. No robot code is written |
 

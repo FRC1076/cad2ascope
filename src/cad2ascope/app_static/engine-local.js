@@ -19,7 +19,7 @@
   window.cad2ascopeEngine = {
     name: "local",
 
-    // { version, repo_config, repo_robot, capabilities: { open_folder } }
+    // { version, repo_config, repo_robot, capabilities: { open_folder, drive }, drive_install }
     info: () => call("/api/info"),
 
     // configMode: "repo" | "text" | "starter". onStage(text, seconds) is called while it runs.
@@ -49,6 +49,17 @@
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ job: job.id, x, y, heading }),
     }),
+
+    // Starts `cad2ascope drive` on the check's model at (x, y) meters, heading degrees, recording if asked.
+    // drive, stopDrive and driveStatus resolve to { running, job, record, error }.
+    drive: (job, x, y, heading, record) => call("/api/drive", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job: job.id, x, y, heading, record: !!record }),
+    }),
+    stopDrive: () => call("/api/drive/stop", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    }),
+    driveStatus: () => call("/api/drive"),
 
     openFolder: (job) => call("/api/open-folder", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id }),

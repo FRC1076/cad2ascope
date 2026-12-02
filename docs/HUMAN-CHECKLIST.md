@@ -34,6 +34,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 **Checks on a team laptop**
 - [ ] 10. Load the model in AdvantageScope on a team laptop and time it
 - [ ] 11. Have a new student follow P2 and P4 without help
+- [ ] 20. Drive the elevator robot with a gamepad in AdvantageScope (`cad2ascope drive`)
 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
@@ -139,6 +140,10 @@ This needs the `cam_…` connectors from item 2.
 ## 11. Have a new student follow P2 and P4 without help
 
 A student who did not help build the tool runs "Update the model" and "View the robot in AdvantageScope" from the printed [lab sheets](../templates/robot-repo/docs/robot-model/lab-sheets.html) (PLAN §10.3 item 6), after the sheets are copied into the robot repo. Note anything they get stuck on and fix the procedure.
+
+## 20. Drive the elevator robot with a gamepad
+
+With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built folder (P4, "Drive the model with a gamepad"), connect AdvantageScope with **File > Connect to Simulator**, drive around the field in a 3D Field tab, and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer. Note whether the gamepad's layout matched the table, since controllers report differently. Everything else was checked without a gamepad on 2026-12-02 (PLAN §6.8).
 
 ## 12. Software lead: open decisions
 

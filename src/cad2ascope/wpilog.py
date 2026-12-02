@@ -1,4 +1,5 @@
-"""A minimal WPILib data log (.wpilog) writer and reader, for the sweep log (docs/sweep-log-plan.md).
+"""A minimal WPILib data log (.wpilog) writer and reader, for the sweep log (docs/sweep-log-plan.md) and for
+`cad2ascope drive --record` (docs/drive-plan.md).
 
 The format, confirmed against allwpilib v2026.2.1 on 2026-12-01:
 - wpiutil/doc/datalog.adoc: the header is "WPILOG", the version 0x0100 as 2 little-endian bytes, a 4-byte length and
@@ -101,6 +102,13 @@ class Writer:
 
     def to_bytes(self) -> bytes:
         return bytes(self._buf)
+
+    def drain(self) -> bytes:
+        """The bytes added since the last drain (the header, the first time), and forget them. For writing a log to a
+        file as it grows, as `cad2ascope drive --record` does; to_bytes() then holds only what was not drained yet."""
+        out = bytes(self._buf)
+        self._buf.clear()
+        return out
 
 
 # ----------------------------------------------------------------------------------------------- reader

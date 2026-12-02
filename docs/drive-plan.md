@@ -1,6 +1,6 @@
 # Plan: drive the robot model in AdvantageScope with a gamepad
 
-Status: proposed 2026-12-02, waiting for Bill's review.
+Status: proposed 2026-12-02. Bill made every decision the same day (listed at the end). Ready to implement when he says.
 
 ## Why
 
@@ -42,6 +42,8 @@ If the team's robot code runs in WPILib simulation, students can already drive i
 
 ### 2. Controls (Xbox-style gamepad, with a keyboard fallback)
 
+*[Decided 2026-12-02, Bill:]* Use this table for now.
+
 | Action | Gamepad | Keyboard |
 | --- | --- | --- |
 | Drive across the field, field-relative, like swerve | Left stick | W A S D |
@@ -51,7 +53,7 @@ If the team's robot code runs in WPILib simulation, students can already drive i
 | Put every mechanism back at the export pose | A | Z |
 | Put the robot back at its start | B | R |
 
-- **Speeds:** up to 4 m/s and 360°/s on the sticks, with a small deadband. A mechanism crosses its full range in 2 seconds at full trigger.
+- **Speeds:** *[Decided 2026-12-02, Bill:]* up to 10 m/s and 360°/s on the sticks, with a small deadband. 10 m/s is roughly twice a fast FRC swerve's top speed, so a light push on the stick moves the robot at a realistic pace. A mechanism crosses its full range in 2 seconds at full trigger.
 - **Limits:** the robot stays inside the field edges, using the same field table as the sweep log. Each signal stays inside its mate limits. Continuous joints with no limits turn freely.
 - **Gamepad layout:** read through SDL's game-controller layer (`pygame._sdl2.controller`), which maps common controllers to the same Xbox-style layout on macOS, Windows and Linux. A raw joystick fallback with a printed axis list is used only if that fails. This needs a check on each system, because controllers report differently.
 
@@ -81,9 +83,18 @@ drive = ["pyntcore==2026.*", "pygame-ce>=2.5"]
 
 Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@vX.Y.Z" cad2ascope drive <folder>`. Without the extra, `cad2ascope drive` stops and prints that command. The exact uvx syntax for an extra from a git URL gets checked during implementation, and `test_release.py` checks the pin like the other install commands.
 
-### 5. Optional: record the drive
+### 5. Record the drive
 
-`--record FILE` writes what was published to a `.wpilog`, using the existing writer, so a student can share a drive or replay it later.
+*[Decided 2026-12-02, Bill: include it.]* `--record FILE` writes what was published to a `.wpilog`, using the existing writer, so a student can share a drive or replay it later. The file is written as the drive goes, and finished when the window closes, so a crash loses at most the last moment. The timestamps start at zero.
+
+### 6. A "Drive" button in the local app
+
+*[Decided 2026-12-02, Bill:]* `cad2ascope app` gets a **Drive** button next to "Download sweep log", using the X, Y and heading boxes for the start position.
+
+- **What it does:** it starts `cad2ascope drive` on the checked build as a separate process, so the gamepad window opens next to the browser. The button becomes **Stop driving** while it runs. Only one drive runs at a time, and closing the app stops it.
+- **Without the extra:** if `cad2ascope[drive]` isn't installed, the button is greyed out, and the page shows the install command. A mentor installs it once per laptop, and the desktop shortcut then uses that install.
+- **Safety:** the endpoint keeps the app's token and Host checks, like the others, and it starts only `cad2ascope drive` on a job folder the app made itself. A path from the page is never passed through.
+- **Recording from the app:** a "Record this drive" checkbox saves the `.wpilog` in the job's previews folder, with a download link afterward.
 
 ## Tests
 
@@ -95,6 +106,8 @@ Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC
   - the bumpers cycle through the signals.
 - **Read-back through NetworkTables:** a test starts the server on a free port, connects a `pyntcore` client in the same process, subscribes to `/ComponentPoses` as `struct:Pose3d[]` using `robotpy-wpimath`'s `Pose3d` (a test-only dependency), and compares each pose to `component_poses` to 1e-9. That checks our packing through WPILib's own decoder, as the Java test does for the sweep log.
 - **Without the extra:** the command prints the install hint and exits non-zero.
+- **The app:** the Drive endpoint starts and stops a drive process (with a stand-in command in tests). It refuses a second drive, refuses a job it didn't make, and keeps the token and Host checks. When the extra is missing, the page shows the install hint.
+- **Recording:** `--record` writes a `.wpilog` that our reader reads back with the same poses as were published, and closing the window finishes the file.
 - **CI:** these tests run where the wheels install: Linux in CI, and macOS locally. They skip with a clear reason where the extra isn't installed.
 - **Manual check (Bill or a student):** with a gamepad, drive the elevator robot around the field in AdvantageScope's 3D Field and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer.
 
@@ -105,13 +118,15 @@ Students run it with `uvx --from "cad2ascope[drive] @ git+https://github.com/FRC
 - **P4:** a "Drive the model with a gamepad" section, with the controls table and AdvantageScope's **Connect to Simulator**. The setup is the same as for the sweep log, live instead of from a file.
 - **P5:** the port-in-use message, the "no gamepad found" message, and "the robot moves but no mechanism does", which is the same Component step.
 
-## Decisions for Bill
+## Decisions
 
-1. **Controls:** the table above, or the team's own driver layout.
-2. **Speeds:** 4 m/s and 360°/s, with a 2-second full range for mechanisms.
-3. **Recording:** include `--record` now, or later.
-4. **The local app:** add a "Drive" button that starts this command, or keep it command-line only for now. A button would also need the optional extra installed on that laptop.
-5. **Linux:** accept that Linux laptops older than Ubuntu 22.04 can't use it.
+Decided on 2026-12-02:
+
+1. **Controls:** the table above, for now.
+2. **Speeds:** 10 m/s and 360°/s, with a 2-second full range for mechanisms.
+3. **Recording:** include `--record`.
+4. **The local app:** add a **Drive** button (section 6).
+5. **Linux:** Linux laptops older than Ubuntu 22.04 can't use it, and that's accepted.
 
 ## Not in this change
 

@@ -24,3 +24,31 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 5. Move through the log with the timeline at the top of the tab (click and drag on it), or play it. The `Signals` entries hold each mechanism's value at each moment.
 
 To put the robot somewhere else on the field, change the X, Y and heading boxes on the check page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file.
+
+## Drive the model with a gamepad
+
+The sweep log moves every mechanism on a fixed script. To drive the robot around the field and move its mechanisms yourself, still with no robot code, use `cad2ascope drive`. It opens a small window that reads a gamepad (an Xbox-style one works best) or the keyboard, and sends the robot's position to AdvantageScope live, the way a robot simulator does. If your team's robot code already runs in WPILib simulation, drive that instead: it has the real controls and limits.
+
+It needs the `drive` extra, which a mentor installs once per computer. On Linux it needs Ubuntu 22.04 or newer.
+
+1. Start it on the built robot folder, with your robot's folder name:
+   ```
+   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.1.0" cad2ascope drive assets/advantagescope/Robot_1076_2027
+   ```
+   Or, on the check page (`cad2ascope app`, started the same way with `cad2ascope app` at the end), click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
+2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.
+3. In AdvantageScope, choose **File > Connect to Simulator** (then **Default** if it asks). The drive window says "AdvantageScope: connected" when it works.
+4. Set up the 3D Field exactly as for the sweep log: `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar under `NT`.
+5. Drive. The gamepad works even while AdvantageScope is in front; the keyboard works only while the drive window is in front, so click it first.
+
+| Action | Gamepad | Keyboard |
+| --- | --- | --- |
+| Drive across the field (field-relative, like swerve: up on the stick is always toward the red alliance) | Left stick | W A S D |
+| Turn in place | Right stick, left and right | Q and E |
+| Pick which mechanism to move | Left and right bumpers | 1 to 9 |
+| Move the picked mechanism down or up | Left and right triggers | Down and Up arrows |
+| Put every mechanism back at the export pose | A | Z |
+| Put the robot back at its start | B | R |
+| Slower or faster speed range | D-pad left and right | `-` and `=` |
+
+The top speed is 4 m/s and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.

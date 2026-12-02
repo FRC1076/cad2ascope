@@ -1,6 +1,6 @@
 # Plan: drive the robot model in AdvantageScope with a gamepad
 
-Status: proposed 2026-12-02. Bill made every decision the same day (listed at the end). Ready to implement when he says.
+Status: proposed 2026-12-02. Bill made every decision the same day (listed at the end). Built on the `drive` branch the same day; PLAN §6.8 records it as built. The preferred publishing route (raw topics with `struct:` type strings and `addSchema`) works, so the fallback wasn't needed. The manual check with a gamepad is HUMAN-CHECKLIST item 20.
 
 ## Why
 
@@ -31,7 +31,7 @@ If the team's robot code runs in WPILib simulation, students can already drive i
 
 ## What changes
 
-### 1. A new command: `cad2ascope drive <folder> [--position X Y HEADING]`
+### 1. A new command: `cad2ascope drive <folder>`, optionally with `--position X Y HEADING`
 
 - It reads a built robot folder's `manifest.json`, like `sweep-log`.
 - It opens a small window that shows the controls, the selected mechanism, and whether a gamepad and AdvantageScope are connected. The window also gives the keyboard somewhere to send its keys.

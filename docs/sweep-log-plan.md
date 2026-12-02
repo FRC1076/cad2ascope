@@ -1,6 +1,6 @@
 # Plan: a sweep log, so AdvantageScope can show the CAD moving without robot code
 
-Status: proposed 2026-12-01, waiting for Bill's review.
+Status: proposed 2026-12-01. Bill decided the field position, the workflow and the timing on 2026-12-02. One question is still open: whether the build itself writes the log (see the end).
 
 ## Why
 
@@ -66,16 +66,28 @@ The log entries:
 
 | Entry | Type | What it holds |
 | --- | --- | --- |
-| `RobotPose` | `struct:Pose3d` | A fixed spot on the field, so the robot isn't half off the edge at the field corner, turning only during the spin |
+| `RobotPose` | `struct:Pose3d` | The robot's spot on the field, by default the center (below). It turns only during the spin |
 | `ComponentPoses` | `struct:Pose3d[]` | `component_poses(...)` at each step, in component order, the same order as `config.json` |
 | `Signals/<name>` | `double` | Each signal's value, so a line graph shows what's moving |
 
-### 3. A command: `cad2ascope sweep-log <folder> [-o FILE]`
+### Where the robot sits on the field
+
+*[Decided 2026-12-02, Bill:]* By default, the robot sits at the **center of the field**, facing downfield toward the red alliance (heading 0).
+
+- **The center comes from WPILib's own field size.** WPILib's default field (`AprilTagFields.kDefaultField`, `k2026RebuiltWelded` in 2026.2.1) is 16.541 m × 8.069 m (`2026-rebuilt-welded.json`), so the center is (8.2705, 4.0345). The center is the same point whether the field's origin is at the blue or the red corner, so the robot lands in the middle whichever way AdvantageScope draws the field.
+- **The size is a small table in cad2ascope, one row per season**, copied from WPILib's AprilTag layout files (the `field` length and width), with the source recorded. A new season adds one row. The default uses the season that matches `codegen.wpilib` in the config.
+- **A different position** is given as x and y in meters and a heading in degrees, in WPILib field coordinates (blue origin):
+  - **In the web UI** (`cad2ascope app`): three optional boxes, X, Y and heading, next to the "Download sweep log" link, filled in with the field center and 0°. Changing them and downloading again writes a new log; the robot build isn't redone.
+  - **On the command line:** `--position X Y HEADING`.
+  - The robot-repo workflow always uses the default.
+- An out-of-range position (off the field) is allowed but gets a warning, since a student might want the robot next to the field on purpose.
+
+### 3. A command: `cad2ascope sweep-log <folder> [-o FILE] [--position X Y HEADING]`
 
 - It reads a built robot folder, like `render` does, and writes `cad/previews/sweep.wpilog` by default, next to the preview PNGs.
 - The build doesn't write it automatically. Keeping it a separate command keeps the robot folder exactly what AdvantageScope loads.
-- **Local app:** `cad2ascope app` gets a "Download sweep log" link next to the asset folder.
-- **The robot-repo workflow:** it could write the log next to the previews in the same step. That's a one-line change to the template, left as an option.
+- **Local app:** `cad2ascope app` gets a "Download sweep log" link next to the asset folder, with the position boxes above.
+- **The robot-repo workflow:** *[Decided 2026-12-02, Bill:]* it writes `sweep.wpilog` next to the preview PNGs in the same step, and the report links it, so every model update comes with a log to open.
 
 ### 4. Student procedure
 
@@ -95,6 +107,7 @@ The exact clicks are to be confirmed in the current AdvantageScope during the ma
   - `coupled`: a cascade elevator, linked by a relation, with a wrist.
 - **Repeatability:** writing the same folder twice gives identical bytes. A golden `sweep.wpilog` for one fixture catches accidental format changes.
 - **The spin:** `RobotPose`'s yaw only ever increases, from 0 to 360°, its position never changes, it ends where it started, and the components hold the export pose throughout. The Java read-back checks this with `Pose3d.struct` too.
+- **Position:** the default `RobotPose` is the center of the season's field to 1e-9, using the table's size. `--position` and the app's boxes move it and set its heading. A season with no row in the table, such as 2027 before WPILib publishes its field, falls back to the newest row, and the command says so.
 - **Edge cases:** a robot with no moving components still gets a valid log, holding just `RobotPose`, which still spins, and an empty `ComponentPoses`.
 - **Real export:** the team's test robot, built from today's export with `j_elevator` listed, sweeps its elevator over the 1.63 m of travel the previews show.
 - **Manual check (Bill):** open the log in AdvantageScope, the current release that robot repos use, and confirm the mechanisms move as in the previews.
@@ -108,10 +121,17 @@ The exact clicks are to be confirmed in the current AdvantageScope during the ma
 
 ## Decisions for Bill
 
-1. **Field position:** where `RobotPose` puts the robot. The proposal is a fixed spot a couple of meters in from the blue alliance wall, facing downfield. It could also be a `sweep_log:` option in the config.
-2. **When it's written:** a separate command, as proposed, or by every build, which would add a file outside the robot folder.
-3. **The workflow template:** whether CI writes the log next to the previews and links it in the report.
-4. **Timing:** an 8-second spin, then about 4 seconds per signal, eased, as proposed.
+Decided on 2026-12-02:
+
+- **Field position:** the center of the field by default, with X, Y and heading boxes in the web UI (and `--position` on the command line).
+- **The workflow:** writes the log next to the previews.
+- **Timing:** an 8-second spin, then about 4 seconds per signal.
+
+Still open:
+
+- **Does `cad2ascope build` also write the log every time?** With the decisions above, the workflow and the web UI both produce the log automatically, so this only affects someone running `cad2ascope build` on the command line. Two choices:
+  - **A separate step (proposed).** `build` makes the robot folder, as today. Writing the log is `cad2ascope sweep-log`, which the workflow and the app run for you. The build stays as fast as it is, and the log never ends up inside the robot folder that AdvantageScope loads.
+  - **Every build writes it.** One command does everything, at the cost of a second or two per build and one more file next to the previews.
 
 ## Not in this change
 

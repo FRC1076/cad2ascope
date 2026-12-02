@@ -1,0 +1,88 @@
+"""The NetworkTables server for `cad2ascope drive` (docs/drive-plan.md). Needs pyntcore, from the `drive` extra.
+
+Checked on 2026-12-02 against pyntcore 2026.2.2, installed:
+- NetworkTableInstance.startServer(persist_filename, listen_address, port3, port4). Listening on "127.0.0.1" keeps it
+  off the network; port3=0 turns the old NT3 protocol off, so only the NT4 port opens (seen with lsof: one listening
+  socket, on 127.0.0.1:<port4>, and ntcore logs "Listening on NT3 port 0, NT4 port <port4>").
+- A raw topic published with the type string "struct:Pose3d[]", plus addSchema("struct:Pose3d", "structschema", ...)
+  for Pose3d and its three children, decodes as Pose3d in a pyntcore client's getStructArrayTopic(..., Pose3d)
+  subscriber (robotpy-wpimath 2026.2.2), and the client sees the /.schema/struct:* topics. So the plan's preferred
+  route works and needs only pyntcore; tests/test_drive.py checks it on every run.
+- ntcore binds with libuv, which sets SO_REUSEADDR, so on macOS it starts even when another program (a robot
+  simulator) already listens on 0.0.0.0 at the same port. That is why the port is checked here first.
+"""
+
+from __future__ import annotations
+
+import shutil
+import socket
+import sys
+import tempfile
+from pathlib import Path
+
+import ntcore
+
+from cad2ascope.drive import PORT, Frame, port_message
+from cad2ascope.errors import CadError
+from cad2ascope.wpilog import POSE3D, POSE3D_ARRAY, SCHEMAS
+
+HOST = "127.0.0.1"
+
+
+def port_in_use(port: int, host: str = HOST) -> bool:
+    """Whether something already serves on this port: anything that answers a connection, or holds the address."""
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        pass
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform != "win32":
+            # As libuv does, so a connection from an earlier drive that is still closing (TIME_WAIT) doesn't count.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((host, port))
+    except OSError:
+        return True
+    finally:
+        s.close()
+    return False
+
+
+class Server:
+    """An NT4 server on 127.0.0.1 publishing /RobotPose, /ComponentPoses and /Signals/<name>."""
+
+    def __init__(self, signal_names: list[str], port: int = PORT):
+        if port_in_use(port):
+            raise CadError(port_message(port))
+        # The persistence file goes in a temporary folder, never the student's working folder.
+        self._dir = Path(tempfile.mkdtemp(prefix="cad2ascope-drive-"))
+        self.port = port
+        self.inst = ntcore.NetworkTableInstance.create()
+        self.inst.startServer(str(self._dir / "networktables.json"), HOST, 0, port)
+        for name in ("Pose3d", "Translation3d", "Rotation3d", "Quaternion"):
+            self.inst.addSchema(f"struct:{name}", "structschema", SCHEMAS[name].encode())
+        self._robot = self.inst.getRawTopic("/RobotPose").publish(POSE3D)
+        self._components = self.inst.getRawTopic("/ComponentPoses").publish(POSE3D_ARRAY)
+        self._signals = [self.inst.getDoubleTopic(f"/Signals/{n}").publish() for n in signal_names]
+        self._closed = False
+
+    def publish(self, frame: Frame) -> None:
+        self._robot.set(frame.robot)
+        self._components.set(frame.components)
+        for pub, value in zip(self._signals, frame.signals, strict=True):
+            pub.set(value)
+
+    def connected(self) -> bool:
+        """Whether a client, such as AdvantageScope, is connected."""
+        return bool(self.inst.getConnections())
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        for pub in (self._robot, self._components, *self._signals):
+            pub.close()
+        self.inst.stopServer()
+        ntcore.NetworkTableInstance.destroy(self.inst)
+        shutil.rmtree(self._dir, ignore_errors=True)

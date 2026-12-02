@@ -63,6 +63,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="where the robot sits: X and Y in meters from the blue corner, heading in degrees (default: field center, 0)",
     )
 
+    p = sub.add_parser("drive", help="drive the robot model around the field in AdvantageScope with a gamepad")
+    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
+    p.add_argument(
+        "--position",
+        nargs=3,
+        type=float,
+        metavar=("X", "Y", "HEADING"),
+        help="where the robot starts: X and Y in meters from the blue corner, heading in degrees (default: field center, 0)",
+    )
+    p.add_argument("--record", metavar="FILE", help="also save the drive to this .wpilog, to share or replay later")
+
     p = sub.add_parser(
         "ci", help="what the robot repo's GitHub Actions workflow runs (drop or API, build, code, previews)"
     )
@@ -238,6 +249,13 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"Wrote {args.out}: {sweep.duration_s:g} s, robot at X {p.x:g} m, Y {p.y:g} m, heading {p.heading:g}°."
             )
+        elif args.command == "drive":
+            from cad2ascope.drive import drive
+            from cad2ascope.sweep import Position
+
+            result = drive(args.folder, Position(*args.position) if args.position else None, args.record)
+            saved = f" Saved {result.record}." if result.record else ""
+            print(f"Drove for {result.seconds:.0f} s.{saved}")
         elif args.command == "ci":
             from pathlib import Path
 

@@ -83,6 +83,7 @@
       return li;
     }));
     $("assets-path").textContent = job.assets;
+    showSweep(job);
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       fig.className = "card";
@@ -100,6 +101,52 @@
     $("result").hidden = false;
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // ---------------------------------------------------------------------------------------------- sweep log
+  const round = (v) => String(Math.round(v * 1e4) / 1e4);
+  const boxes = { x: "pos-x", y: "pos-y", heading: "pos-heading" };
+
+  function showSweep(job) {
+    $("sweep").hidden = !job.sweep_log;
+    if (!job.sweep_log) return;
+    Object.entries(boxes).forEach(([key, id]) => ($(id).value = round(job.position[key])));
+    $("sweep-link").href = job.url(job.sweep_log);
+    $("sweep-status").textContent = "";
+  }
+
+  async function rewriteSweep() {
+    if (!lastJob) return;
+    const raw = Object.values(boxes).map((id) => $(id).value.trim());
+    const [x, y, heading] = raw.map(Number);
+    if (raw.some((v) => v === "") || ![x, y, heading].every(Number.isFinite)) {
+      $("sweep-status").textContent = "X, Y and heading must be numbers.";
+      return;
+    }
+    $("sweep-link").classList.add("busy");
+    $("sweep-status").textContent = "Writing the sweep log again";
+    try {
+      const res = await engine.sweepLog(lastJob, x, y, heading);
+      lastJob.position = res.position;
+      const said = [...res.warnings, ...res.notes];
+      $("sweep-status").textContent = said.length ? said.join(" ") : "Ready: the robot is where the boxes say.";
+    } catch (e) {
+      $("sweep-status").textContent = e.message;
+    } finally {
+      $("sweep-link").classList.remove("busy");
+    }
+  }
+  // A box's "change" fires when it loses focus, which can be the same click that starts the download. Hold that
+  // download until the log has been written again, so it never gets the old one.
+  let pending = null;
+  Object.values(boxes).forEach((id) => $(id).addEventListener("change", () => {
+    pending = rewriteSweep().finally(() => (pending = null));
+  }));
+  $("sweep-link").addEventListener("click", async (e) => {
+    if (!pending) return;
+    e.preventDefault();
+    await pending;
+    $("sweep-link").click();
+  });
 
   $("copy-path").addEventListener("click", async () => {
     try {

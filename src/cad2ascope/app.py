@@ -1,7 +1,8 @@
 """`cad2ascope app`: a page on this computer for checking an Onshape export in AdvantageScope (docs/local-app-plan.md).
 
 The page picks an export zip and a config, then this server runs the same build() and render_folder() as the
-workflow and shows the report and previews. The model lands in a folder AdvantageScope can use as its custom assets
+workflow and shows the report and previews, with a link to the sweep log (docs/sweep-log-plan.md). The page's
+position boxes rewrite that log for another spot on the field without rebuilding. The model lands in a folder AdvantageScope can use as its custom assets
 folder. It writes no robot code and never touches a robot repo checkout: the workflow or `cad2ascope run` does that.
 
 Security: the server listens only on 127.0.0.1, every API call must carry the random token from the opening URL,
@@ -12,6 +13,7 @@ Only the Python standard library is used, so the app adds no dependencies.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import secrets
@@ -38,6 +40,7 @@ KEEP_JOBS = 10  # older result folders are deleted when a new check starts
 MAX_UPLOAD = 1024**3  # 1 GiB; the largest real export so far is 101 MB
 STATIC = {"app.js": "text/javascript", "engine-local.js": "text/javascript", "style.css": "text/css"}
 CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
+SWEEP_LOG = "previews/sweep.wpilog"  # in each job folder, next to the previews, as in a robot repo
 
 
 def default_app_dir() -> Path:
@@ -74,6 +77,9 @@ class Job:
     zero_check_pixels: int = 0
     warnings: int = 0
     notes: list[str] = field(default_factory=list)  # things the page should mention, like a skipped baseline
+    robot_folder: str = ""  # the built robot folder inside assets, which the sweep log is made from
+    sweep_log: str = ""  # the sweep log, relative to the job folder
+    position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
 
     def public(self) -> dict:
         d = asdict(self)
@@ -150,7 +156,7 @@ def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_
                 if committed.is_file():
                     (assets / cfg.robot.folder).mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(committed, assets / cfg.robot.folder / "manifest.json")
-            result = build(zip_path, config_path, assets, repo_root, progress=stage)
+            result = build(zip_path, config_path, assets, repo_root, progress=stage, sweep_log=job.folder / SWEEP_LOG)
             rendered = render_folder(result.folder, job.folder / "previews", progress=stage)
             report = (
                 (result.folder / "report.md").read_text().rstrip() + "\n\n" + preview_markdown(rendered, "previews")
@@ -161,6 +167,11 @@ def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_
             job.report = report
             job.previews = [{"file": f"previews/{p.file}", "caption": p.caption} for p in rendered.previews]
             job.zero_check_pixels = rendered.zero_check_pixels
+            job.robot_folder = str(result.folder)
+            job.sweep_log = SWEEP_LOG
+            if result.sweep is not None:
+                job.position = asdict(result.sweep.position)
+                job.notes += result.sweep.notes
             job.warnings = len(result.warnings)
             job.state = "done"
     except CadError as e:
@@ -273,7 +284,31 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "That check has no model folder yet."}, 404)
             self.state.opener(Path(job.assets))
             return self._json({"ok": True})
+        if path == "/api/sweep-log":
+            return self._sweep_log(body)
         self._json({"error": "Not found."}, 404)
+
+    def _sweep_log(self, body: dict) -> None:
+        """Write the job's sweep log again with the robot somewhere else, like `cad2ascope sweep-log --position`."""
+        from cad2ascope.sweep import Position, read_manifest, write_sweep_log
+
+        job = self.state.jobs.get(str(body.get("job", "")))
+        if job is None or not job.robot_folder:
+            return self._json({"error": "That check has no model yet."}, 404)
+        try:
+            values = [float(body[k]) for k in ("x", "y", "heading")]
+        except (KeyError, TypeError, ValueError):
+            values = []
+        if len(values) != 3 or not all(math.isfinite(v) for v in values):
+            return self._json(
+                {"error": "X, Y and heading must be numbers: meters for X and Y, degrees for heading."}, 400
+            )
+        try:
+            sweep = write_sweep_log(read_manifest(Path(job.robot_folder)), job.folder / SWEEP_LOG, Position(*values))
+        except CadError as e:
+            return self._json({"error": str(e)}, 400)
+        job.position = asdict(sweep.position)
+        return self._json({"ok": True, "position": job.position, "warnings": sweep.warnings, "notes": sweep.notes})
 
     def _upload(self, length: int, name: str) -> None:
         if length <= 0 or length > MAX_UPLOAD:

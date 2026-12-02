@@ -91,6 +91,7 @@ def manifest_json(
         # True when the origin connector's +Z pointed down and cad2ascope turned robot frame over (not a warning).
         "origin_flipped": model.origin_flipped,
         "signals": list(cfg.signals),
+        "wpilib": cfg.codegen.wpilib,  # the season, so `cad2ascope sweep-log` can find the field's center
         "base": {
             "file": base.file,
             "links": base.links,

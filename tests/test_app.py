@@ -17,6 +17,7 @@ import pytest
 from cad2ascope.app import make_server
 from cad2ascope.build import build
 from cad2ascope.render import render_folder
+from cad2ascope.sweep import FIELDS, Position, read_manifest, sweep_log
 from test_fixtures import FIXTURES, INDEX, VALID
 
 INVALID = [f["name"] for f in INDEX if not f["valid"]]
@@ -127,8 +128,15 @@ def test_check_matches_build_and_render(name, app, tmp_path):
     assert job["previews"][0] == {"file": "previews/preview_zero.png", "caption": "All mechanisms at zero"}
 
     ref = tmp_path / "ref"
-    result = build(FIXTURES / f"{name}.zip", FIXTURES / name / "advantagescope.yaml", ref / "advantagescope", ref)
+    result = build(
+        FIXTURES / f"{name}.zip",
+        FIXTURES / name / "advantagescope.yaml",
+        ref / "advantagescope",
+        ref,
+        sweep_log=ref / "previews" / "sweep.wpilog",
+    )
     render_folder(result.folder, ref / "previews")
+    assert (ref / "previews" / "sweep.wpilog").is_file()  # so the loop below compares the sweep log too
     got = Path(job["assets"]).parent
     ref_files = sorted(p.relative_to(ref) for p in ref.rglob("*") if p.is_file())
     for rel in ref_files:
@@ -197,6 +205,55 @@ def test_open_folder_opens_the_assets_folder(app):
     assert status == 200 and data["ok"]
     assert app.opened == [Path(job["assets"])]
     assert app.opened[0].name == "advantagescope"
+
+
+def test_sweep_log_download_and_position(app):
+    """Each check writes the sweep log next to the previews; the position boxes rewrite it without rebuilding."""
+    job = app.check(FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    assert job["state"] == "done", job["error"]
+    assert job["sweep_log"] == "previews/sweep.wpilog"
+    assert job["position"] == pytest.approx({"x": FIELDS[2026][0] / 2, "y": FIELDS[2026][1] / 2, "heading": 0.0})
+    status, first, headers = app.request(f"/out/{job['id']}/previews/sweep.wpilog")
+    assert status == 200 and first[:6] == b"WPILOG" and headers["Content-Type"] == "application/octet-stream"
+
+    manifest = read_manifest(Path(job["robot_folder"]))
+    glbs = {p: p.stat().st_mtime_ns for p in Path(job["robot_folder"]).glob("*.glb")}
+    status, data = app.json("/api/sweep-log", {"job": job["id"], "x": 2, "y": "3.5", "heading": 90})
+    assert status == 200 and data["position"] == {"x": 2.0, "y": 3.5, "heading": 90.0} and not data["warnings"]
+    _, moved, _ = app.request(f"/out/{job['id']}/previews/sweep.wpilog")
+    assert moved == sweep_log(manifest, Position(2.0, 3.5, 90.0)).data != first
+    assert {p: p.stat().st_mtime_ns for p in glbs} == glbs  # the model was not rebuilt
+    _, again = app.json(f"/api/jobs/{job['id']}")
+    assert again["position"] == {"x": 2.0, "y": 3.5, "heading": 90.0}
+
+    status, data = app.json("/api/sweep-log", {"job": job["id"], "x": 30, "y": 1, "heading": 0})
+    assert status == 200 and "off the 2026 field" in data["warnings"][0]
+    for bad in ({"x": "left", "y": 1, "heading": 0}, {"x": 1, "y": 1}, {"x": "nan", "y": 1, "heading": 0}):
+        status, data = app.json("/api/sweep-log", {"job": job["id"], **bad})
+        assert status == 400 and "must be numbers" in data["error"]
+    status, _ = app.json("/api/sweep-log", {"job": "nope", "x": 1, "y": 1, "heading": 0})
+    assert status == 404
+
+
+def test_sweep_log_endpoint_keeps_the_access_checks(app):
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    body = json.dumps({"job": job["id"], "x": 1, "y": 1, "heading": 0}).encode()
+    status, _, _ = app.request("/api/sweep-log", body, {"Content-Type": "application/json"}, token=False)
+    assert status == 403
+    status, _, _ = app.request(
+        "/api/sweep-log", body, {"Content-Type": "application/json", "Host": "evil.example:80"}, token=True
+    )
+    assert status == 403
+    status, _, _ = app.request(f"/out/{job['id']}/previews/sweep.wpilog", token=False)
+    assert status == 403
+
+
+def test_page_has_the_sweep_log_controls(app):
+    _, page, _ = app.request(f"/?t={app.state.token}", token=False)
+    for needle in (b'id="sweep-link"', b'id="pos-x"', b'id="pos-y"', b'id="pos-heading"', b"Download sweep log"):
+        assert needle in page
+    _, engine, _ = app.request("/static/engine-local.js", token=False)
+    assert b"/api/sweep-log" in engine
 
 
 def test_old_results_are_pruned(app, monkeypatch):

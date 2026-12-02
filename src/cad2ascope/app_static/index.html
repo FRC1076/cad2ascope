@@ -69,6 +69,19 @@
             <button class="secondary" id="open-folder" hidden>Open folder</button>
           </div>
         </div>
+        <div class="sweep" id="sweep" hidden>
+          <p>To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. P4 explains the rest.</p>
+          <div class="position-row">
+            <label>X (m) <input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
+            <label>Y (m) <input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>
+            <label>Heading (°) <input type="number" id="pos-heading" step="15" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Where the robot sits on the field. It starts at the center, facing the red alliance. Change a box to write the log again; the model is not rebuilt.</p>
+          <div class="path-row">
+            <a class="button" id="sweep-link" download="sweep.wpilog">Download sweep log</a>
+            <span class="hint" id="sweep-status" role="status"></span>
+          </div>
+        </div>
       </div>
       <div class="previews" id="previews"></div>
       <details class="card" open>

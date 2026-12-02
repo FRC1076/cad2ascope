@@ -17,6 +17,7 @@ from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
 from cad2ascope.reduce import MeshStats, reduce_groups
 from cad2ascope.report import load_baseline
 from cad2ascope.report import render as render_report
+from cad2ascope.sweep import DEFAULT_SWEEP_LOG, SweepLog, write_sweep_log
 
 DEFAULT_OUT = "assets/advantagescope"
 
@@ -31,6 +32,8 @@ class BuildResult:
     mesh: MeshStats | None = None
     source_name: str = ""
     source_sha256: str = ""
+    sweep_log: Path | None = None  # where the sweep log went (docs/sweep-log-plan.md)
+    sweep: SweepLog | None = None
 
     @property
     def warnings(self) -> list[str]:
@@ -51,10 +54,12 @@ def build(
     repo_root: str | Path = ".",
     onshape_source: dict | None = None,
     progress: Callable[[str], None] | None = None,
+    sweep_log: str | Path | None = DEFAULT_SWEEP_LOG,
 ) -> BuildResult:
     """Build the robot folder. Raises CadError for problems the student must fix; nothing is written in that case.
 
     ``progress``, if given, is called with a short description of each stage (used by `cad2ascope app`).
+    ``sweep_log`` is where the sweep log goes, with the robot at the field center (None: no log).
     """
     step = progress or (lambda _msg: None)
     config = load_config(config_path)
@@ -102,4 +107,9 @@ def build(
     write_json(folder / "manifest.json", manifest)
     # Render from the JSON round trip, so the report reads exactly what the next run will read back.
     (folder / "report.md").write_text(render_report(json.loads(json.dumps(manifest)), previous, baseline))
-    return BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha)
+    result = BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha)
+    if sweep_log is not None:
+        step("Writing the sweep log")
+        result.sweep = write_sweep_log(json.loads(json.dumps(manifest)), sweep_log)
+        result.sweep_log = Path(sweep_log)
+    return result

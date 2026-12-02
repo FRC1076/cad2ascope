@@ -109,6 +109,20 @@ button.secondary { background: transparent; color: var(--text); border: 1px soli
 .assets p { margin: 0 0 8px; }
 .path-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .path-row code { flex: 1 1 280px; overflow-wrap: anywhere; padding: 6px 8px; }
+.path-row .hint { margin: 0; }
+.sweep { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.sweep p { margin: 0 0 8px; }
+.position-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.position-row label { display: flex; flex-direction: column; font-size: 0.9rem; color: var(--muted); }
+.position-row input {
+  font: inherit; width: 8em; padding: 6px 8px; margin-top: 2px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text);
+}
+a.button {
+  display: inline-block; text-decoration: none; border-radius: 8px; padding: 8px 16px;
+  background: var(--accent); color: var(--accent-text);
+}
+a.button.busy { opacity: 0.45; }
 
 .previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .previews figure { margin: 0; padding: 8px; }

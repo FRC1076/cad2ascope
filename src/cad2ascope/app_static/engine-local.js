@@ -43,6 +43,13 @@
       }
     },
 
+    // Writes the check's sweep log again with the robot at (x, y) meters, heading degrees, without rebuilding.
+    // Resolves to { position, warnings, notes }.
+    sweepLog: (job, x, y, heading) => call("/api/sweep-log", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job: job.id, x, y, heading }),
+    }),
+
     openFolder: (job) => call("/api/open-folder", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id }),
     }),

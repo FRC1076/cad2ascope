@@ -89,6 +89,7 @@ def manifest_json(
         },
         "robot": {"name": cfg.robot.name, "folder": cfg.robot.folder, "origin_frame": cfg.robot.origin_frame},
         "signals": list(cfg.signals),
+        "wpilib": cfg.codegen.wpilib,  # the season, so `cad2ascope sweep-log` can find the field's center
         "base": {
             "file": base.file,
             "links": base.links,

@@ -25,6 +25,7 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| The sweep log spins the robot, but no mechanism moves | `ComponentPoses` was not added to the robot as a Component in the 3D Field. Less often, AdvantageScope's custom assets folder holds an older build with no moving components | Drag `ComponentPoses` onto `RobotPose` and set its type to **Component** (P4). If it still doesn't move, check that the custom assets folder is the latest build, and that the build summary listed the moving components |
 | A mechanism does not move | Its mate has no `j_` prefix, is not in the config, or rides on a grounded part | Check the run's warnings; rename the mate and add it to the config |
 | A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint |
 | A mechanism is offset at zero | The export was not made at `ascope_zero`, or code zero differs from CAD zero | Re-export from `ascope_zero`, or set `zero_offset_deg` / `zero_offset_m` |

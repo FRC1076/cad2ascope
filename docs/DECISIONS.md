@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Six more came up during the build: #13 to #16 are open, and #17 and #18 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Ten more came up during the build: #13 to #16 are open, and #17 to #22 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -22,5 +22,9 @@ Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `d
 | 16 | Source of truth for the plan: the Claude Doc or `docs/PLAN.md` | Bill | Any time | Open | `PLAN.md` has many as-built updates since the snapshot. |
 | 17 | Supported route for updating the model: a hand export dropped in `cad/drops/`, or the Onshape API | Bill | Phase 7 | Decided | Hand export, 2026-11-29. An export takes a student about a minute, and the API route adds development and setup work (secrets, Versions, the key's laptop policy). The API code (`onshape.py`, `fetch`, Run workflow) stays and keeps its tests, but gets no new work, and its remaining checks are deferred (HUMAN-CHECKLIST, "Deferred"). |
 | 18 | What to do when `ascope_origin`'s +Z points down in the export | Bill | Any time | Decided | Flip it, don't warn, 2026-12-01. If more of the robot is below the connector than above it, cad2ascope turns robot frame 180° about the connector's +X axis and says so in a note in the build output, `report.md` and `manifest.json` (`origin_flipped`). Too close to call (within 10% of the robot's height): no flip, and a warning. +X must still point to the front. Plan: `docs/origin-flip-plan.md`; PLAN §4 C2. |
+| 19 | Config key that marks an FTC robot (writes `isFTC: true` in AdvantageScope's `config.json`) | Bill | Before an FTC team uses it | Decided | `robot.ftc: true`, 2026-12-02 (docs/ftc-plan.md item 1). |
+| 20 | FTC field size: one constant, or one row per season like the FRC table in `sweep.py` | Bill | Before an FTC team uses it | Decided | One constant, 2026-12-02: 143.182 in (3.6368 m) square, centered on the origin. All three FTC season fields in AdvantageScope's assets (2024-25, 2025-26, 2026-27) have that size and the `center-rotated` coordinate system (docs/ftc-plan.md). |
+| 21 | What `codegen` does when `robot.ftc` is true: refuse, warn, or say nothing | Bill | Before an FTC team uses it | Decided | Warn, 2026-12-02: the generated Java needs WPILib, which an FTC SDK project doesn't have (docs/ftc-plan.md item 3). It still writes the files. Also decided then: the drive's top speed is 1.5 m/s for an FTC robot. |
+| 22 | Build FTC codegen (an FTC SDK version of the generated Java) now, or wait | Bill | Before FTC codegen work starts | Decided | Wait for the 2027-28 FTC control system, 2026-12-02. FTC moves to Systemcore that season; if FTC teams then write WPILib Java, today's output may serve them. Revisit when FIRST publishes the FTC software details (docs/ftc-plan.md item 3). |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

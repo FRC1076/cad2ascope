@@ -14,7 +14,7 @@ Paraphrased from https://docs.advantagescope.org/more-features/custom-assets/ on
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | Display name. Must be unique among robot assets. |
-| `isFTC` | boolean | Leave false. |
+| `isFTC` | boolean | Which fields the robot can be used on: the 3D Field lists only robots whose `isFTC` matches the selected field's (`Field3dController.ts`). cad2ascope writes `robot.ftc` from the team config, false by default (docs/ftc-plan.md). |
 | `disableSimplification` | boolean | Turns off AdvantageScope's automatic model simplification for the whole robot. |
 | `rotations` | array of `{axis: "x" \| "y" \| "z", degrees: number}` | Robot-level rotation sequence. cad2ascope writes `[]` because geometry is already in robot frame. |
 | `position` | `[x, y, z]` meters | Robot-level offset, applied after rotation. cad2ascope writes `[0, 0, 0]`. |

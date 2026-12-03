@@ -16,7 +16,8 @@
         "onshape_url": {"type": "string", "pattern": "^https://[a-z0-9.\\-]+\\.onshape\\.com/documents/[0-9a-f]{24}/[wv]/[0-9a-f]{24}/e/[0-9a-f]{24}"},
         "configuration": {"type": "string"},
         "version": {"type": "string", "default": "latest"},
-        "origin_frame": {"type": "string", "default": "ascope_origin"}
+        "origin_frame": {"type": "string", "default": "ascope_origin"},
+        "ftc": {"type": "boolean", "default": false, "description": "an FTC robot: listed on FTC fields in AdvantageScope (isFTC), and the sweep log and drive use the FTC field"}
       }
     },
     "signals": {

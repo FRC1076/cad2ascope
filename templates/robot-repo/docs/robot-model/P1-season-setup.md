@@ -30,7 +30,7 @@ Needs [uv](https://docs.astral.sh/uv/) (no admin rights) and the robot repo.
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.3.0 cad2ascope init export.zip --name "1076 2027"
    ```
    It writes `cad/advantagescope.yaml` with one signal per `j_` mate.
-4. Edit `cad/advantagescope.yaml` with the software lead: signal names that match the code, `ratio` (relative to the part it rides on), `direction: -1` where CAD and code disagree, and `zero_offset_deg` or `zero_offset_m` if needed. If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen` (2027 renamed WPILib's packages).
+4. Edit `cad/advantagescope.yaml` with the software lead: signal names that match the code, `ratio` (relative to the part it rides on), `direction: -1` where CAD and code disagree, and `zero_offset_deg` or `zero_offset_m` if needed. If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen` (2027 renamed WPILib's packages). For an FTC robot, add `ftc: true` under `robot`, so AdvantageScope lists it on FTC fields; skip `codegen` for now, because the generated Java needs WPILib (see `docs/ftc-plan.md` in cad2ascope).
 5. Build once locally to check: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.3.0 cad2ascope run --zip export.zip`. It writes the model, `RobotModel.java`, and, the first time only, `RobotVisualizer.java` and `SweepRobotModel.java`.
 6. Wire `RobotVisualizer` into `RobotContainer` and add `visualizer.set(Signal.X, position)` in each subsystem's `periodic()`. Run `./gradlew test`.
 7. **Repo settings (a mentor, once):**

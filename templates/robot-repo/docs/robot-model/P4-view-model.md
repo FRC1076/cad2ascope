@@ -23,7 +23,7 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 4. **Don't skip this step.** Add `ComponentPoses` to that robot as a child: drag it onto `RobotPose` in the **Poses** list, then set its type to **Component**. Without it, the robot spins but no mechanism moves, because AdvantageScope has no positions for the moving parts.
 5. Move through the log with the timeline at the top of the tab (click and drag on it), or play it. The `Signals` entries hold each mechanism's value at each moment.
 
-To put the robot somewhere else on the field, change the X, Y and heading boxes on the check page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file.
+To put the robot somewhere else on the field, change the X, Y and heading boxes on the check page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file. An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
 
 ## Drive the model with a gamepad
 
@@ -51,7 +51,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 | Put the robot back at its start | B | R |
 | Slower or faster speed range | D-pad left and right | `-` and `=` |
 
-The top speed is 4 m/s and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.
+The top speed is 4 m/s (1.5 m/s for an FTC robot) and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.
 
 ## Look through a robot camera
 

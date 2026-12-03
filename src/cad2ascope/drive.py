@@ -30,7 +30,7 @@ from typing import Protocol
 from cad2ascope import __version__
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses, signal_ranges
-from cad2ascope.sweep import Position, default_position, export_values, field_size, read_manifest
+from cad2ascope.sweep import Position, export_values, field_for, read_manifest
 from cad2ascope.wpilog import (
     COMPONENTS_TOPIC,
     POSE3D,
@@ -46,6 +46,7 @@ from cad2ascope.wpilog import (
 
 PORT = 5810  # NT4_PORTS_DEFAULT in AdvantageScope's src/hub/dataSources/nt4/NT4.ts
 DRIVE_SPEED = 4.0  # m/s at full stick in the full speed range (Bill, 2026-12-02)
+FTC_DRIVE_SPEED = 1.5  # m/s for an FTC robot, on its 3.6 m field (Bill, 2026-12-02; docs/ftc-plan.md)
 TURN_SPEED = 2 * math.pi  # rad/s (360°/s) at full stick in the full speed range
 SPEED_RANGES = ((1.0, "Full"), (0.5, "1/2"), (0.25, "1/4"), (0.125, "1/8"))
 DEADBAND = 0.08  # stick and trigger values smaller than this count as zero
@@ -162,19 +163,19 @@ class Driver:
 
     def __init__(self, manifest: dict, start: Position | None = None, season: int | None = None):
         self.manifest = manifest
-        center, used, self.notes = default_position(season if season is not None else manifest.get("wpilib"))
-        self.season = used
-        _, self.length, self.width, _ = field_size(used)
+        self.field, self.notes = field_for(manifest, season)
+        self.season = self.field.season
+        self.top_speed = FTC_DRIVE_SPEED if self.field.ftc else DRIVE_SPEED  # m/s at full stick, full range
         self.warnings: list[str] = []
-        start = start or center
+        start = start or self.field.center
         for v in (start.x, start.y, start.heading):
             if not math.isfinite(v):
                 raise CadError("The start position needs three numbers: X and Y in meters, and a heading in degrees.")
         x, y = self._on_field(start.x, start.y)
         if (x, y) != (start.x, start.y):
             self.warnings.append(
-                f"The start position X {start.x:g} m, Y {start.y:g} m is off the {used} field "
-                f"(X 0 to {self.length:g} m, Y 0 to {self.width:g} m), so the robot starts at X {x:g} m, Y {y:g} m."
+                f"The start position X {start.x:g} m, Y {start.y:g} m is off the {self.field.name} "
+                f"({self.field.bounds()}), so the robot starts at X {x:g} m, Y {y:g} m."
             )
         self.start = Position(x, y, start.heading)
         self.signals = signals_of(manifest, self.notes)
@@ -184,7 +185,7 @@ class Driver:
         self.reset_mechanisms()
 
     def _on_field(self, x: float, y: float) -> tuple[float, float]:
-        return min(max(x, 0.0), self.length), min(max(y, 0.0), self.width)
+        return self.field.clamp(x, y)
 
     def reset_robot(self) -> None:
         self.x, self.y = self.start.x, self.start.y
@@ -223,7 +224,7 @@ class Driver:
         if r > 0:
             k = deadband(min(r, 1.0)) / r
             dx, dy = dx * k, dy * k
-        speed = DRIVE_SPEED * self.scale
+        speed = self.top_speed * self.scale
         self.x, self.y = self._on_field(self.x + dx * speed * dt, self.y + dy * speed * dt)
         self.heading = math.remainder(self.heading + deadband(inp.turn) * TURN_SPEED * self.scale * dt, 2 * math.pi)
 
@@ -251,7 +252,7 @@ class Driver:
             "y": self.y,
             "heading_deg": math.degrees(self.heading),
             "range": label,
-            "drive_speed": DRIVE_SPEED * scale,
+            "drive_speed": self.top_speed * scale,
             "turn_speed_deg": math.degrees(TURN_SPEED) * scale,
             "mechanism": None,
         }

@@ -265,6 +265,15 @@ def _expect(t: np.ndarray) -> dict:
     }
 
 
+# Written when robot.ftc is true (DECISIONS #21: warn, don't refuse). FTC robot code has no WPILib, so the Java can't
+# compile there yet; docs/ftc-plan.md item 3 is the work that would change that.
+FTC_WARNING = (
+    "This robot is marked as an FTC robot (ftc: true in the config), but the generated RobotModel.java and its test "
+    "use WPILib, which FTC robot code does not have, so they will not compile in an FTC project. The model in "
+    "AdvantageScope, the sweep log and the drive all work; leave the generated Java out of your FTC code for now."
+)
+
+
 def generate(
     model: Model,
     cameras: list[Camera],
@@ -275,6 +284,8 @@ def generate(
     """Return (RobotModel.java, RobotModelTest.java) source text."""
     warnings = warnings if warnings is not None else model.warnings
     cfg = model.config
+    if cfg.robot.ftc:
+        warnings.add(FTC_WARNING)
     signals = _signals(model, warnings)
     signal_index = {s.name: i for i, s in enumerate(signals)}
     joints = _joints(model, signal_index)

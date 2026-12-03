@@ -53,10 +53,16 @@ FIELDS: dict[int, tuple[float, float, str]] = {
     2026: (16.541, 8.069, "2026-rebuilt-welded.json"),
 }
 
+# An FTC field's side in meters. Every FTC season field in AdvantageScope's assets (2024-25, 2025-26 and 2026-27, in
+# the default-assets-v2 release of Mechanical-Advantage/AdvantageScopeAssets, checked 2026-12-02) is 143.182 in square
+# with coordinateSystem "center-rotated", whose origin is the field center (geometry.ts convertFromCoordinateSystem in
+# AdvantageScope 75ff689). The built-in FTC fields are centered too ("center-red"). docs/ftc-plan.md, DECISIONS #20.
+FTC_FIELD_M = 143.182 * 0.0254
+
 
 @dataclass
 class Position:
-    x: float  # meters, WPILib field coordinates (blue origin)
+    x: float  # meters: from the blue corner on an FRC field (WPILib coordinates), from the center on an FTC field
     y: float
     heading: float  # degrees; 0 faces downfield toward the red alliance
 
@@ -67,7 +73,7 @@ class SweepLog:
     duration_s: float
     records: int  # data records, schemas included
     position: Position
-    season: int  # the field the default position came from
+    season: int | None  # the FRC season whose field the default position came from; None for an FTC robot
     notes: list[str] = field(default_factory=list)  # what the sweep could not show, or which field it used
     warnings: list[str] = field(default_factory=list)  # a position off the field
 
@@ -86,9 +92,40 @@ def field_size(season: int | None) -> tuple[int, float, float, list[str]]:
     return newest, FIELDS[newest][0], FIELDS[newest][1], notes
 
 
-def default_position(season: int | None) -> tuple[Position, int, list[str]]:
-    used, length, width, notes = field_size(season)
-    return Position(length / 2, width / 2, 0.0), used, notes
+@dataclass(frozen=True)
+class Field:
+    """The field the sweep log and drive put the robot on, in the coordinates AdvantageScope reads poses in."""
+
+    name: str  # as messages say it: "2026 field" or "FTC field"
+    season: int | None
+    x_min: float
+    x_max: float
+    y_min: float
+    y_max: float
+    ftc: bool = False
+
+    @property
+    def center(self) -> Position:
+        return Position((self.x_min + self.x_max) / 2, (self.y_min + self.y_max) / 2, 0.0)
+
+    def contains(self, x: float, y: float) -> bool:
+        return self.x_min <= x <= self.x_max and self.y_min <= y <= self.y_max
+
+    def clamp(self, x: float, y: float) -> tuple[float, float]:
+        return min(max(x, self.x_min), self.x_max), min(max(y, self.y_min), self.y_max)
+
+    def bounds(self) -> str:
+        return f"X {self.x_min:g} to {self.x_max:g} m, Y {self.y_min:g} to {self.y_max:g} m"
+
+
+def field_for(manifest: dict, season: int | None = None) -> tuple[Field, list[str]]:
+    """The field for a built robot: the FTC field when its config says robot.ftc, else the FRC field for the season
+    (the manifest's WPILib year unless ``season`` is given). Notes say when an unknown season fell back."""
+    if (manifest.get("robot") or {}).get("ftc"):
+        half = FTC_FIELD_M / 2
+        return Field("FTC field", None, -half, half, -half, half, ftc=True), []
+    used, length, width, notes = field_size(season if season is not None else manifest.get("wpilib"))
+    return Field(f"{used} field", used, 0.0, length, 0.0, width), notes
 
 
 def _ease(u: float) -> float:
@@ -183,17 +220,16 @@ def timeline(manifest: dict, notes: list[str] | None = None) -> list[tuple[int, 
 
 def sweep_log(manifest: dict, position: Position | None = None, season: int | None = None) -> SweepLog:
     """The sweep log's bytes for a built robot's manifest. With no position, the robot sits at the field center."""
-    center, used, notes = default_position(season if season is not None else manifest.get("wpilib"))
-    pos = position or center
+    fld, notes = field_for(manifest, season)
+    pos = position or fld.center
     for v in (pos.x, pos.y, pos.heading):
         if not math.isfinite(v):
             raise CadError("The sweep log position needs three numbers: X and Y in meters, and a heading in degrees.")
-    _, length, width, _ = field_size(used)
     warnings = []
-    if not (0 <= pos.x <= length and 0 <= pos.y <= width):
+    if not fld.contains(pos.x, pos.y):
         warnings.append(
-            f"The sweep log puts the robot at X {pos.x:g} m, Y {pos.y:g} m, which is off the {used} field "
-            f"(X 0 to {length:g} m, Y 0 to {width:g} m). That is fine if you meant to put it there."
+            f"The sweep log puts the robot at X {pos.x:g} m, Y {pos.y:g} m, which is off the {fld.name} "
+            f"({fld.bounds()}). That is fine if you meant to put it there."
         )
     steps = timeline(manifest, notes)
     names = list(manifest.get("signals") or [])
@@ -210,7 +246,7 @@ def sweep_log(manifest: dict, position: Position | None = None, season: int | No
         log.append(comps, t, b"".join(pose3d_bytes(p) for p in poses))
         for entry, value in zip(sigs, values, strict=True):
             log.append(entry, t, double_bytes(value))
-    return SweepLog(log.to_bytes(), steps[-1][0] / 1e6, log.records, pos, used, notes, warnings)
+    return SweepLog(log.to_bytes(), steps[-1][0] / 1e6, log.records, pos, fld.season, notes, warnings)
 
 
 def read_manifest(folder: Path) -> dict:

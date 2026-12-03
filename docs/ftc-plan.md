@@ -58,27 +58,78 @@ Sources:
 
 **Drive speed:** 1.5 m/s at full stick for an FTC robot, instead of FRC's 4 m/s (Bill, 2026-12-02). Turning stays at 360°/s. The drive's "up on the stick is toward the red alliance" wording comes from FRC and is unchanged.
 
-### 3. Generated Java (future work)
+### 3. Generated Java (future work, researched 2026-12-02)
 
 **The problem:** the generated code won't compile in an FTC SDK project.
 - `RobotModel.java`, its JUnit test, `RobotVisualizer` and `SweepRobotModel` use WPILib geometry (`Pose3d`, `Transform3d`, `Rotation3d`, `Quaternion`).
-- The visualizer also uses AdvantageKit's `Logger`.
-- The FTC SDK has neither.
-
-**Options:**
-- A separate set of FTC templates that do the math with plain arrays.
-- Templates that use an FTC library that has WPILib-style geometry.
-
-Either needs research into what FTC teams actually use.
+- The visualizer also uses AdvantageKit's `Logger` and `SubsystemBase`, and the sweep uses `TimedRobot`.
+- The FTC SDK has none of these.
 
 **Until then:** `codegen` warns when `robot.ftc` is true and still writes the WPILib Java (Bill, DECISIONS #21). The warning is in the command's output and, from the robot-repo workflow, in the run's warnings.
+
+#### What an FTC project is (verified)
+
+These facts come from `FIRST-Tech-Challenge/FtcRobotController` at `e14c2ae` (2026-09-12, SDK 12.0.0), and from the SDK's `RobotCore` and `Vision` 12.0.0 artifacts on Maven Central, read with `javap`.
+
+- **Build:** Android Studio with the Android Gradle Plugin 8.13.2 and Gradle 9.1.0.
+  - `build.common.gradle` compiles Java 8 (`sourceCompatibility JavaVersion.VERSION_1_8`), with `compileSdkVersion 30` and `minSdkVersion 24`.
+  - Team code lives in the `TeamCode` module, package `org.firstinspires.ftc.teamcode`. Its `build.gradle` has no test dependencies.
+- **Geometry the SDK has:** `org.firstinspires.ftc.robotcore.external.navigation` has `Pose3D`, `Position`, `YawPitchRollAngles`, `Quaternion`, `Pose2D` and `DistanceUnit`/`AngleUnit`.
+  - These are data holders. `Pose3D` has only a constructor and getters, with no compose, inverse or transform.
+  - So the generated code must do its own matrix and quaternion math.
+- **Camera pose:** the SDK's vision library takes a camera's mount as `AprilTagProcessor.Builder.setCameraPose(Position, YawPitchRollAngles)`. That is the FTC counterpart of PhotonVision's robot-to-camera `Transform3d`.
+- **Language level:** our generated `RobotModel.java` already uses only Java 8 features: an enum, nested static classes, arrays and the ternary operator. No records, `var` or `List.of`. The language level is not the obstacle; the WPILib types are.
+- **Logging:**
+  - AdvantageScope's docs list no official FTC logger.
+  - FTC teams use third-party WPILOG writers, which log a `struct:Pose3d[]` from seven doubles per pose. Examples are KoalaLog, corbelsflightlog (whose core module has no dependencies), and the Mona Shores FTC team's own writer in their `biobuzz` repo.
+  - biobuzz (PR 294, 2026-10-31) already moves CAD components in AdvantageScope from an FTC match log, with its own Onshape script and its own pose math in TeamCode. It is a useful reference for what an FTC team needs.
+
+#### What FTC codegen would need
+
+1. **A dependency-free `RobotModel`.**
+   - **Math:** the same kinematics as today, with 4×4 matrices or quaternion plus translation in plain `double` arrays.
+   - **Output:** `componentPoses(double[] signals)` returns each component as seven doubles (x, y, z, qw, qx, qy, qz), in AdvantageScope's `Pose3d` struct order, so any WPILOG or NT4 writer can log it as `struct:Pose3d[]`.
+   - **Byte helper:** an optional one that packs those seven doubles little-endian, 56 bytes per pose, for writers that take raw struct bytes.
+   - **Scope:** this also works under OnBotJava, the FTC SDK's browser editor, because it imports nothing.
+2. **Cameras and frames in FTC's types.**
+   - **Cameras:** for each `cam_` connector, a `Position` (inches or meters via `DistanceUnit`) plus a `YawPitchRollAngles` ready for `setCameraPose`.
+   - **Frames:** `frame_` connectors could use the same pair, or plain arrays.
+   - **Needs checking:** FTC's camera-pose angle convention against the FTC docs and a real camera before it is built. It differs from WPILib's, and getting it wrong rotates every AprilTag fix.
+3. **A JUnit 4 test** in place of the JUnit 5 one.
+   - TeamCode has no test setup, so P1 would tell teams to add `testImplementation 'junit:junit:4.13.2'` to `TeamCode/build.gradle`.
+   - JUnit 4 runs as a plain local unit test with no Android device or plugin. biobuzz runs its tests this way.
+4. **FTC versions of the two helpers:**
+   - **Visualizer:** logger-agnostic, handing the pose array to whatever the team logs with.
+   - **Sweep:** a `@TeleOp` OpMode that steps each signal through its range, in place of `SweepRobotModel`'s `TimedRobot`.
+5. **Config and paths.**
+   - **New key:** a `codegen.target: ftc` key, or `robot.ftc` alone.
+   - **Defaults:** `java_package: org.firstinspires.ftc.teamcode.generated` and outputs under `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/generated/`.
+6. **Tests here.** The generated FTC Java needs a compile check in this repo, as the WPILib output has today.
+   - **Dependency-free output:** `javac --release 8` plus JUnit 4 compiles and runs it, with no Android SDK.
+   - **Using `Position`/`YawPitchRollAngles`:** compile against `RobotCore-12.0.0.aar`'s `classes.jar` from Maven Central.
+7. **The robot-repo workflow (item 5):** it follows once the Java exists.
+
+#### Other ways, not recommended
+
+- **Using WPILib's `wpimath` jar inside TeamCode.**
+  - **Why it might work:** corbelsflightlog's optional `-wpilib` module depends on WPILib geometry, so it may work.
+  - **Why not:** whether `wpimath` loads cleanly on the Control Hub's Android is unverified. It is a large dependency for a few transforms.
+- **Waiting for Systemcore.**
+  - **The plan:** FTC moves to Systemcore (with a companion MotionCore) in 2027-28, per secondary sources. AdvantageScope 2027 already supports the Center/Red coordinate system that "FTC fields starting in 2027-2028" use.
+  - **What would follow:** if FTC teams on Systemcore write WPILib Java, today's `codegen.wpilib: 2027` output may serve them with little change.
+  - **What isn't known:** FIRST hasn't published, in anything checked here, what software FTC teams run on Systemcore. The Android FTC SDK reportedly stays legal for some years after.
+  - **So:** both targets may matter. A dependency-free FTC output covers the Android SDK now.
+
+**Open for Bill before any of this is built:**
+- whether to build FTC codegen now or wait for the 2027-28 FTC control-system details;
+- which logger to document for FTC teams.
 
 ### 4. Live data from an FTC robot (needs research)
 
 **The limit:** AdvantageScope's FTC Dashboard source accepts a robot pose only as separate `x`, `y` and `heading` values (AdvantageScope docs, 3D Field). It has no struct format, so it can't carry `Pose3d[]` component poses. Live mechanism motion from an FTC robot needs another way to log.
 
 **What to research:**
-- Which logging libraries FTC teams use that write WPILOG or publish NT4 structs.
+- Which logging libraries FTC teams use that write WPILOG or publish NT4 structs. Found so far: KoalaLog, corbelsflightlog, and team-written writers like biobuzz's. See item 3.
 - Whether one of them is common enough to target.
 
 **Not affected:** the sweep log and `cad2ascope drive` don't depend on this. They work on an FTC field today with items 1 and 2.

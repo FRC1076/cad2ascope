@@ -90,11 +90,11 @@ Ordered by what a 2027 robot needs first.
 **What changes:** a robot built with `codegen.wpilib: 2027` uses the 2027 field system everywhere cad2ascope places it on the field.
 
 - **`sweep.py`:**
-  - `Position` gets a coordinate system.
-  - For 2027, the default position is (0, 0), and heading 180° faces the red wall, as today's sweep does.
-  - The "off the field" check uses X in [−L/2, L/2] and Y in [−W/2, W/2].
+  - `field_for` returns a centered `Field` for a 2027 FRC robot, as it already does for an FTC one.
+  - For 2027, the default position is (0, 0) with heading 180°, so the robot faces the red wall as today's sweep does. `Field` gets the start heading, because a centered FRC field and an FTC field don't share it.
+  - The "off the field" check then uses X in [−L/2, L/2] and Y in [−W/2, W/2] with no other change.
   - The field-size table gets a column saying which system the season uses. 2027 gets a row when WPILib publishes its field; until then the 2026 size is used, with a note, as the table already does for unknown seasons.
-- **`drive.py`:** the same start position and field-edge clamp. The stick stays "up is toward the red alliance", which becomes −X in 2027 coordinates (decision 22b). Recordings use the same system.
+- **`drive.py`:** the same start position and field-edge clamp. The stick stays "up is toward the red alliance", which becomes −X in 2027 coordinates (decision #24). Recordings use the same system.
 - **App:** the X, Y and heading boxes default to the right center for the model's year, with a one-line hint about which system they're in.
 - **Docs:**
   - P4's "X and Y in meters from the blue corner" sentence and the drive table say which system applies to which year.
@@ -104,17 +104,17 @@ Ordered by what a 2027 robot needs first.
   - The off-field warning uses the centered bounds.
   - A 2027 pose converted with WPILib's `fields/README.md` formula lands on the 2026 pose for the same physical spot.
   - The sweep golden for the 2026 fixture doesn't change.
-- **Shared with FTC (PR #29):** FTC fields are also centered, and AdvantageScope's alpha-1 notes call the 2027 system unified for FRC and FTC. Build this on top of PR #29's centered-field code once it merges, so there is one code path for "centered field", not two.
+- **Builds on the merged FTC code (PR #29):** `sweep.py` already has a `Field` with bounds, `center`, `contains` and `clamp`, used by both the sweep log and `drive`, and `field_for(manifest)` already returns a centered field for an FTC robot. A 2027 FRC robot then needs only a centered `Field` (X −L/2 to L/2, Y −W/2 to W/2) with a centered start that faces the red wall (heading 180°, since 2027's +X points to blue). AdvantageScope's alpha-1 notes call the 2027 system unified for FRC and FTC, so this is one code path, not two.
 
 ### 2. Robot-repo workflow and Gradle task for 2027
 
-- **Java version:** `update-robot-model.yml` pins `java-version: "17"`. A 2027 robot project needs 25. Change it to read the year from the config (`codegen.wpilib`), or have P1 tell the setup person to change it. Decision 22c.
+- **Java version:** `update-robot-model.yml` pins `java-version: "17"`. A 2027 robot project needs 25. Change it to read the year from the config (`codegen.wpilib`), or have P1 tell the setup person to change it. Decision #25.
 - **Gradle 9:** check that `updateRobotModel.gradle` (an `Exec` task) runs under Gradle 9 in a fresh 2027 robot project from the WPILib 2027 template. Fix it if it doesn't. This needs the 2027 GradleRIO, which isn't in allwpilib, so it waits for beta 1 or a WPILib installer.
 - **HUMAN-CHECKLIST items 17 and 18:** add the Java 25 change, and note that a 2027 project made by the importer needs the cad2ascope files copied in again.
 
 ### 3. Camera poses for Systemcore's built-in vision
 
-Only if the team plans to use Systemcore's built-in vision in 2027 (decision 22d).
+Only if the team plans to use Systemcore's built-in vision in 2027 (decision #26).
 
 - **Generated code:** each camera gets a `Pose3d` beside its `Transform3d`, in the form `new Limelight(..., pose)` takes. Moving cameras get a `Pose3d` method for `setCameraPose_RobotSpaceOverride`, to call every loop. Both are the same numbers in a different type.
 - **`report.md`:** each camera's pose as the web UI wants it: meters, then roll, pitch and yaw in degrees. A student can then type it in or check it.
@@ -150,10 +150,10 @@ This is HUMAN-CHECKLIST item 18, already planned.
 
 ## Decisions for Bill
 
-These go into `docs/DECISIONS.md` as #22 once PR #29 (which adds #19 to #21) is merged, so the two PRs don't conflict.
+These are #23 to #27 in `docs/DECISIONS.md`, all open.
 
-- **22a. What picks the field system:** `codegen.wpilib` (proposed: 2027 means the centered system), or a separate setting.
-- **22b. Drive stick direction in 2027:** keep "up is toward the red alliance" (proposed, unchanged for drivers), or follow +X (toward blue).
-- **22c. Java 25 in the robot-repo workflow:** chosen automatically from `codegen.wpilib` (proposed), or a line P1 tells the setup person to edit.
-- **22d. Vision in 2027:** Systemcore's built-in vision, PhotonVision, or both. This decides whether item 3 is built. It's the vision lead's call.
-- **22e. When to build:** item 1 now on the alpha-8 facts (proposed, since the field change is merged and documented), or wait for beta 1.
+- **#23. What picks the field system:** `codegen.wpilib` (proposed: 2027 means the centered system), or a separate setting.
+- **#24. Drive stick direction in 2027:** keep "up is toward the red alliance" (proposed, unchanged for drivers), or follow +X (toward blue).
+- **#25. Java 25 in the robot-repo workflow:** chosen automatically from `codegen.wpilib` (proposed), or a line P1 tells the setup person to edit.
+- **#26. Vision in 2027:** Systemcore's built-in vision, PhotonVision, or both. This decides whether item 3 is built. It's the vision lead's call.
+- **#27. When to build:** item 1 now on the alpha-8 facts (proposed, since the field change is merged and documented), or wait for beta 1.

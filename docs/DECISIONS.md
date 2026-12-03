@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Ten more came up during the build: #13 to #16 are open, and #17 to #22 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Fifteen more came up during the build: #13 to #16 and #23 to #27 are open, and #17 to #22 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -26,5 +26,10 @@ Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `d
 | 20 | FTC field size: one constant, or one row per season like the FRC table in `sweep.py` | Bill | Before an FTC team uses it | Decided | One constant, 2026-12-02: 143.182 in (3.6368 m) square, centered on the origin. All three FTC season fields in AdvantageScope's assets (2024-25, 2025-26, 2026-27) have that size and the `center-rotated` coordinate system (docs/ftc-plan.md). |
 | 21 | What `codegen` does when `robot.ftc` is true: refuse, warn, or say nothing | Bill | Before an FTC team uses it | Decided | Warn, 2026-12-02: the generated Java needs WPILib, which an FTC SDK project doesn't have (docs/ftc-plan.md item 3). It still writes the files. Also decided then: the drive's top speed is 1.5 m/s for an FTC robot. |
 | 22 | Build FTC codegen (an FTC SDK version of the generated Java) now, or wait | Bill | Before FTC codegen work starts | Decided | Wait for the 2027-28 FTC control system, 2026-12-02. FTC moves to Systemcore that season; if FTC teams then write WPILib Java, today's output may serve them. Revisit when FIRST publishes the FTC software details (docs/ftc-plan.md item 3). |
+| 23 | What picks the field coordinate system for a robot: `codegen.wpilib` or a separate setting | Bill | Before the 2027 work (item 1) | Open | Proposed: `codegen.wpilib: 2027` means WPILib's 2027 centered system (origin at field center, +X toward blue; allwpilib c656bb814). docs/wpilib-2027-plan.md item 1. |
+| 24 | Which way "up on the stick" drives in `cad2ascope drive` for a 2027 robot | Bill | Before the 2027 work (item 1) | Open | Proposed: unchanged for drivers, toward the red alliance, which is −X in 2027 coordinates. The other choice is +X (toward blue). docs/wpilib-2027-plan.md item 1. |
+| 25 | How the robot-repo workflow gets Java 25 for a 2027 robot project | Bill | Before the 2027 robot repo is set up | Open | Proposed: chosen automatically from `codegen.wpilib`. The other choice is a line P1 tells the setup person to edit. The template pins Java 17 today. docs/wpilib-2027-plan.md item 2. |
+| 26 | Vision in 2027: Systemcore's built-in vision, PhotonVision, or both | Vision lead | Before item 3 is built | Open | Decides whether cad2ascope also writes each camera's pose as a `Pose3d` for Systemcore's built-in vision. docs/wpilib-2027-plan.md item 3. |
+| 27 | Build the 2027 field change now on the alpha-8 facts, or wait for WPILib 2027 beta 1 | Bill | Any time | Open | Proposed: now, since the change is merged in allwpilib and documented in `fields/README.md`. docs/wpilib-2027-plan.md. |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

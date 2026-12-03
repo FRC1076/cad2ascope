@@ -260,14 +260,14 @@ Students will hit errors, so every message names the mate or part, says what is 
 
 ### 6.9 FTC robots
 
-*[Added 2026-12-02, see `docs/ftc-plan.md`; Bill decided DECISIONS #19 to #21 the same day:]* the model pipeline works the same for an FTC robot. What changes is how AdvantageScope lists it and where the sweep log and drive put it. Both are checked against AdvantageScope `main` at `75ff689` and its assets release `default-assets-v2`.
+*[Added 2026-12-02, see `docs/ftc-plan.md`; Bill decided DECISIONS #19 to #22 the same day:]* the model pipeline works the same for an FTC robot. What changes is how AdvantageScope lists it and where the sweep log and drive put it. Both are checked against AdvantageScope `main` at `75ff689` and its assets release `default-assets-v2`.
 
 - **`robot.ftc: true`** writes `isFTC: true` in `config.json` and `robot.ftc` in the manifest. AdvantageScope's 3D Field lists only robots whose `isFTC` matches the selected field (`Field3dController.ts`), so without it an FTC robot can't be chosen on an FTC field.
 - **The FTC field:**
   - **Size:** 143.182 in (3.6368 m) square, the size of every FTC season field in AdvantageScope's assets.
   - **Origin:** the center. Those fields use the `center-rotated` coordinate system, and the built-in FTC fields use `center-red`.
   - **What uses it:** the sweep log and drive default to (0, 0) at heading 0 on an FTC field. Their "off the field" warnings and the drive's edge stops use X and Y from −1.818 to 1.818 m. `--position` and the app's boxes take X and Y from the center. `sweep.Field` holds the field for both.
-- **Not built (future work, plan items 3 to 5):**
+- **Not built (plan items 3 to 5; waiting for the 2027-28 FTC control system, DECISIONS #22):**
   - FTC-ready generated Java: today's uses WPILib geometry and AdvantageKit.
   - A live logging route from an FTC robot: AdvantageScope's FTC Dashboard source has no `Pose3d[]`.
   - The robot-repo workflow for an FTC SDK project.

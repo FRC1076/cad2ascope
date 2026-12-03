@@ -1,6 +1,6 @@
 # FTC robots in AdvantageScope
 
-Status: items 1 and 2 are built on the `ftc-support` branch, and `codegen` warns for an FTC robot. Items 3 to 5 are future work. Bill decided #19 to #21 in `docs/DECISIONS.md` on 2026-12-02.
+Status: items 1 and 2 are built on the `ftc-support` branch, and `codegen` warns for an FTC robot. Items 3 to 5 wait for the 2027-28 FTC control system (DECISIONS #22). Bill decided #19 to #22 in `docs/DECISIONS.md` on 2026-12-02.
 
 ## The question
 
@@ -120,9 +120,7 @@ These facts come from `FIRST-Tech-Challenge/FtcRobotController` at `e14c2ae` (20
   - **What isn't known:** FIRST hasn't published, in anything checked here, what software FTC teams run on Systemcore. The Android FTC SDK reportedly stays legal for some years after.
   - **So:** both targets may matter. A dependency-free FTC output covers the Android SDK now.
 
-**Open for Bill before any of this is built:**
-- whether to build FTC codegen now or wait for the 2027-28 FTC control-system details;
-- which logger to document for FTC teams.
+**Decided (Bill, 2026-12-02, DECISIONS #22):** wait for the 2027-28 FTC control system before building FTC codegen. Revisit when FIRST publishes what FTC teams program Systemcore with: if it is WPILib Java, check whether `codegen.wpilib: 2027` output works as it is; if teams stay on the Android SDK, build the dependency-free version above. Which logger to document for FTC teams waits with it.
 
 ### 4. Live data from an FTC robot (needs research)
 

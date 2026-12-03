@@ -102,6 +102,7 @@ class Field:
     x_max: float
     y_min: float
     y_max: float
+    ftc: bool = False
 
     @property
     def center(self) -> Position:
@@ -122,7 +123,7 @@ def field_for(manifest: dict, season: int | None = None) -> tuple[Field, list[st
     (the manifest's WPILib year unless ``season`` is given). Notes say when an unknown season fell back."""
     if (manifest.get("robot") or {}).get("ftc"):
         half = FTC_FIELD_M / 2
-        return Field("FTC field", None, -half, half, -half, half), []
+        return Field("FTC field", None, -half, half, -half, half, ftc=True), []
     used, length, width, notes = field_size(season if season is not None else manifest.get("wpilib"))
     return Field(f"{used} field", used, 0.0, length, 0.0, width), notes
 

@@ -51,7 +51,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 | Put the robot back at its start | B | R |
 | Slower or faster speed range | D-pad left and right | `-` and `=` |
 
-The top speed is 4 m/s and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.
+The top speed is 4 m/s (1.5 m/s for an FTC robot) and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.
 
 ## Look through a robot camera
 

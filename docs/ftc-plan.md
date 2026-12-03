@@ -1,6 +1,6 @@
 # FTC robots in AdvantageScope
 
-Status: items 1 and 2 are built on the `ftc-support` branch. Items 3 to 5 are future work, and nothing is built for them. Open questions are #19 to #21 in `docs/DECISIONS.md`.
+Status: items 1 and 2 are built on the `ftc-support` branch, and `codegen` warns for an FTC robot. Items 3 to 5 are future work. Bill decided #19 to #21 in `docs/DECISIONS.md` on 2026-12-02.
 
 ## The question
 
@@ -41,7 +41,7 @@ Sources:
 - **Config:** `robot.ftc: true` in `cad/advantagescope.yaml`. The default is false. The JSON schema changes in both `spec/` and the copy in `data/`.
 - **Output:** `config.json` gets `isFTC: true`, and `manifest.json` records `robot.ftc`.
 - **What it changes:** the robot appears in AdvantageScope's list on FTC fields and disappears from FRC fields.
-- **The key's name is proposed, not decided:** DECISIONS #19.
+- **The key's name:** `robot.ftc` (Bill, DECISIONS #19).
 
 ### 2. Sweep log and drive on an FTC field (built)
 
@@ -54,11 +54,9 @@ Sources:
 - `--position X Y HEADING` and the check page's X, Y and heading boxes work as before. X and Y are measured from the field center on an FTC field, and from the blue corner on an FRC field.
 - FRC robots behave exactly as before, so the golden sweep log is unchanged.
 
-**Open:** whether to track the FTC field size per season (DECISIONS #20). All three seasons are the same size today, so the code has one constant.
+**Field size:** one constant for every FTC season (Bill, DECISIONS #20). All three seasons are the same size today.
 
-**Not changed, for Bill to judge after a try:**
-- The drive's top speed is 4 m/s, about one FTC field width per second.
-- The drive's "up on the stick is toward the red alliance" wording comes from FRC.
+**Drive speed:** 1.5 m/s at full stick for an FTC robot, instead of FRC's 4 m/s (Bill, 2026-12-02). Turning stays at 360°/s. The drive's "up on the stick is toward the red alliance" wording comes from FRC and is unchanged.
 
 ### 3. Generated Java (future work)
 
@@ -73,7 +71,7 @@ Sources:
 
 Either needs research into what FTC teams actually use.
 
-**Until then:** whether `codegen` should refuse, warn, or say nothing when `robot.ftc` is true is DECISIONS #21. Today it still writes WPILib Java.
+**Until then:** `codegen` warns when `robot.ftc` is true and still writes the WPILib Java (Bill, DECISIONS #21). The warning is in the command's output and, from the robot-repo workflow, in the run's warnings.
 
 ### 4. Live data from an FTC robot (needs research)
 

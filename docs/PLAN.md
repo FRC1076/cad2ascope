@@ -260,7 +260,7 @@ Students will hit errors, so every message names the mate or part, says what is 
 
 ### 6.9 FTC robots
 
-*[Added 2026-12-02, see `docs/ftc-plan.md`; open questions are DECISIONS #19 to #21:]* the model pipeline works the same for an FTC robot. What changes is how AdvantageScope lists it and where the sweep log and drive put it. Both are checked against AdvantageScope `main` at `75ff689` and its assets release `default-assets-v2`.
+*[Added 2026-12-02, see `docs/ftc-plan.md`; Bill decided DECISIONS #19 to #21 the same day:]* the model pipeline works the same for an FTC robot. What changes is how AdvantageScope lists it and where the sweep log and drive put it. Both are checked against AdvantageScope `main` at `75ff689` and its assets release `default-assets-v2`.
 
 - **`robot.ftc: true`** writes `isFTC: true` in `config.json` and `robot.ftc` in the manifest. AdvantageScope's 3D Field lists only robots whose `isFTC` matches the selected field (`Field3dController.ts`), so without it an FTC robot can't be chosen on an FTC field.
 - **The FTC field:**
@@ -271,7 +271,8 @@ Students will hit errors, so every message names the mate or part, says what is 
   - FTC-ready generated Java: today's uses WPILib geometry and AdvantageKit.
   - A live logging route from an FTC robot: AdvantageScope's FTC Dashboard source has no `Pose3d[]`.
   - The robot-repo workflow for an FTC SDK project.
-  - `codegen` still writes WPILib Java for an FTC robot (DECISIONS #21).
+  - `codegen` still writes WPILib Java for an FTC robot, with a warning (DECISIONS #21).
+- **Drive:** 1.5 m/s at full stick for an FTC robot (Bill), instead of 4 m/s.
 
 ## §7 Generated Java and robot code integration
 

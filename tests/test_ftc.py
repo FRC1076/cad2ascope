@@ -10,7 +10,10 @@ import yaml
 
 from cad2ascope import wpilog
 from cad2ascope.build import build
-from cad2ascope.drive import STEP_S, Driver, Inputs
+from cad2ascope.cli import main
+from cad2ascope.codegen import FTC_WARNING, generate
+from cad2ascope.config import load_config
+from cad2ascope.drive import DRIVE_SPEED, FTC_DRIVE_SPEED, STEP_S, Driver, Inputs
 from cad2ascope.sweep import FTC_FIELD_M, Position, field_for, sweep_log
 from test_fixtures import FIXTURES
 
@@ -18,12 +21,17 @@ HALF = FTC_FIELD_M / 2
 FIXTURE = "prismatic"
 
 
-def _build(out: Path, ftc: bool | None) -> Path:
+def _config(out: Path, ftc: bool | None) -> Path:
     cfg = yaml.safe_load((FIXTURES / FIXTURE / "advantagescope.yaml").read_text())
     if ftc is not None:
         cfg["robot"]["ftc"] = ftc
     path = out / f"config-{ftc}.yaml"
     path.write_text(yaml.safe_dump(cfg))
+    return path
+
+
+def _build(out: Path, ftc: bool | None) -> Path:
+    path = _config(out, ftc)
     return build(FIXTURES / f"{FIXTURE}.zip", path, out / f"assets-{ftc}", FIXTURES, sweep_log=None).folder
 
 
@@ -88,3 +96,29 @@ def test_drive_starts_at_the_ftc_center_and_stops_at_its_edges(built):
     moved = Driver(_read(built[True], "manifest.json"), Position(5.0, -5.0, 0.0))
     assert (moved.x, moved.y) == (HALF, -HALF)
     assert "off the FTC field" in moved.warnings[0]
+
+
+def test_drive_is_slower_for_an_ftc_robot(built):
+    assert (FTC_DRIVE_SPEED, DRIVE_SPEED) == (1.5, 4.0)
+    for ftc, speed in ((None, DRIVE_SPEED), (True, FTC_DRIVE_SPEED)):
+        d = Driver(_read(built[ftc], "manifest.json"))
+        assert d.top_speed == speed and d.status()["drive_speed"] == speed
+        x0 = d.x
+        for _ in range(round(0.5 / STEP_S)):
+            d.step(Inputs(drive_x=1.0), STEP_S)
+        assert d.x - x0 == pytest.approx(speed / 2)
+
+
+def test_codegen_warns_for_an_ftc_robot(tmp_path, capsys):
+    zip_path = FIXTURES / f"{FIXTURE}.zip"
+    for ftc in (None, True):
+        cfg = load_config(_config(tmp_path, ftc))
+        result = build(zip_path, _config(tmp_path, ftc), tmp_path / f"a-{ftc}", FIXTURES, sweep_log=None)
+        assert cfg.robot.ftc is bool(ftc)
+        java, _ = generate(result.model, result.cameras, result.frames, "test")
+        assert "class RobotModel" in java  # still written (DECISIONS #21: warn, don't refuse)
+        assert (FTC_WARNING in result.model.warnings) is bool(ftc)
+
+    code = main(["codegen", str(zip_path), "--config", str(_config(tmp_path, True)), "--repo-root", str(tmp_path)])
+    err = capsys.readouterr().err
+    assert code == 0 and "Warning: This robot is marked as an FTC robot" in err

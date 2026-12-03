@@ -52,7 +52,7 @@ def config_json(model: Model, cameras: list[Camera]) -> dict:
         comps.append({"zeroedRotations": _rotations(rot), "zeroedPosition": [_num(v) for v in pos]})
     return {
         "name": model.config.robot.name,
-        "isFTC": False,
+        "isFTC": model.config.robot.ftc,
         "disableSimplification": False,
         "rotations": [],
         "position": [0.0, 0.0, 0.0],
@@ -87,7 +87,12 @@ def manifest_json(
             "version": cfg.robot.version,
             "onshape": onshape_source,
         },
-        "robot": {"name": cfg.robot.name, "folder": cfg.robot.folder, "origin_frame": cfg.robot.origin_frame},
+        "robot": {
+            "name": cfg.robot.name,
+            "folder": cfg.robot.folder,
+            "origin_frame": cfg.robot.origin_frame,
+            "ftc": cfg.robot.ftc,  # the sweep log and drive use the FTC field
+        },
         # True when the origin connector's +Z pointed down and cad2ascope turned robot frame over (not a warning).
         "origin_flipped": model.origin_flipped,
         "signals": list(cfg.signals),

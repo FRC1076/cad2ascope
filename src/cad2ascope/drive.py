@@ -30,7 +30,7 @@ from typing import Protocol
 from cad2ascope import __version__
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses, signal_ranges
-from cad2ascope.sweep import Position, default_position, export_values, field_size, read_manifest
+from cad2ascope.sweep import Position, export_values, field_for, read_manifest
 from cad2ascope.wpilog import (
     COMPONENTS_TOPIC,
     POSE3D,
@@ -162,19 +162,18 @@ class Driver:
 
     def __init__(self, manifest: dict, start: Position | None = None, season: int | None = None):
         self.manifest = manifest
-        center, used, self.notes = default_position(season if season is not None else manifest.get("wpilib"))
-        self.season = used
-        _, self.length, self.width, _ = field_size(used)
+        self.field, self.notes = field_for(manifest, season)
+        self.season = self.field.season
         self.warnings: list[str] = []
-        start = start or center
+        start = start or self.field.center
         for v in (start.x, start.y, start.heading):
             if not math.isfinite(v):
                 raise CadError("The start position needs three numbers: X and Y in meters, and a heading in degrees.")
         x, y = self._on_field(start.x, start.y)
         if (x, y) != (start.x, start.y):
             self.warnings.append(
-                f"The start position X {start.x:g} m, Y {start.y:g} m is off the {used} field "
-                f"(X 0 to {self.length:g} m, Y 0 to {self.width:g} m), so the robot starts at X {x:g} m, Y {y:g} m."
+                f"The start position X {start.x:g} m, Y {start.y:g} m is off the {self.field.name} "
+                f"({self.field.bounds()}), so the robot starts at X {x:g} m, Y {y:g} m."
             )
         self.start = Position(x, y, start.heading)
         self.signals = signals_of(manifest, self.notes)
@@ -184,7 +183,7 @@ class Driver:
         self.reset_mechanisms()
 
     def _on_field(self, x: float, y: float) -> tuple[float, float]:
-        return min(max(x, 0.0), self.length), min(max(y, 0.0), self.width)
+        return self.field.clamp(x, y)
 
     def reset_robot(self) -> None:
         self.x, self.y = self.start.x, self.start.y

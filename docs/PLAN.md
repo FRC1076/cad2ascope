@@ -169,6 +169,7 @@ robot:
   configuration: "Export=AdvantageScope"
   version: latest                   # or an Onshape version name
   origin_frame: ascope_origin
+  # ftc: true                       # an FTC robot (§6.9); default false
 
 signals:
   elevator: {units: m}
@@ -239,7 +240,7 @@ Students will hit errors, so every message names the mate or part, says what is 
 
 - **Format** (`wpilog.py`, checked against allwpilib v2026.2.1): fixed field widths (4-byte entry ID, 4-byte size, 8-byte timestamp), entries `NT:/RobotPose` (`struct:Pose3d`), `NT:/ComponentPoses` (`struct:Pose3d[]`, in `config.json` order) and `NT:/Signals/<name>` (`double`), plus the four Pose3d schemas under `/.schema/`. Numbers are rounded to 1e-9 and quaternions kept with w ≥ 0, so the bytes repeat on every platform.
 - **Timeline** (`sweep.py`, from `manifest.json` alone, with the same kinematics as the previews): hold 1 s, an 8 s counterclockwise spin in place, 4 s per signal (export pose, lowest limit, highest limit, back; a rotating joint with no limits turns once; a sliding one with no limits stays put, with a note), all signals together, hold 1 s, at 50 Hz.
-- **Position:** the center of the season's field (from `codegen.wpilib`, recorded in the manifest), facing red. The sizes come from WPILib's default AprilTag layout for each season; a season with no row uses the newest, with a note. A spot off the field is allowed, with a warning.
+- **Position:** the center of the season's field (from `codegen.wpilib`, recorded in the manifest), facing red. An FTC robot sits at the center of the FTC field instead (§6.9). The sizes come from WPILib's default AprilTag layout for each season; a season with no row uses the newest, with a note. A spot off the field is allowed, with a warning.
 - **Commands:** `build --sweep-log PATH` changes where it goes; `cad2ascope sweep-log <folder>` rewrites it without rebuilding (`-o FILE` for where, `--position X Y HEADING` for the spot). The app's X, Y and heading boxes use the same code, and the workflow commits the log with the previews and links it in the report.
 - **Tests:** WPILib's own `DataLogReader` and `Pose3d.struct` read the file back, and every pose matches the Python kinematics to 1e-9 (`tests/test_sweep.py`).
 
@@ -251,11 +252,26 @@ Students will hit errors, so every message names the mate or part, says what is 
 - **Modules:** `drive.py` is the driving logic with no window or network (input and a time step in, field pose and signals out), plus `--record`; `drive_nt.py` is the server; `drive_window.py` is the pygame window, gamepad and keyboard. The last two are imported only when the command runs.
 - **Server:** an NT4 server on 127.0.0.1, port 5810, where AdvantageScope's **Connect to Simulator** looks; NT3 off; its persistence file in a temporary folder. If something already answers on 5810 (usually a robot simulator), it stops with a plain message; this is checked first, because ntcore binds with `SO_REUSEADDR` and would otherwise start alongside it on macOS.
 - **Published** as `/RobotPose` (`struct:Pose3d`), `/ComponentPoses` (`struct:Pose3d[]`), `/Signals/<name>` (`double`), with `wpilog.py`'s packing and the four schemas through `addSchema`. *[Changed 2026-12-02, Bill:]* AdvantageScope keys a live topic as `NT:` + its name (`NT4Source.getKeyFromTopic`), and a log entry as its own name, so the sweep log and `--record` files name their entries `NT:/RobotPose`, `NT:/ComponentPoses` and `NT:/Signals/<name>`. One 3D Field setup then works for all three. Before this, the sweep log used `RobotPose`, and a tab set up for it showed nothing during a live drive (found in Bill's first gamepad test). The plan's preferred raw-topic route works: a pyntcore client decodes it with robotpy-wpimath's `Pose3d` (checked 2026-12-02, and in every test run), so the fallback was not needed.
-- **Driving** (50 Hz, field-relative like swerve): 4 m/s and 360°/s at full stick, with four speed ranges (full, 1/2, 1/4, 1/8) on the D-pad or `-` and `=`; a mechanism crosses its range in 2 s at full trigger and stops at its mate limits; a rotating joint with no limits turns freely; a sliding one with no limits doesn't move, with a note. The robot's center stays on the season's field (the sweep log's table); a start off the field is moved onto it, with a warning. The controls table is in P4.
+- **Driving** (50 Hz, field-relative like swerve): 4 m/s and 360°/s at full stick, with four speed ranges (full, 1/2, 1/4, 1/8) on the D-pad or `-` and `=`; a mechanism crosses its range in 2 s at full trigger and stops at its mate limits; a rotating joint with no limits turns freely; a sliding one with no limits doesn't move, with a note. The robot's center stays on the season's field (the sweep log's table, or the FTC field for an FTC robot, §6.9); a start off the field is moved onto it, with a warning. The controls table is in P4.
 - **Gamepad:** SDL's game-controller layer (`pygame._sdl2.controller`) gives every known gamepad the Xbox layout. A gamepad SDL doesn't know falls back to a raw joystick with a guessed layout, printed with its axis and button counts. `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` keeps the gamepad working while AdvantageScope is in front.
 - **`--record FILE`** writes the same entries to a `.wpilog` with the sweep log's writer, as the drive goes, timestamps from zero.
 - **The app:** a **Drive** button next to "Download sweep log" starts `cad2ascope drive` on the checked model at the position boxes' spot, as a separate process; it becomes **Stop driving**, one drive runs at a time, and the app stops it when it stops. "Record this drive" saves `previews/drive.wpilog` in the job folder, with a download link. Without the extra the button is greyed out and the page shows the install command. The endpoints keep the token and Host checks, and only a job id and numbers come from the page.
 - **Tests** (`tests/test_drive.py`, `tests/test_app.py`): the logic with made-up input; a pyntcore client reads `/ComponentPoses` back through WPILib's `Pose3d` and matches `component_poses` to 1e-9; the recording reads back with the published bytes; the window with SDL's dummy video driver; the app with a stand-in command. CI installs the extra, so they run on Linux too.
+
+### 6.9 FTC robots
+
+*[Added 2026-12-02, see `docs/ftc-plan.md`; open questions are DECISIONS #19 to #21:]* the model pipeline works the same for an FTC robot. What changes is how AdvantageScope lists it and where the sweep log and drive put it. Both are checked against AdvantageScope `main` at `75ff689` and its assets release `default-assets-v2`.
+
+- **`robot.ftc: true`** writes `isFTC: true` in `config.json` and `robot.ftc` in the manifest. AdvantageScope's 3D Field lists only robots whose `isFTC` matches the selected field (`Field3dController.ts`), so without it an FTC robot can't be chosen on an FTC field.
+- **The FTC field:**
+  - **Size:** 143.182 in (3.6368 m) square, the size of every FTC season field in AdvantageScope's assets.
+  - **Origin:** the center. Those fields use the `center-rotated` coordinate system, and the built-in FTC fields use `center-red`.
+  - **What uses it:** the sweep log and drive default to (0, 0) at heading 0 on an FTC field. Their "off the field" warnings and the drive's edge stops use X and Y from −1.818 to 1.818 m. `--position` and the app's boxes take X and Y from the center. `sweep.Field` holds the field for both.
+- **Not built (future work, plan items 3 to 5):**
+  - FTC-ready generated Java: today's uses WPILib geometry and AdvantageKit.
+  - A live logging route from an FTC robot: AdvantageScope's FTC Dashboard source has no `Pose3d[]`.
+  - The robot-repo workflow for an FTC SDK project.
+  - `codegen` still writes WPILib Java for an FTC robot (DECISIONS #21).
 
 ## §7 Generated Java and robot code integration
 

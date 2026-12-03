@@ -11,6 +11,7 @@ robot:
   configuration: "Export=AdvantageScope"
   version: latest                   # "latest" or an Onshape version name
   origin_frame: ascope_origin       # mate connector: floor plane, frame center, +X front, +Z up
+  # ftc: true                       # an FTC robot: shown on FTC fields in AdvantageScope (docs/ftc-plan.md)
 
 signals:                            # values robot code provides, SI units
   elevator: {units: m}

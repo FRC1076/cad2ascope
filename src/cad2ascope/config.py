@@ -32,6 +32,7 @@ class RobotConfig:
     onshape_url: str | None = None
     configuration: str | None = None
     version: str = "latest"
+    ftc: bool = False  # an FTC robot: isFTC in config.json, FTC field for the sweep log and drive
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         onshape_url=r.get("onshape_url"),
         configuration=r.get("configuration"),
         version=str(r.get("version", "latest")),
+        ftc=bool(r.get("ftc", False)),
     )
     signals = {name: s["units"] for name, s in (data.get("signals") or {}).items()}
     joints = {

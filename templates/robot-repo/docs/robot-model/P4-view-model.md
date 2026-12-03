@@ -9,7 +9,7 @@
 5. Drag the robot's pose onto the field: the `Pose2d` or `Pose3d` the drive code logs (ask the software lead for its name).
 6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions.
 7. Optional: drag the robot pose on again as a **ghost**, and give it `RobotModel/Setpoint` as components to see where each mechanism is trying to go.
-8. Camera views: in the 3D field's camera menu, each `cam_` connector appears as a fixed camera view. Compare it with the PhotonVision stream to catch a wrong mount angle.
+8. Camera views: right-click the 3D field to look through a robot camera (see [Look through a robot camera](#look-through-a-robot-camera) below). Compare it with the PhotonVision stream to catch a wrong mount angle.
 
 Save the layout so the next person can skip steps 4 to 7. Where the shared layout file lives is still being decided (decision #12).
 
@@ -52,3 +52,23 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 | Slower or faster speed range | D-pad left and right | `-` and `=` |
 
 The top speed is 4 m/s and 360°/s at full stick. Each step down the speed range halves both, to 1/2, 1/4 and 1/8, for small, careful moves such as lining up with a field element. A mechanism crosses its whole range in 2 seconds at full trigger and stops at its mate limits; the robot stops at the field edges. Close the drive window, or press Esc, to stop.
+
+## Look through a robot camera
+
+Each `cam_NAME` connector in the CAD becomes a fixed camera view named `NAME`, the same name PhotonVision uses. This works with robot code, the sweep log, or a drive.
+
+1. Set up the 3D Field as above, with the robot and its `ComponentPoses` (or `RobotModel/Measured`).
+2. Right-click the field view, and let go without moving the mouse (a right-click drag pans the view instead). The menu lists **Orbit Field**, **Orbit Robot**, the **Driver Station** views, and then this robot's cameras.
+3. Pick the camera, for example **driver_cam**. Play the log, or drive: the view moves with the robot.
+
+If the camera is not in the menu:
+
+- AdvantageScope lists only the cameras of the **first** robot in the **Poses** list. Drag this season's robot to the top.
+- The custom assets folder may be older than the export that added the camera. Pull the latest robot code (step 1 at the top).
+
+Good to know:
+
+- The view is fixed to the robot frame. A camera on a moving mechanism (an elevator or turret) will not follow the mechanism unless the robot code logs a **Camera Override** pose; the sweep log and the drive do not.
+- The view's width is set so it frames the scene the way the real camera does, so you can hold it next to the camera's stream.
+- If the horizon is tilted, or the view points the wrong way, fix the `cam_` connector in Onshape: +X out of the lens, +Z toward the top of the image (P1).
+- Each AdvantageScope window keeps its own view. Pop out a second 3D Field window to watch the field and the camera at the same time.

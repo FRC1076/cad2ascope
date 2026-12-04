@@ -48,7 +48,7 @@
   <h2>On a team laptop (needs uv)</h2>
   <ol>
     <li>Export: right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Medium, rigid subassemblies <b>off</b>.</li>
-    <li><code>uvx --from git+https://github.com/FRC1076/cad2ascope@v0.3.0 cad2ascope inspect export.zip</code>: every <code>j_</code> mate says MOVES; fix any Notes.</li>
+    <li><code>uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.0 cad2ascope inspect export.zip</code>: every <code>j_</code> mate says MOVES; fix any Notes.</li>
     <li><code>&hellip; cad2ascope init export.zip --name "1076 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions.</li>
     <li><code>&hellip; cad2ascope run --zip export.zip</code>, then wire <code>RobotVisualizer</code> and <code>visualizer.set(...)</code> calls; <code>./gradlew test</code>.</li>
     <li>Mentor: copy the workflow, allow Actions to write and open pull requests, add <code>cad/drops/.gitkeep</code>, add <code>!cad/drops/*.zip</code> to <code>.gitignore</code>.</li>

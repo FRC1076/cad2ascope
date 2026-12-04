@@ -33,7 +33,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 
 1. Start it on the built robot folder, with your robot's folder name:
    ```
-   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.3.0" cad2ascope drive assets/advantagescope/Robot_1076_2027
+   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.0" cad2ascope drive assets/advantagescope/Robot_1076_2027
    ```
    Or, on the check page (`cad2ascope app`, started the same way with `cad2ascope app` at the end), click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.

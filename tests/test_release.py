@@ -51,7 +51,10 @@ def test_setup_script_downloads_pin_this_release():
     """The setup script is fetched from GitHub by tag, so the link and the release it installs stay together."""
     refs = []
     for path in COPIED:
-        refs += [(path, r) for r in re.findall(r"raw\.githubusercontent\.com/FRC1076/cad2ascope/([^/\s]+)/", path.read_text())]
+        refs += [
+            (path, r)
+            for r in re.findall(r"raw\.githubusercontent\.com/FRC1076/cad2ascope/([^/\s]+)/", path.read_text())
+        ]
     assert refs, "expected the README to link the Windows setup script"
     bad = [f"{p.relative_to(ROOT)}: {r}" for p, r in refs if r != TAG]
     assert not bad, f"setup script links must use {TAG}: {bad}"

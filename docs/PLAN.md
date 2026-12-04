@@ -243,6 +243,7 @@ Students will hit errors, so every message names the mate or part, says what is 
 - **Position:** the center of the season's field (from `codegen.wpilib`, recorded in the manifest), facing red. An FTC robot sits at the center of the FTC field instead (§6.9). The sizes come from WPILib's default AprilTag layout for each season; a season with no row uses the newest, with a note. A spot off the field is allowed, with a warning.
 - **Commands:** `build --sweep-log PATH` changes where it goes; `cad2ascope sweep-log <folder>` rewrites it without rebuilding (`-o FILE` for where, `--position X Y HEADING` for the spot). The app's X, Y and heading boxes use the same code, and the workflow commits the log with the previews and links it in the report.
 - **Tests:** WPILib's own `DataLogReader` and `Pose3d.struct` read the file back, and every pose matches the Python kinematics to 1e-9 (`tests/test_sweep.py`).
+- *[Proposed 2026-12-02, see `docs/wpilib-2027-plan.md`:]* WPILib 2027 moved the field origin to the field center, +X toward the blue wall (allwpilib c656bb814, after alpha-8). For a 2027 robot the sweep log, `drive` and the position boxes need the centered system; the corner origin above is right only for 2026 and earlier.
 
 ### 6.8 Drive with a gamepad
 
@@ -331,6 +332,7 @@ The pipeline also generates the robot-to-camera transforms that vision code need
 - **Generated code.** Each camera becomes a `Transform3d` constant under `RobotModel.Cameras`, and vision code uses it in place of the hand-typed values. A camera on a moving mechanism gets a method that takes signal values instead, since its transform changes as the mechanism moves. Each `frame_` connector becomes a `Transform3d` constant under `RobotModel.Frames`.
 - **AdvantageScope.** The same frames become fixed camera views in `config.json`. Resolution and field of view come from the calibration files in `assets/photonvision`. For the 2026 FRONT_LEFT camera (1280 × 800, focal length near 923 px) the true horizontal FOV is about 69.5°, but the converter writes `fov` = 75.0°, because AdvantageScope treats `fov / aspect` as the vertical FOV (§6.4 step 7, Phase 0 B5). A student tuning vision can switch the 3D field to a camera's view and compare it with the PhotonVision stream to catch a wrong mount angle by eye.
 - **Change report.** Each pull request lists how far every camera transform moved since the last run, in millimeters and degrees. The first run on the 2026 robot compares CAD against the current hand-typed values (§10.3 item 7).
+- *[Proposed 2026-12-02, see `docs/wpilib-2027-plan.md` item 3:]* Systemcore's built-in vision takes each camera's pose in robot space as a `Pose3d` (or per loop, for a moving camera). The same transforms can be generated in that form if the team uses it.
 - **CAD is the single source.** When a camera's real mount disagrees with CAD, fix the CAD or the mount. Do not add an override in code, because overrides are how the hand-typed values drifted in the first place.
 
 ## §8 Where it runs

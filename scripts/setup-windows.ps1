@@ -10,7 +10,8 @@
 #   uv (runs cad2ascope), Python 3.12 through uv, Git (MinGit, only if no git is found), and cad2ascope itself
 #   at the pinned release, with the gamepad drive extra. With -Dev, also the GitHub CLI.
 # Makes a desktop shortcut, "cad2ascope app", that opens the check page (P4 and docs/local-app-plan.md).
-# Checks and tells you what to do for: WPILib and AdvantageScope. With -Dev: Claude Code, GitHub sign-in, and
+# Checks and tells you what to do for: AdvantageScope, and WPILib (only a note when AdvantageScope is installed,
+# since checking models doesn't need it; with -Dev it is required). With -Dev: Claude Code, GitHub sign-in, and
 # that private/ is gitignored in this repo.
 #
 # Re-run any time; it skips what is already done. Exit code: 0 when ready, 1 when something needs a person.
@@ -46,6 +47,7 @@ $Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6
 $Report = New-Object System.Collections.Generic.List[string]
 $script:NeedsPerson = $false
 function Ok([string]$msg) { $Report.Add("  OK      $msg") }
+function Note([string]$msg) { $Report.Add("  NOTE    $msg") }
 function Action([string]$msg) { $Report.Add("  ACTION  $msg"); $script:NeedsPerson = $true }
 function Info([string]$msg) { Write-Host "-> $msg" }
 function Have([string]$cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
@@ -194,11 +196,6 @@ if (-not $NoShortcut) {
 # 5. WPILib and AdvantageScope (GUI installers; this script only checks)
 # ---------------------------------------------------------------------------
 $WpilibDir = Join-Path $env:PUBLIC "wpilib\$WpilibYear"
-if (Test-Path (Join-Path $WpilibDir 'jdk')) {
-    Ok "WPILib $WpilibYear ($WpilibDir)"
-} else {
-    Action "WPILib ${WpilibYear}: download the Windows installer from the WPILib GitHub releases and run it (needed for robot code, and it includes AdvantageScope)"
-}
 $ascope = $null
 foreach ($dir in @($WpilibDir, (Join-Path $env:LOCALAPPDATA 'Programs'), $env:ProgramFiles)) {
     if ($dir -and (Test-Path $dir)) {
@@ -206,6 +203,18 @@ foreach ($dir in @($WpilibDir, (Join-Path $env:LOCALAPPDATA 'Programs'), $env:Pr
             Where-Object { $_.Name -notlike '*Uninstall*' } | Select-Object -First 1
         if ($ascope) { break }
     }
+}
+# Checking a model (the app, the sweep log, drive) needs only AdvantageScope. WPILib is for robot code, and for
+# running cad2ascope's own Java tests, so it is required only with -Dev or when AdvantageScope is missing too.
+$wpilibInstall = "download the Windows installer from the WPILib GitHub releases and run it"
+if (Test-Path (Join-Path $WpilibDir 'jdk')) {
+    Ok "WPILib $WpilibYear ($WpilibDir)"
+} elseif ($Dev) {
+    Action "WPILib ${WpilibYear}: $wpilibInstall (cad2ascope's tests compile the generated Java against it)"
+} elseif ($ascope) {
+    Note "WPILib $WpilibYear is not installed. Checking models doesn't need it; for robot code, $wpilibInstall"
+} else {
+    Action "WPILib ${WpilibYear}: $wpilibInstall (needed for robot code, and it includes AdvantageScope)"
 }
 if ($ascope) {
     Ok "AdvantageScope ($($ascope.FullName))"

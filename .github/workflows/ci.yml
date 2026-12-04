@@ -45,3 +45,30 @@ jobs:
           export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
           uv run pytest
+
+  windows-setup:
+    # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this
+    # checkout (not the pinned tag, which a release branch hasn't pushed yet). It exits 1 here because WPILib,
+    # AdvantageScope and Claude Code aren't installed; the step checks what the script itself should have done.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the setup script (install mode, with -Dev and MinGit forced)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1 -From . -Dev -ForceGitInstall | Tee-Object -FilePath setup.txt
+          Write-Host "exit code $LASTEXITCODE"
+          foreach ($line in @('OK      Git', 'OK      uv', 'OK      Python 3.12', 'OK      cad2ascope 0.', 'OK      Desktop shortcut', 'OK      GitHub CLI', 'OK      private/ is gitignored', 'OK      Development environment', 'ACTION  WPILib')) {
+            if (-not (Select-String -Path setup.txt -SimpleMatch -Quiet $line)) { throw "missing from the summary: $line" }
+          }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\MinGit\cmd\git.exe")) { throw 'MinGit was not installed' }
+          if (-not (Test-Path ([Environment]::GetFolderPath('Desktop') + '\cad2ascope app.lnk'))) { throw 'no desktop shortcut' }
+          exit 0
+      - name: Run it again in check mode
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1 -From . -Check | Tee-Object -FilePath check.txt
+          foreach ($line in @('OK      uv', 'OK      cad2ascope 0.', 'OK      Desktop shortcut')) {
+            if (-not (Select-String -Path check.txt -SimpleMatch -Quiet $line)) { throw "missing from the summary: $line" }
+          }
+          exit 0

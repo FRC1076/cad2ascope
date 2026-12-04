@@ -18,6 +18,13 @@ From one Onshape URDF export and a short `cad/advantagescope.yaml`:
 
 Needs [uv](https://docs.astral.sh/uv/) (no admin rights). Run from the robot repo's root.
 
+On Windows, the setup script installs uv, Python and Git for your user only (no admin rights), fetches this release, checks for WPILib and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell:
+```
+irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.3.0/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
+powershell -ExecutionPolicy Bypass -File setup-windows.ps1
+```
+Re-run it with `-Check` to check without installing, or with `-Dev` from a clone of this repo to also set up for working on cad2ascope. On a Mac, `scripts/setup-mac.sh` sets up for development.
+
 1. Prepare the assembly in Onshape. The rules are short: one Revolute or Slider mate per moving mechanism named `j_…` with limits, a mate connector `ascope_origin` on the drivetrain, `cam_<NAME>` connectors at camera lenses. See [P1 Season setup](templates/robot-repo/docs/robot-model/P1-season-setup.md).
 2. Export it: right-click the assembly tab, Export, URDF with GLTF meshes.
 3. Look at what was exported, and write a starter config:

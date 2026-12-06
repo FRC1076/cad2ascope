@@ -30,6 +30,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 7. Run the joint sweep in simulation and watch it; the hood alone already passes
 - [ ] 8. Replay 2026 match logs with the model
 - [ ] 9. Review the 2026 camera comparison with the vision lead
+- [ ] 21. Set up the robot model form on a test repo and have a student submit a real export through it (`templates/drop-form/SETUP.md`)
 
 **Checks on a team laptop**
 - [ ] 10. Load the model in AdvantageScope on a team laptop and time it
@@ -41,6 +42,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 - [ ] 15. Bill: say when to create the `v0.1.0` tag (decision #15 is decided: pin a tag)
 - [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
+- [ ] 22. Bill: the form route's decisions #28 to #32
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
@@ -136,6 +138,18 @@ This needs the `cam_…` connectors from item 2.
 **Already done (2026-11-26):** on an Apple M5 Mac, AdvantageScope v26.0.2's own model loader takes about 0.16 s per robot ([readiness-checks.md](readiness-checks.md) §4). So the 10-second draft target (DECISIONS #5, PLAN §1 criterion 4) looks comfortable.
 
 **Still needed:** a team Windows laptop, not a district MacBook. Point AdvantageScope's custom assets folder at the built model and time the load from opening the 3D tab to seeing the robot. Also check that the model looks right, including the transparent panels and bumper numbers. The built models are 13 to 15 MB ([phase2-results.md](phase2-results.md)).
+
+## 21. Set up the robot model form and try it
+
+Built 2026-12-06 (`docs/drop-form-plan.md`, "As built"). Nothing about it has run against Google or GitHub yet: the tests cover the script's checks and its agreement with the workflow, not the services.
+
+1. Copy the current workflow template onto the default branch of a test robot repo. A public one costs no Actions minutes.
+2. Follow [SETUP.md](../templates/drop-form/SETUP.md) with your own Google account and a token you make yourself. `checkSetup` should say OK.
+3. Submit a Coarse export yourself, then have a student submit one from a district MacBook. Both should get the two emails, and the pull request should show the previews.
+4. Also try a wrong file (a PDF, or a zip of something else) and check the "we could not use your file" email.
+5. Note: whether the district allows file-upload questions and the 100 MB size, whether the fine-grained token needed organization approval, how long the upload step took, and anything a student got stuck on.
+
+This also covers item 5 for students who use the form.
 
 ## 11. Have a new student follow P2 and P4 without help
 

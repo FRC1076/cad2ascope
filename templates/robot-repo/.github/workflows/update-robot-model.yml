@@ -6,12 +6,23 @@
 # GitHub web UI works). The result is committed back onto that branch, so its pull request picks it up. A drop on
 # the default branch opens or updates the pull request robot-model/update instead.
 #
+# The Google Form route (templates/drop-form/ in cad2ascope, docs/drop-form-plan.md): a student submits the zip on a
+# form, and its Apps Script uploads it to the draft release "cad-drops" as drop-<id>.zip (or drop-<id>.zip.part1, 2,
+# ...) and sends a repository_dispatch event "cad-drop" with client_payload {id, parts, title}. This workflow
+# downloads it into cad/drops/, builds as usual, opens or updates robot-model/update, leaves result-<id>.json in the
+# same draft release for the script to email to the student, and deletes the upload. Nothing about the student
+# reaches GitHub, only the random id. repository_dispatch runs the workflow file on the default branch.
+#
 # Set aside for now (PLAN §8.1): the Onshape API route, Actions > "Update robot model" > Run workflow. It needs the
 # secrets ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY (read-only key) and the variable ONSHAPE_BASE_URL
 # (https://aaps.onshape.com). Without them, Run workflow with no zip in cad/drops/ stops with an explanation.
 # Nothing merges automatically. Actions are pinned to full commit SHAs; the comment shows the release.
 
 name: Update robot model
+run-name: >-
+  ${{ github.event_name == 'repository_dispatch'
+      && format('Update robot model from form submission {0}', github.event.client_payload.id)
+      || github.event.head_commit.message || 'Update robot model' }}
 
 on:
   workflow_dispatch:
@@ -27,6 +38,8 @@ on:
   push:
     paths:
       - "cad/drops/*.zip"
+  repository_dispatch:
+    types: [cad-drop]
 
 permissions:
   contents: write
@@ -64,6 +77,43 @@ jobs:
       - name: Install cad2ascope
         run: uv tool install "git+https://github.com/FRC1076/cad2ascope@${CAD2ASCOPE_REF}"
 
+      # The form route only. The id and part count come from the dispatch payload, so they are checked before use.
+      - name: Get the zip from the form upload
+        id: form
+        if: github.event_name == 'repository_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ID: ${{ github.event.client_payload.id }}
+          PARTS: ${{ github.event.client_payload.parts }}
+        run: |
+          if ! [[ "$ID" =~ ^[0-9a-f]{6}$ && "$PARTS" =~ ^[1-9]$ ]]; then
+            echo "::error::The form sent a bad submission id or part count. Check the Apps Script (templates/drop-form/Code.gs)."
+            exit 1
+          fi
+          release=$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.draft and .name == "cad-drops")][0].id')
+          if [ -z "$release" ] || [ "$release" = "null" ]; then
+            echo "::error::There is no draft release named cad-drops. Run checkSetup in the form's Apps Script."
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          gh api "repos/$REPO/releases/$release/assets?per_page=100" > "$RUNNER_TEMP/assets.json"
+          # The form's zip replaces any zip waiting in cad/drops/ on the default branch (cad2ascope ci takes one).
+          rm -f cad/drops/*.zip
+          mkdir -p cad/drops
+          out="cad/drops/drop-$ID.zip"
+          : > "$out"
+          for i in $(seq 1 "$PARTS"); do
+            if [ "$PARTS" = 1 ]; then name="drop-$ID.zip"; else name="drop-$ID.zip.part$i"; fi
+            asset=$(jq -r --arg n "$name" '[.[] | select(.name == $n)][0].id' "$RUNNER_TEMP/assets.json")
+            if [ -z "$asset" ] || [ "$asset" = "null" ]; then
+              echo "::error::The upload $name is missing from the cad-drops draft release."
+              exit 1
+            fi
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$asset" >> "$out"
+          done
+          echo "Downloaded $(du -h "$out" | cut -f1) into $out."
+
       - name: Decide where the result goes
         id: target
         env:
@@ -92,10 +142,12 @@ jobs:
           # raw/, not blob/: a blob/ link is the file's web page, which a pull request body cannot show as an image.
           LINK_BASE: ${{ github.server_url }}/${{ github.repository }}/raw/${{ steps.target.outputs.branch }}/cad/previews
         run: |
+          set -o pipefail
           args=(ci --link-base "${LINK_BASE}")
           if [ -n "${VERSION}" ]; then args+=(--version "${VERSION}"); fi
           if [ "${WORKSPACE}" = "true" ]; then args+=(--workspace); fi
-          cad2ascope "${args[@]}"
+          # A copy of the messages goes to a file, so the form route can email the error to the student.
+          cad2ascope "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/cad2ascope.log"
 
       - name: Show the report on this run's summary page
         env:
@@ -124,21 +176,70 @@ jobs:
             git push
           fi
 
+      # A form submission's title is the student's "What changed?" line, trimmed by the Apps Script.
       - name: Open or update the pull request
+        id: pr
         if: steps.target.outputs.commit_back != 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: robot-model/update
           delete-branch: true
-          title: ${{ steps.ci.outputs.title }}
+          title: ${{ github.event.client_payload.title || steps.ci.outputs.title }}
           body-path: ${{ steps.ci.outputs.report }}
-          commit-message: ${{ steps.ci.outputs.title }}
+          commit-message: ${{ github.event.client_payload.title || steps.ci.outputs.title }}
           add-paths: |
             assets/advantagescope/**
             src/main/java/**
             src/test/java/**
             cad/previews/**
             cad/drops/**
+
+      # The form route only: leave result-<id>.json in the draft release for the Apps Script to email, then delete the
+      # upload. These run even when a step above failed, so the student always hears back.
+      - name: Tell the form what happened
+        if: always() && steps.form.outputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ID: ${{ github.event.client_payload.id }}
+          RELEASE: ${{ steps.form.outputs.release }}
+          CI: ${{ steps.ci.outcome }}
+          GRADLE: ${{ steps.gradle.outcome }}
+          BREAKING: ${{ steps.ci.outputs.breaking }}
+          PR: ${{ steps.pr.outcome }}
+          PR_URL: ${{ steps.pr.outputs.pull-request-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          errors=""
+          if [ "$CI" != "success" ]; then
+            result=failed
+            errors=$(grep '^Error: ' "$RUNNER_TEMP/cad2ascope.log" 2>/dev/null | head -c 4000 || true)
+          elif [ "$PR" != "success" ]; then result=failed
+          elif [ "$GRADLE" = "failure" ] && [ "$BREAKING" = "true" ]; then result=code_changes
+          elif [ "$GRADLE" = "failure" ]; then result=tests_failed
+          elif [ -z "$PR_URL" ]; then result=no_change
+          else result=ready
+          fi
+          jq -n --arg id "$ID" --arg result "$result" --arg pr_url "$PR_URL" --arg run_url "$RUN_URL" \
+            --arg errors "$errors" '{id: $id, result: $result, pr_url: $pr_url, run_url: $run_url, errors: $errors}' \
+            > "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" --data-binary "@$RUNNER_TEMP/result.json" \
+            "https://uploads.github.com/repos/$REPO/releases/$RELEASE/assets?name=result-$ID.json"
+
+      - name: Delete the form upload
+        if: always() && steps.form.outputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ID: ${{ github.event.client_payload.id }}
+          RELEASE: ${{ steps.form.outputs.release }}
+        run: |
+          gh api "repos/$REPO/releases/$RELEASE/assets?per_page=100" \
+            --jq ".[] | select(.name | startswith(\"drop-$ID.zip\")) | .id" |
+            while read -r asset; do gh api -X DELETE "repos/$REPO/releases/assets/$asset"; done
 
       - name: Fail if the generated code did not compile or pass its tests
         if: steps.gradle.outcome == 'failure'

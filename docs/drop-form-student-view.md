@@ -1,6 +1,6 @@
 # Updating the robot model with the Google Form: the student's view
 
-*Proposal, 2026-11-29, to go with [drop-form-plan.md](drop-form-plan.md). This is what a CAD student would do and see if the form route is built. Once it is built, it becomes P2 in the robot repo's procedures.*
+*Proposal, 2026-11-29, to go with [drop-form-plan.md](drop-form-plan.md). This is what a CAD student would do and see if the form route is built. Built 2026-12-06: the real procedure is P2 step 2A in the robot repo's procedures, and the real email subjects are in P5. Differences from this draft: there is no "Which robot?" question (one form per robot, decision #32), submission numbers have 6 characters, and there are two more result emails, "robot code test failed" and "nothing changed".*
 
 **Who:** any CAD student. **When:** whenever the robot changes in Onshape and you want the change in AdvantageScope. **Time:** about 3 minutes of your time, then about 5 to 10 minutes of waiting for an email.
 

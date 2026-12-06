@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Ten more came up during the build: #13 to #16 are open, and #17 to #22 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `docs/HUMAN-CHECKLIST.md` lists who decides what). Six of twelve original decisions are decided. Ten more came up during the build: #13 to #16 are open, and #17 to #22 are decided. #28 to #32 (2026-12-06) are the Google Form route's, all open. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -26,5 +26,10 @@ Status as of 2026-11-29 (after Phases 0 to 6 and follow-ups #9 to #13 merged; `d
 | 20 | FTC field size: one constant, or one row per season like the FRC table in `sweep.py` | Bill | Before an FTC team uses it | Decided | One constant, 2026-12-02: 143.182 in (3.6368 m) square, centered on the origin. All three FTC season fields in AdvantageScope's assets (2024-25, 2025-26, 2026-27) have that size and the `center-rotated` coordinate system (docs/ftc-plan.md). |
 | 21 | What `codegen` does when `robot.ftc` is true: refuse, warn, or say nothing | Bill | Before an FTC team uses it | Decided | Warn, 2026-12-02: the generated Java needs WPILib, which an FTC SDK project doesn't have (docs/ftc-plan.md item 3). It still writes the files. Also decided then: the drive's top speed is 1.5 m/s for an FTC robot. |
 | 22 | Build FTC codegen (an FTC SDK version of the generated Java) now, or wait | Bill | Before FTC codegen work starts | Decided | Wait for the 2027-28 FTC control system, 2026-12-02. FTC moves to Systemcore that season; if FTC teams then write WPILib Java, today's output may serve them. Revisit when FIRST publishes the FTC software details (docs/ftc-plan.md item 3). |
+| 28 | Make the Google Form the main way students send an export (P2 step 2A), with the GitHub upload kept for students with write access | Bill | Before the form pilot (HUMAN-CHECKLIST 21) | Open | Built 2026-12-06 as `templates/drop-form/` (docs/drop-form-plan.md, "As built"); P2 offers both, form first, "if your team has one". Untested against Google and GitHub. |
+| 29 | Whose Google account owns the form and its script (uploads sit in its Drive; script errors go to it) | Bill | Before the form pilot | Open | SETUP.md leaves it to the mentor who sets it up. |
+| 30 | Who may submit the form: a list of team members, or anyone in the district | Bill | Before the form pilot | Open | Built as an optional Script Property `ALLOWED_EMAILS`: blank accepts anyone who can open the form (the form itself is limited to the district). Nothing merges by itself either way. |
+| 31 | Who owns the form's GitHub token: Bill, or a separate team bot account | Bill | Before the form pilot | Open | The token needs only Contents: Read and write on one repo (SETUP.md step 1, checked against GitHub's permissions table 2026-12-06). It expires each August. |
+| 32 | One form per robot repo, or one form with a "Which robot?" question | Bill | Before a second robot repo uses the form | Open | Built as one form per repo (`GITHUB_REPO` is one repo), the simplest choice. One form for several repos needs a robot-to-repo list in the script and a token for each repo. |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

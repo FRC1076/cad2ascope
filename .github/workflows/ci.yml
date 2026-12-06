@@ -64,11 +64,16 @@ jobs:
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\MinGit\cmd\git.exe")) { throw 'MinGit was not installed' }
           if (-not (Test-Path ([Environment]::GetFolderPath('Desktop') + '\cad2ascope app.lnk'))) { throw 'no desktop shortcut' }
           exit 0
-      - name: Run it again in check mode
+      - name: Run it again in check mode, as a check-only computer (AdvantageScope, no WPILib)
         shell: powershell
         run: |
+          # A stand-in AdvantageScope where its own installer puts it; the script only looks for the file.
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs\advantagescope" | Out-Null
+          Set-Content "$env:LOCALAPPDATA\Programs\advantagescope\AdvantageScope.exe" 'stand-in'
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1 -From . -Check | Tee-Object -FilePath check.txt
-          foreach ($line in @('OK      uv', 'OK      cad2ascope 0.', 'OK      Desktop shortcut')) {
+          $code = $LASTEXITCODE
+          foreach ($line in @('OK      uv', 'OK      cad2ascope 0.', 'OK      Desktop shortcut', 'NOTE    WPILib', 'OK      AdvantageScope', 'Ready.')) {
             if (-not (Select-String -Path check.txt -SimpleMatch -Quiet $line)) { throw "missing from the summary: $line" }
           }
+          if ($code -ne 0) { throw "expected exit code 0 on a check-only computer, got $code" }
           exit 0

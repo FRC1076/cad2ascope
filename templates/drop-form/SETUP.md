@@ -1,15 +1,17 @@
 # Setting up the robot model form (for a mentor)
 
-**Who:** a mentor with a Google account in the district and admin access to the robot repo on GitHub. **When:** once per robot repo, and again each August to renew the token. **Time:** about 30 minutes.
+**Who:** a mentor with a Google account in the district and admin access to the robot repos on GitHub. **When:** once; then add a line when a new robot repo starts using it, and renew the token each August. **Time:** about 30 minutes.
 
-When this is done, a CAD student updates the robot model by submitting a Google Form with their Onshape export. They need no GitHub account. The script attached to the form sends the zip to the robot repo, the repo's "Update robot model" workflow builds it and opens or updates the pull request `robot-model/update`, and the student gets two emails: "received" and the result. How it works and why: [docs/drop-form-plan.md](../../docs/drop-form-plan.md) in cad2ascope.
+**For Team 1076** (DECISIONS #28 to #32): Bill's Google account owns the form and Bill owns the token; anyone in the district may submit; one form serves every robot through a "Which robot?" question. The form is an option next to the GitHub upload, not the main route.
+
+When this is done, a CAD student can update the robot model by submitting a Google Form with their Onshape export and picking the robot. They need no GitHub account. The script attached to the form sends the zip to that robot's repo, the repo's "Update robot model" workflow builds it and opens or updates the pull request `robot-model/update`, and the student gets two emails: "received" and the result. How it works and why: [docs/drop-form-plan.md](../../docs/drop-form-plan.md) in cad2ascope.
 
 The files you need are next to this page: `Code.gs` (the script) and `appsscript.json` (its settings).
 
 ## Before you start
 
-- The robot repo has the current `.github/workflows/update-robot-model.yml` from `templates/robot-repo/` **on its default branch** (usually `main`). The form route starts the workflow with a `repository_dispatch` event, and GitHub runs that event only from the default branch. An older copy of the workflow ignores the form.
-- In the robot repo, **Settings > Actions > General > Workflow permissions** has "Allow GitHub Actions to create and approve pull requests" ticked. The drop route needs this already.
+- Each robot repo has the current `.github/workflows/update-robot-model.yml` from `templates/robot-repo/` **on its default branch** (usually `main`). The form route starts the workflow with a `repository_dispatch` event, and GitHub runs that event only from the default branch. An older copy of the workflow ignores the form.
+- In each robot repo, **Settings > Actions > General > Workflow permissions** has "Allow GitHub Actions to create and approve pull requests" ticked. The drop route needs this already.
 - Decide whose Google account owns the form. Uploads are stored in that account's Drive, and Google sends script errors to it.
 
 Nothing below ever goes into the robot repo or the form itself: the token lives only in the script's settings.
@@ -17,9 +19,9 @@ Nothing below ever goes into the robot repo or the form itself: the token lives 
 ## 1. Make the GitHub token
 
 1. On GitHub, click your picture, then **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
-2. Name it `robot model form <repo name>`. Set **Expiration** to a custom date: August 31 of next season.
-3. **Resource owner:** the organization that owns the robot repo (for example `FRC1076`).
-4. **Repository access:** "Only select repositories", and pick the one robot repo.
+2. Name it `robot model form`. Set **Expiration** to a custom date: August 31 of next season.
+3. **Resource owner:** the organization that owns the robot repos (for example `FRC1076`). A fine-grained token covers one owner, so all the robot repos on the form must belong to it.
+4. **Repository access:** "Only select repositories", and pick every robot repo the form serves. When a new robot repo starts using the form, edit the token on GitHub and add it.
 5. **Permissions > Repository permissions > Contents: Read and write.** Leave everything else at "No access". (GitHub adds Metadata: Read by itself.)
 6. Click **Generate token** and copy it. You can't see it again. Keep it on the clipboard for step 3; don't email it or paste it anywhere else.
 
@@ -29,7 +31,7 @@ Why Contents is enough: GitHub's table of [permissions required for fine-grained
 
 ## 2. Make the form
 
-1. In Google Forms, make a blank form named **Update the robot model (*robot name*)**.
+1. In Google Forms, make a blank form named **Update the robot model**.
 2. **Settings > Responses:**
    - **Collect email addresses: Verified.** The script emails the address the form collects. Without it, students get no emails.
    - Leave "Restrict to users in *district*" on. A file-upload question requires sign-in anyway.
@@ -38,10 +40,11 @@ Why Contents is enough: GitHub's table of [permissions required for fine-grained
 
 | Question | Type | Settings | Description to show students |
 | --- | --- | --- | --- |
+| Which robot? | Multiple choice (or Dropdown) | Required. One choice per robot, for example `2026 robot`, `2027 robot`. Each choice must match a name in the `ROBOTS` property (step 3), ignoring capitals. | Pick the robot you exported. |
 | What changed? | Short answer | Optional | One line, like "New intake plates, week 4". It becomes the pull request title. Don't put names in it: the robot code is public. |
 | Upload the export | File upload | Required. Maximum number of files: 1. Maximum file size: 100 MB. Leave "Allow only specific file types" off (Forms has no zip type). | The zip Onshape downloaded (URDF, GLTF, Coarse). Don't unzip or rename it. |
 
-The script uses the first short-answer question as "What changed?" and the file-upload question as the export, so keep "What changed?" the first text question if you add others.
+The script uses the first multiple-choice or dropdown question as "Which robot?", the first short-answer question as "What changed?", and the file-upload question as the export, so keep those first of their kind if you add other questions. A form for a single robot can leave out "Which robot?".
 
 Google Forms may say the file-upload question needs to store files in your Drive; that is expected. Forms offers 1 MB, 10 MB, 100 MB, 1 GB or 10 GB as the maximum file size. A Coarse export is about 12 MB for a small robot and can reach 60 MB for a big one, so pick 100 MB. The script refuses anything over 150 MB.
 
@@ -56,8 +59,8 @@ Google Forms may say the file-upload question needs to store files in your Drive
 | Property | Value |
 | --- | --- |
 | `GITHUB_TOKEN` | the token from step 1 (paste it, then clear your clipboard) |
-| `GITHUB_REPO` | the robot repo as `owner/name`, for example `FRC1076/2027-Competition` |
-| `ALLOWED_EMAILS` | optional: team members' addresses, separated by commas. Leave it out to accept anyone who can open the form. |
+| `ROBOTS` | each "Which robot?" choice and its repo, separated by semicolons: `2026 robot = FRC1076/2026-Competition; 2027 robot = FRC1076/2027-Competition`. Add a piece when you add a choice. (A form with no "Which robot?" question can set `GITHUB_REPO` to the one `owner/name` instead.) |
+| `ALLOWED_EMAILS` | optional: team members' addresses, separated by commas. Leave it out to accept anyone who can open the form (1076 leaves it out: anyone in the district). |
 | `MENTOR_EMAIL` | optional: an address that gets a copy of every "build failed", "something went wrong" and "no result" email |
 
 Script properties are visible to anyone you share the script project with as an editor, so don't share the script project. Sharing the form with students is fine; they can't see the script.
@@ -72,21 +75,23 @@ Script properties are visible to anyone you share the script project with as an 
    - send email as you (the "received" and result emails);
    - manage its own triggers.
    Your district may show an "unverified app" screen first: click **Advanced**, then **Go to Robot model form**.
-3. The execution log should end with `OK: <owner/name> is reachable, and draft release "cad-drops" has id …`.
-   - "Set GITHUB_TOKEN and GITHUB_REPO": check step 3.5.
+3. The execution log should have a line `OK: <owner/name> is reachable, and draft release "cad-drops" has id …` for each robot repo.
+   - "Warning: the choice … has no repo in ROBOTS": a "Which robot?" choice is missing from `ROBOTS`, or spelled differently.
+   - "ROBOTS: … should look like …": a piece of `ROBOTS` is missing its `=`.
+   - "Set GITHUB_TOKEN and ROBOTS": check step 3.5.
    - "HTTP 401": the token was pasted wrong or has expired.
    - "HTTP 403" or "HTTP 404": the token can't see the repo. Check the repository and Contents permission in step 1, and whether the organization still has to approve it.
    - "Warning: the form does not collect email addresses": step 2.2.
 
 `setUp` installs two triggers (you can see them under **Triggers**, the clock icon): one runs on every form submission, and one runs every 5 minutes to look for finished builds and send result emails. Running `setUp` again replaces them, so it is safe to repeat.
 
-It also creates a **draft release named `cad-drops`** in the robot repo. Uploads wait there until the workflow takes them. Only people with write access to the repo can see a draft release. Leave it as a draft and don't publish it.
+It also creates a **draft release named `cad-drops`** in each robot repo. Uploads wait there until the workflow takes them. Only people with write access to the repo can see a draft release. Leave it as a draft and don't publish it.
 
 ## 5. Test it
 
 1. Export a robot from Onshape (P2 step 1: URDF, GLTF, Coarse) and submit the form yourself.
 2. Within a minute you get **"Robot model: export received (#xxxxxx)"**.
-3. In the robot repo, **Actions** shows a run named **"Update robot model from form submission xxxxxx"**.
+3. In the robot's repo, **Actions** shows a run named **"Update robot model from form submission xxxxxx"**.
 4. About 5 to 10 minutes later you get one of: "Robot model ready for review", "robot code changes needed", "robot code test failed", "nothing changed", or "build failed". Its link opens the pull request `robot-model/update`.
 5. Check the draft release `cad-drops`: it should be empty again (the workflow deletes the upload, and the script deletes the result file after emailing).
 

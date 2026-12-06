@@ -1,6 +1,6 @@
 # Updating the robot model with the Google Form: the student's view
 
-*Proposal, 2026-11-29, to go with [drop-form-plan.md](drop-form-plan.md). This is what a CAD student would do and see if the form route is built. Built 2026-12-06: the real procedure is P2 step 2A in the robot repo's procedures, and the real email subjects are in P5. Differences from this draft: there is no "Which robot?" question (one form per robot, decision #32), submission numbers have 6 characters, and there are two more result emails, "robot code test failed" and "nothing changed".*
+*Proposal, 2026-11-29, to go with [drop-form-plan.md](drop-form-plan.md). This is what a CAD student would do and see if the form route is built. Built 2026-12-06: the real procedure is P2 step 2A in the robot repo's procedures, and the real email subjects are in P5. The form is an option next to the GitHub upload (P2 step 2B), not the main route (decision #28). Differences from this draft: submission numbers have 6 characters, and there are two more result emails, "robot code test failed" and "nothing changed".*
 
 **Who:** any CAD student. **When:** whenever the robot changes in Onshape and you want the change in AdvantageScope. **Time:** about 3 minutes of your time, then about 5 to 10 minutes of waiting for an email.
 
@@ -87,7 +87,7 @@ Once the software lead merges the pull request, the new model is in the robot co
 
 ## Notes for Bill (not for students)
 
-- **"Which robot?" is not in the plan yet.** It means one form serves several robot repos, so the script needs a mapping from robot to repo, and the token needs access to each repo. The alternative is one form per robot, which is simpler but means more links to keep straight.
+- *[Decided 2026-12-06, #32: one form with "Which robot?"; built with the `ROBOTS` Script Property.]* **"Which robot?" is not in the plan yet.** It means one form serves several robot repos, so the script needs a mapping from robot to repo, and the token needs access to each repo. The alternative is one form per robot, which is simpler but means more links to keep straight.
 - **"What changed?" is free text that lands in a public pull request title.** The script should trim it to a length limit and fall back to the submission number if it's empty. Students might still type a name, so the form question says not to.
 - **"The new submission replaces the old one"** matches the workflow today: dispatch runs all update `robot-model/update`.
 - **The email texts above are a draft.** The real ones come from the workflow's report, so they'll quote cad2ascope's actual messages, which P5 already lists.

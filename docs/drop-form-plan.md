@@ -1,6 +1,6 @@
 # Plan: a Google Form for updating the model
 
-*Proposal, 2026-11-29. Steps 1 to 3 built 2026-12-06 (see "As built" at the end); step 0's Google checks and the step 4 pilot are still to do. Bill decides; see "Decisions for Bill" and DECISIONS #28 to #32.*
+*Proposal, 2026-11-29. Steps 1 to 3 built 2026-12-06 (see "As built" at the end); step 0's Google checks and the step 4 pilot are still to do. Bill decided the open questions on 2026-12-06 (DECISIONS #28 to #32): the form is an option, not the main route; Bill's Google account owns it and Bill owns the token; anyone in the district may submit; one form serves every robot through "Which robot?".*
 
 ## Goal
 
@@ -114,7 +114,7 @@ Steps 1 to 3 are built. Nothing has run against Google or GitHub yet: no form or
 3. **No sheet.** Pending submissions are Script Properties (`pending:<id>`, one key each, so two triggers never overwrite each other's list). Who sent which number is in the form's own Responses tab and the emails.
 4. **The zip is checked without loading it.** The script reads the last 1 MB of the Drive file through the Drive API's Range header, finds the zip's file list, and requires a `.urdf` in it. Parts over 40 MB are also read by byte range, so a big zip never sits in the script's memory at once. A Coarse export under 40 MB goes up as one asset straight from Drive.
 5. **The title is the student's "What changed?" line**, one line of at most 72 characters after "Robot model: ", or the submission number if blank. The workflow uses it for the pull request title and commit message; it never reaches a shell.
-6. **One form per robot repo** (decision #32). The student view's "Which robot?" question is not built.
+6. **One form for every robot** (decision #32). A required "Which robot?" multiple-choice question picks the repo through the Script Property `ROBOTS` (`2026 robot = FRC1076/2026-Competition; …`). One token covers all the robot repos, which must share an owner. Each repo has its own `cad-drops` release, and each pending submission remembers its repo. The robot's name is never sent to GitHub.
 7. **Failure emails quote cad2ascope's `Error:` lines.** The workflow's build step copies its output to a file (with `pipefail`, so the step still fails), and the result file carries those lines. The success emails point to the pull request, whose body is the report.
 
 ### Limits, confirmed 2026-12-06
@@ -124,4 +124,4 @@ Steps 1 to 3 are built. Nothing has run against Google or GitHub yet: no form or
 ### Still open
 - Step 0's Google checks: whether the district allows a file-upload question and which size; whether a 100 MB file goes up in parts within 6 minutes (only matters for a zip over 40 MB).
 - A third submission while one is building and one is waiting cancels the waiting one (the workflow's concurrency group); its student gets "no result" after an hour. SETUP and P2 tell students to wait for the result email before resubmitting.
-- Decisions #28 to #32.
+- Decisions #28 to #32: decided 2026-12-06 (see the note at the top).

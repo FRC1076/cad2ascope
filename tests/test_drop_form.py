@@ -155,6 +155,38 @@ def test_result_emails():
     assert "has no mate limits" in mails[4]["body"] and "P5" in mails[4]["body"]
 
 
+@needs_node
+def test_which_robot_finds_the_repo():
+    robots_text = " 2026 robot = FRC1076/2026-Competition;2027 robot=FRC1076/2027-Competition; "
+    (robots,) = js(("parseRobots", [robots_text]))
+    assert robots == [
+        {"name": "2026 robot", "repo": "FRC1076/2026-Competition"},
+        {"name": "2027 robot", "repo": "FRC1076/2027-Competition"},
+    ]
+    one = robots[:1]
+    got = js(
+        ("robotRepo", [robots, "2027 Robot ", ""]),  # case and spaces don't matter
+        ("robotRepo", [robots, "2025 robot", "o/fallback"]),  # a choice missing from ROBOTS never falls back
+        ("robotRepo", [robots, "", ""]),  # two robots and no answer: no way to tell
+        ("robotRepo", [one, "", ""]),  # one robot needs no question
+        ("robotRepo", [[], "", "o/only"]),  # GITHUB_REPO alone, for a form without the question
+        ("robotRepo", [[], "", ""]),
+    )
+    assert got == ["FRC1076/2027-Competition", "", "", "FRC1076/2026-Competition", "o/only", ""]
+
+
+@needs_node
+def test_bad_robots_line_names_the_piece():
+    done = subprocess.run(
+        [NODE, "-e", RUNNER, str(SCRIPT)],
+        input=json.dumps([("parseRobots", ["2026 robot FRC1076/2026-Competition"])]),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode != 0 and 'ROBOTS: "2026 robot FRC1076/2026-Competition"' in done.stderr
+
+
 # ----------------------------------------------------------------------------------------------- script and workflow agree
 
 

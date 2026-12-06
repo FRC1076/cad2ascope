@@ -44,7 +44,7 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 
 ## Emails from the robot model form
 
-Only if your team uses the form (P2, step 2A). A "build failed" email quotes one of the messages above.
+Only if your team uses the form (P2, step 2B). A "build failed" email quotes one of the messages above.
 
 | Email subject | What it means | Fix |
 | --- | --- | --- |

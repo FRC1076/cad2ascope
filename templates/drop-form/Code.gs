@@ -1,8 +1,8 @@
 /**
  * cad2ascope drop form: a Google Form front door for the robot model (docs/drop-form-plan.md).
  *
- * A CAD student submits the form with the Onshape URDF zip. This script, bound to the form:
- *   1. checks the file (one file, a real zip, with a .urdf inside, not too big);
+ * A CAD student submits the form with the Onshape URDF zip and picks which robot it is. This script, bound to the form:
+ *   1. checks the file (one file, a real zip, with a .urdf inside, not too big) and finds that robot's repo;
  *   2. uploads it to a draft release named "cad-drops" in the robot repo, as drop-<id>.zip (in parts if it is big);
  *   3. starts the robot repo's "Update robot model" workflow with a repository_dispatch event "cad-drop";
  *   4. emails the student "received" with a submission number;
@@ -13,8 +13,10 @@
  * random submission number and the "What changed?" line, which becomes the pull request title.
  *
  * Setup is in SETUP.md next to this file. In short, Project Settings > Script Properties holds:
- *   GITHUB_TOKEN    a fine-grained token for the one robot repo, with Contents: Read and write (nothing else)
- *   GITHUB_REPO     owner/name of the robot repo, for example FRC1076/2027-Competition
+ *   GITHUB_TOKEN    a fine-grained token for the robot repos, with Contents: Read and write (nothing else)
+ *   ROBOTS          each "Which robot?" choice and its repo, separated by semicolons, for example
+ *                   2026 robot = FRC1076/2026-Competition; 2027 robot = FRC1076/2027-Competition
+ *                   (or GITHUB_REPO = owner/name instead, for a form with no "Which robot?" question)
  *   ALLOWED_EMAILS  optional: comma-separated addresses allowed to submit (blank = anyone who can open the form)
  *   MENTOR_EMAIL    optional: gets a copy of every "failed" or "no result" email
  * then run setUp() once from the editor.
@@ -153,6 +155,34 @@ function isAllowed(email, allowedText) {
 }
 
 /**
+ * The ROBOTS property as a list of {name, repo}. Format: "2026 robot = FRC1076/2026-Competition; ...".
+ * Throws with a sentence for the mentor if a piece is not "name = owner/repo".
+ */
+function parseRobots(text) {
+  return String(text || '')
+    .split(';')
+    .map((piece) => piece.trim())
+    .filter(Boolean)
+    .map((piece) => {
+      const m = piece.match(/^(.+?)\s*=\s*([\w.-]+\/[\w.-]+)$/);
+      if (!m) throw new Error('ROBOTS: "' + piece + '" should look like "2026 robot = FRC1076/2026-Competition".');
+      return { name: m[1].trim(), repo: m[2] };
+    });
+}
+
+/**
+ * The repo for a submission. robots is parseRobots' list, answer the "Which robot?" choice ('' if the form has no
+ * such question), fallbackRepo the GITHUB_REPO property. Returns '' if no repo matches.
+ */
+function robotRepo(robots, answer, fallbackRepo) {
+  const want = String(answer || '').trim().toLowerCase();
+  const found = robots.filter((r) => r.name.toLowerCase() === want)[0];
+  if (found) return found.repo;
+  if (!want && robots.length === 1) return robots[0].repo;
+  return want && robots.length ? '' : String(fallbackRepo || '');
+}
+
+/**
  * The email for a finished run. result is what the workflow wrote into result-<id>.json:
  * {id, result, pr_url, run_url, errors}. p5Url is the troubleshooting page.
  */
@@ -225,12 +255,30 @@ function setUp() {
 /** Check the settings and the token without changing anything except creating the draft release if needed. */
 function checkSetup() {
   const s = settings_();
-  const repo = github_('get', '/repos/' + s.repo);
-  if (!repo.permissions || !repo.permissions.push) {
-    throw new Error('The token can read ' + s.repo + ' but cannot write to it. Give it Contents: Read and write.');
+  const repos = s.robots.length ? s.robots.map((r) => r.repo) : [s.repo];
+  for (const name of repos) {
+    const repo = github_('get', '/repos/' + name);
+    if (!repo.permissions || !repo.permissions.push) {
+      throw new Error('The token can read ' + name + ' but cannot write to it. Give it Contents: Read and write.');
+    }
+    const release = findOrCreateRelease_(name);
+    Logger.log('OK: ' + name + ' is reachable, and draft release "' + RELEASE_NAME + '" has id ' + release.id + '.');
   }
-  const release = findOrCreateRelease_();
-  Logger.log('OK: ' + s.repo + ' is reachable, and draft release "' + RELEASE_NAME + '" has id ' + release.id + '.');
+  // Every "Which robot?" choice on the form needs a line in ROBOTS, or its submissions fail.
+  for (const item of FormApp.getActiveForm().getItems()) {
+    const type = item.getType();
+    const choices =
+      type === FormApp.ItemType.MULTIPLE_CHOICE
+        ? item.asMultipleChoiceItem().getChoices()
+        : type === FormApp.ItemType.LIST
+          ? item.asListItem().getChoices()
+          : [];
+    for (const c of choices) {
+      if (!robotRepo(s.robots, c.getValue(), '')) {
+        Logger.log('Warning: the choice "' + c.getValue() + '" has no repo in ROBOTS. Its submissions will fail.');
+      }
+    }
+  }
   if (!FormApp.getActiveForm().collectsEmail()) {
     Logger.log('Warning: the form does not collect email addresses, so students get no emails. See SETUP.md.');
   }
@@ -239,13 +287,15 @@ function checkSetup() {
 function settings_() {
   const p = PropertiesService.getScriptProperties();
   const token = p.getProperty('GITHUB_TOKEN');
-  const repo = p.getProperty('GITHUB_REPO');
-  if (!token || !repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-    throw new Error('Set GITHUB_TOKEN and GITHUB_REPO (owner/name) in Project Settings > Script Properties.');
+  const repo = p.getProperty('GITHUB_REPO') || '';
+  const robots = parseRobots(p.getProperty('ROBOTS'));
+  if (!token || (!robots.length && !/^[\w.-]+\/[\w.-]+$/.test(repo))) {
+    throw new Error('Set GITHUB_TOKEN and ROBOTS (or GITHUB_REPO) in Project Settings > Script Properties.');
   }
   return {
     token: token,
     repo: repo,
+    robots: robots,
     allowed: p.getProperty('ALLOWED_EMAILS') || '',
     mentor: p.getProperty('MENTOR_EMAIL') || '',
   };
@@ -268,9 +318,13 @@ function onFormSubmitted(e) {
 
     let fileIds = [];
     let changed = '';
+    let robot = '';
     for (const r of response.getItemResponses()) {
       const type = r.getItem().getType();
       if (type === FormApp.ItemType.FILE_UPLOAD) fileIds = fileIds.concat(r.getResponse() || []);
+      else if ((type === FormApp.ItemType.MULTIPLE_CHOICE || type === FormApp.ItemType.LIST) && !robot) {
+        robot = String(r.getResponse() || '');
+      }
       else if ((type === FormApp.ItemType.TEXT || type === FormApp.ItemType.PARAGRAPH_TEXT) && !changed) {
         changed = String(r.getResponse() || '');
       }
@@ -290,26 +344,29 @@ function onFormSubmitted(e) {
       return;
     }
 
+    // A "Which robot?" choice with no line in ROBOTS is the mentor's setup to fix, so it lands in the catch below.
+    const repo = robotRepo(s.robots, robot, s.repo);
+    if (!repo) throw new Error('"' + robot + '" is a "Which robot?" choice with no repo in ROBOTS.');
     const ranges = partRanges(size, PART_BYTES);
     if (ranges.length > MAX_PARTS) throw new Error('Too many parts: ' + ranges.length);
-    const release = findOrCreateRelease_();
+    const release = findOrCreateRelease_(repo);
     ranges.forEach((range, i) => {
       // One part: send the Drive file as it is. Several: read each part from Drive by byte range, so the whole zip
       // never has to sit in the script's memory at once.
       const blob = ranges.length === 1 ? file.getBlob() : driveRange_(fileIds[0], range[0], range[1]).getBlob();
-      uploadAsset_(release, partName(id, i, ranges.length), blob);
+      uploadAsset_(repo, release, partName(id, i, ranges.length), blob);
     });
 
-    github_('post', '/repos/' + s.repo + '/dispatches', {
+    github_('post', '/repos/' + repo + '/dispatches', {
       event_type: EVENT_TYPE,
       client_payload: { id: id, parts: ranges.length, title: makeTitle(changed, id) },
     });
 
     PropertiesService.getScriptProperties().setProperty(
       'pending:' + id,
-      JSON.stringify({ email: email, at: Date.now() })
+      JSON.stringify({ email: email, at: Date.now(), repo: repo })
     );
-    tell_(email, 'Robot model: export received (#' + id + ')', 'We got your export (' + Math.round(size / 104857.6) /
+    tell_(email, 'Robot model: export received (#' + id + ')', 'We got your export for ' + (robot || repo) + ' (' + Math.round(size / 104857.6) /
       10 + ' MB) and started the build. In about 5 to 10 minutes you will get a second email with the result.\n\n' +
       'Your submission number is #' + id + '. Keep it in case something goes wrong. No email after 20 minutes? ' +
       'Tell a mentor and give them the number.');
@@ -354,20 +411,21 @@ function checkForResults() {
   const pending = Object.keys(all).filter((k) => k.indexOf('pending:') === 0);
   if (pending.length) {
     const s = settings_();
-    const release = findOrCreateRelease_();
-    const assets = listAssets_(release);
-    const p5 = 'https://github.com/' + s.repo + '/blob/HEAD/docs/robot-model/P5-troubleshooting.md';
+    const assetsByRepo = {}; // one listing per repo per run
     for (const key of pending) {
       const id = key.slice('pending:'.length);
       const info = JSON.parse(all[key]);
-      const asset = assets.filter((a) => a.name === resultName(id))[0];
+      const repo = info.repo || s.repo;
+      if (!assetsByRepo[repo]) assetsByRepo[repo] = listAssets_(repo, findOrCreateRelease_(repo));
+      const p5 = 'https://github.com/' + repo + '/blob/HEAD/docs/robot-model/P5-troubleshooting.md';
+      const asset = assetsByRepo[repo].filter((a) => a.name === resultName(id))[0];
       if (asset) {
         const result = JSON.parse(downloadAsset_(asset).getDataAsString());
         result.id = id; // the number we gave out, whatever the file says
         const mail = resultEmail(result, p5);
         const cc = result.result === 'ready' || result.result === 'no_change' ? '' : s.mentor;
         tell_(info.email, mail.subject, mail.body, cc);
-        github_('delete', '/repos/' + s.repo + '/releases/assets/' + asset.id);
+        github_('delete', '/repos/' + repo + '/releases/assets/' + asset.id);
         props.deleteProperty(key);
       } else if (Date.now() - info.at > RESULT_TIMEOUT_MINUTES * 60000) {
         tell_(info.email, 'Robot model: no result (#' + id + ')', 'The build for your export did not report back ' +
@@ -428,8 +486,7 @@ function github_(method, path, body) {
 }
 
 /** The draft release "cad-drops". Only people with write access see a draft (docs.github.com/en/rest/releases). */
-function findOrCreateRelease_() {
-  const repo = settings_().repo;
+function findOrCreateRelease_(repo) {
   const releases = github_('get', '/repos/' + repo + '/releases?per_page=100');
   const found = releases.filter((r) => r.draft && r.name === RELEASE_NAME)[0];
   if (found) return found;
@@ -441,14 +498,14 @@ function findOrCreateRelease_() {
   });
 }
 
-function listAssets_(release) {
-  return github_('get', '/repos/' + settings_().repo + '/releases/' + release.id + '/assets?per_page=100');
+function listAssets_(repo, release) {
+  return github_('get', '/repos/' + repo + '/releases/' + release.id + '/assets?per_page=100');
 }
 
 /** Upload one release asset (each must be under 2 GiB: docs.github.com, About releases). */
-function uploadAsset_(release, name, blob) {
+function uploadAsset_(repo, release, name, blob) {
   const res = UrlFetchApp.fetch(
-    'https://uploads.github.com/repos/' + settings_().repo + '/releases/' + release.id + '/assets?name=' +
+    'https://uploads.github.com/repos/' + repo + '/releases/' + release.id + '/assets?name=' +
       encodeURIComponent(name),
     {
       method: 'post',

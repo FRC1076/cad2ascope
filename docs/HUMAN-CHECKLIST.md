@@ -42,7 +42,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 - [ ] 15. Bill: say when to create the `v0.1.0` tag (decision #15 is decided: pin a tag)
 - [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
-- [ ] 22. Bill: the form route's decisions #28 to #32
+- [x] 22. Bill: the form route's decisions #28 to #32 (decided 2026-12-06)
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`

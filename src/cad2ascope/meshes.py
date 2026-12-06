@@ -194,6 +194,36 @@ def _empty_glb() -> bytes:
     return header + struct.pack("<I4s", len(body), b"JSON") + body
 
 
+def _canonical(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    """The same triangles, with vertices and faces in an order that depends only on their values.
+
+    Earlier steps can hand over the same triangles in a different order on different machines: trimesh groups faces
+    with an unstable ``argsort``, and NumPy's x86 sort breaks ties differently from its Arm and WebAssembly sort, so
+    Linux and Windows wrote different .glb bytes from macOS. Sorting here makes every platform write the same file.
+    """
+    # Round so last-bit noise from the transforms (a 0 coming out as 1e-17) cannot change the order or the bytes:
+    # positions to 1e-9 m like the JSON files, normals to 6 decimals (found running the build under Pyodide,
+    # docs/web-preview-plan.md). "+ 0.0" turns -0.0 into 0.0, which sorts as equal to it.
+    normals = np.round(np.asarray(mesh.vertex_normals, dtype=np.float64), 6) + 0.0
+    vertices = np.round(np.asarray(mesh.vertices, dtype=np.float64), 9) + 0.0
+    faces = np.asarray(mesh.faces, dtype=np.int64)
+    if not len(faces):
+        out = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+        out.vertex_normals = normals
+        return out
+    # Vertices sorted by position, then normal; exact duplicates become one vertex.
+    unique, inverse = np.unique(np.hstack([vertices, normals]), axis=0, return_inverse=True)
+    faces = inverse.reshape(-1)[faces]
+    # Start each triangle at its smallest index (a rotation, so the winding and the front face stay the same), then
+    # sort the triangles.
+    start = np.argmin(faces, axis=1)[:, None]
+    faces = np.take_along_axis(faces, (start + np.arange(3)) % 3, axis=1)
+    faces = faces[np.lexsort(faces.T[::-1])]
+    out = trimesh.Trimesh(vertices=unique[:, :3], faces=faces, process=False)
+    out.vertex_normals = unique[:, 3:]
+    return out
+
+
 def glb_bytes(meshes) -> bytes:
     """Binary glTF with normals and one base-color material per color.
 
@@ -217,11 +247,8 @@ def glb_bytes(meshes) -> bytes:
                 alphaMode="BLEND" if a < 255 else "OPAQUE",
             )
             materials[part.color] = mat
-        mesh = trimesh.Trimesh(vertices=part.mesh.vertices, faces=part.mesh.faces, process=False)
+        mesh = _canonical(part.mesh)
         mesh.visual = TextureVisuals(material=mat)
-        # Round normals so last-bit floating-point noise (values that should be 0 coming out as 1e-17) cannot make
-        # two platforms write different bytes. Found running the build under Pyodide (docs/web-preview-plan.md).
-        mesh.vertex_normals = np.round(np.asarray(mesh.vertex_normals, dtype=np.float64), 6) + 0.0
         scene.add_geometry(mesh, geom_name=part.name, node_name=part.name)
     buf = io.BytesIO(scene.export(file_type="glb", include_normals=True))
     return buf.getvalue()

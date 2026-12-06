@@ -6,6 +6,7 @@ the diff before committing.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import struct
@@ -50,6 +51,42 @@ def test_config_json_matches_golden(name, built):
         golden.write_text(json.dumps(actual, indent=2) + "\n")
     assert golden.is_file(), f"no golden file yet; run with CAD2ASCOPE_UPDATE_GOLDEN=1 and review {golden}"
     assert actual == json.loads(golden.read_text())
+
+
+@pytest.mark.parametrize("name", VALID)
+def test_glb_files_match_golden(name, built):
+    """The .glb bytes, so CI on Linux and Windows fails if they drift from the macOS build the hashes came from."""
+    actual = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(built[name].folder.glob("model*.glb"))}
+    golden = GOLDEN / name / "glb.sha256.json"
+    if os.environ.get("CAD2ASCOPE_UPDATE_GOLDEN"):
+        golden.parent.mkdir(parents=True, exist_ok=True)
+        golden.write_text(json.dumps(actual, indent=2) + "\n")
+    assert golden.is_file(), f"no golden file yet; run with CAD2ASCOPE_UPDATE_GOLDEN=1 and review {golden}"
+    assert actual == json.loads(golden.read_text())
+
+
+def test_glb_bytes_do_not_depend_on_triangle_order():
+    """The same triangles in any vertex or face order write the same file (trimesh's order varies by platform)."""
+    from cad2ascope.meshes import glb_bytes
+    from cad2ascope.reduce import CREASE_ANGLE
+
+    sphere = trimesh.graph.smooth_shade(trimesh.creation.icosphere(subdivisions=2), angle=CREASE_ANGLE)
+    box = trimesh.creation.box(extents=[0.1, 0.2, 0.3])
+    rng = np.random.default_rng(1076)
+
+    def shuffled(mesh):
+        perm = rng.permutation(len(mesh.vertices))
+        faces = np.argsort(perm)[mesh.faces][rng.permutation(len(mesh.faces))]
+        faces = np.roll(faces, int(rng.integers(3)), axis=1)  # a rotation keeps each triangle's winding
+        return trimesh.Trimesh(mesh.vertices[perm], faces, process=False)
+
+    def part(mesh, name):
+        return type("P", (), {"name": name, "mesh": mesh, "color": (200, 120, 0, 255)})()
+
+    for mesh in (sphere, box):
+        reference = glb_bytes([part(mesh, "p")])
+        for _ in range(3):
+            assert glb_bytes([part(shuffled(mesh), "p")]) == reference
 
 
 @pytest.mark.parametrize("name", VALID)

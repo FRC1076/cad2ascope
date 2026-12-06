@@ -69,7 +69,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 - Units: meters and radians internally. Degrees appear only where AdvantageScope's `config.json` wants them.
 - Every error message names the mate, part, or link, says what is wrong, and says what to change in Onshape, in words a ninth-grade CAD student understands. Errors exit non-zero; warnings exit zero. When there are many of one kind (frozen joints, default part names), summarize instead of listing each.
 - The P5 troubleshooting page quotes fragments of these messages; `tests/test_docs.py` fails if a quoted fragment no longer appears in the source, so update both together.
-- Output must be byte-for-byte repeatable and identical across platforms: generated Java numbers use 12 significant digits, JSON numbers 1e-9.
+- Output must be byte-for-byte repeatable and identical across platforms: generated Java numbers use 12 significant digits, JSON numbers 1e-9. Every text file is read and written as UTF-8, and written with `\n` line endings (`encoding="utf-8"`, `newline="\n"`); `tests/test_encoding.py` fails on a call without them, and CI runs the tests on Windows as well as Linux.
 
 ## Testing
 

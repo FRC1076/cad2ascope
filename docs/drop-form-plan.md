@@ -60,7 +60,7 @@ Standard GitHub-hosted runners are free in public repositories ([About billing f
 Each step is a pull request, with a stop for Bill's review, as with the phases.
 
 **0. Check the facts (a short spike, mostly people).**
-- Export the 2026 and 2025 robots at **Coarse** resolution and compare zip sizes and the built model with Medium. If Coarse is under 25 MiB and the model looks the same after mesh reduction, P2's GitHub upload works again and the form needs no split. Either way, record the sizes.
+- Export the 2026 and 2025 robots at **Coarse** resolution and compare zip sizes and the built model with Medium. If Coarse is under 25 MiB and the model looks the same after mesh reduction, P2's GitHub upload works again and the form needs no split. Either way, record the sizes. *[Partly done 2026-12-06, on the elevator test robot, not the 2026 or 2025 robot: Coarse cut the zip from 20.2 to 11.7 MB and the built model looks the same; P2 now says Coarse. Scaling by the same ratio puts the 2026 robot at about 25 MB, right at the limit, and the 2025 robot at about 59 MB, still over. `docs/phase0-findings.md` A2 has the numbers.]*
 - Confirm the district allows a file-upload question in Google Forms (an admin can turn it off) and what size limit it allows.
 - In a scratch Apps Script, read a 101 MB Drive file and upload it in parts to a draft release of the test repo. That proves the memory and runtime limits hold (6 minutes per run). This is the one part not covered by a published limit.
 - Decide how P2 handles an export over 25 MiB until the form exists: a size check in `cad2ascope ci` cannot help, because GitHub refuses the file before the workflow runs. So P2 needs a sentence, at least.

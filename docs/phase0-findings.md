@@ -145,7 +145,7 @@ Right-click the assembly tab → Export. The dialog was the same on the 2025 and
 | --- | --- | --- |
 | Format | URDF | |
 | Geometry format | GLTF (selected) | Other choices not recorded yet. PLAN §5 lists OBJ, STL and glTF. |
-| Resolution | Medium (default) | Other levels not recorded yet. |
+| Resolution | Medium (default) | Also Coarse and Fine. *[2026-12-06:]* the procedures now say **Coarse**; see "Coarse against Medium" below. |
 | Options | Download | The other choice(s) in this dropdown are not recorded yet. |
 | Export rigid subassemblies as a single link | off (default) | This is the October 2026 merge option. It may decide whether we get one link per part or one per rigid group (A3). |
 | Include hidden instances in export | **on, and greyed out** | Hiding a part in Onshape does **not** keep it out of the export. Parts must be suppressed, which is what PLAN §4 C1's `Export=AdvantageScope` configuration does. |
@@ -155,6 +155,24 @@ No configuration selector appeared in the dialog. Neither copy appears to have c
 Also seen in the screenshots: the 2026 assembly places its top-level subassemblies with **Planar** and Fastened mates, and both assemblies show error or warning markers on some instances. A Planar mate is not a joint cad2ascope animates. If Onshape exports it as a URDF `planar` joint, the converter freezes it at its export position (it is not one of the Revolute/Slider types that can move). Whether those mates export cleanly is part of A3/A4.
 
 One thing the checklist leaves out: **A5, A6 and A7 require editing the copy** (rename a mate to `j_test`, add `ascope_origin` and `cam_TEST` mate connectors, add a linear relation). The API key is read-only by design, so Claude Code cannot make those edits. Bill or a Design lead makes them in the Onshape UI on the copy, and Claude Code then re-exports through the API.
+
+### Coarse against Medium (2026-12-06)
+
+Bill exported the elevator test robot at Coarse; it was compared with its Medium export from 2026-12-01. The CAD changed between the two (parts renamed, a milk crate added, `ascope_origin` turned 90° on purpose), so the like-for-like numbers use the 200 mesh files present in both. Both were built with the same config by cad2ascope 0.4.0 on an Apple M5.
+
+| | Medium | Coarse | Coarse / Medium |
+| --- | --- | --- | --- |
+| Zip | 20.2 MB | 11.7 MB | 0.58 |
+| Shared mesh files, bytes | 106.9 MB | 75.6 MB | 0.71 |
+| Shared mesh files, triangles | 1,409,288 | 698,522 | 0.50 |
+| Whole robot, source triangles (`source_triangles` in `manifest.json`) | 3,383,778 | 1,717,044 | 0.51 |
+| Built model triangles | 296,622 | 298,350 | 1.01 |
+| Build time, peak memory (`/usr/bin/time -l`) | 5.2 s, 630 MB | 3.7 s, 541 MB | |
+
+- Round parts lose the most: each Kraken X60 back cap went from about 90,000 to 31,000 triangles (0.34). Flat plates and tubes went to about 0.53.
+- The built model keeps the same triangle budget (300,000), because mesh reduction already cuts every part far below Onshape's Medium detail. Coarse only removes detail that reduction would have discarded. The zero-pose previews show no visible faceting on wheels or motors at preview size; nobody has compared close-ups in AdvantageScope.
+- Decided by Bill on 2026-12-06: the procedures (P1, P2, the lab sheets, the app's hint) say **Coarse**. The Onshape API route (`onshape.py`, set aside, DECISIONS #17) still asks for `medium`.
+- Not measured: the 2026 and 2025 robots at Coarse. At the elevator robot's ratio (0.58), the 2026 export (43 MB at Medium, A10) would be about 25 MB, right at GitHub's 25 MiB browser-upload limit, and the 2025 export (101 MB) about 59 MB, still over it (`docs/drop-form-plan.md`).
 
 ### A3: zip structure and link granularity (manual exports, "rigid subassemblies as a single link" off)
 

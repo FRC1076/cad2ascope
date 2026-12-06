@@ -19,7 +19,7 @@ This teaches the main assembly a few habits so every later update is one export 
 
 Needs [uv](https://docs.astral.sh/uv/) (no admin rights) and the robot repo.
 
-1. In Onshape, with the `AdvantageScope` configuration selected, right-click the assembly tab, choose **Export**, pick **URDF**, geometry **GLTF**, resolution **Medium**, leave "Export rigid subassemblies as a single link" **off**, and download the zip.
+1. In Onshape, with the `AdvantageScope` configuration selected, right-click the assembly tab, choose **Export**, pick **URDF**, geometry **GLTF**, resolution **Coarse**, leave "Export rigid subassemblies as a single link" **off**, and download the zip.
 2. List what the export contains:
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.0 cad2ascope inspect export.zip

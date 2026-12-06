@@ -28,7 +28,7 @@ If you **added, removed or renamed** a `j_` mate, tell a programmer before you s
 5. Set:
    - Format: **URDF**;
    - Mesh format: **GLTF**;
-   - Resolution: **Medium** (or whatever step 0 of the plan settles on);
+   - Resolution: **Coarse** (decided 2026-12-06; see `docs/phase0-findings.md` A2);
    - "Export rigid subassemblies as a single link": **off**.
 6. Click **Export** and wait for the zip to download. It can take a minute or two for a big robot.
 
@@ -80,7 +80,7 @@ Once the software lead merges the pull request, the new model is in the robot co
 
 ## The whole loop on one card
 
-1. Onshape: Export = `AdvantageScope`, position `ascope_zero`, then right-click the tab, Export, URDF, GLTF, Medium.
+1. Onshape: Export = `AdvantageScope`, position `ascope_zero`, then right-click the tab, Export, URDF, GLTF, Coarse.
 2. Form: pick the robot, write what changed (no names), upload the zip, submit.
 3. Email 1: received. Email 2: ready, code changes needed, or failed.
 4. Ready: check the previews and tell the software lead. Code changes: forward to a programmer. Failed: fix in Onshape and submit again.

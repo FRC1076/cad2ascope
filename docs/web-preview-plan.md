@@ -1,6 +1,6 @@
 # Plan: a browser version that builds the model with no GitHub
 
-*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. Nothing else is built yet. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. A test page for the district network checks is published (2026-12-06; see "Test page"). Steps 1 to 4 are not built yet. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
 
 ## Goal
 
@@ -95,7 +95,31 @@ Configs had no joints yet (the CAD edits are not done), so each run made one pre
 **Still open from step 0:**
 - timing and memory in Chrome on a team laptop (the 2025 robot's 2.3 GB is the one to watch);
 - whether the district network blocks jsDelivr;
-- what Coarse exports change (needs a person in Onshape).
+- what Coarse exports change (needs a person in Onshape). *Answered 2026-12-06: about half the zip size and half the source triangles, with the same built model; see `docs/phase0-findings.md`.*
+
+## Test page (2026-12-06)
+
+A small page, `web/pyodide-test/`, answers the network and laptop questions above without building the real page first. It is published in two places, so it also shows which host the district filter lets through:
+- GitHub Pages: https://frc1076.github.io/cad2ascope/pyodide-test/
+- Cloudflare Pages: https://cad2ascope.pages.dev/pyodide-test/
+
+When it opens, the page checks it can reach jsDelivr, its own copy of Pyodide, `raw.githubusercontent.com` and the other copy of itself. **Run the test** then loads Pyodide in a Web Worker, builds and draws the `nested_chain` test robot with the unchanged `build()` and `render_folder()`, and compares every file with the native build made when the site was built. It also checks fast-simplification on a 20,480-triangle sphere, because the test robot's meshes are too small to need reducing. The last box holds the results as text to paste back.
+
+**How it is built.**
+- `scripts/build-pyodide-wheel.sh` compiles fast-simplification for Pyodide, from the source release checked against PyPI's hash. pyodide-build downloads its cross-build files and Emscripten by itself, so it runs on a GitHub runner or a Mac with no admin rights.
+- `scripts/build-web-test.py` assembles the site: the page, the cad2ascope wheel from the checkout, trimesh's wheel as pinned in `uv.lock`, the compiled wheel, the test robot, the native file hashes, and a 31 MB copy of the Pyodide files the page uses (each package checked against `pyodide-lock.json`). The copy is what the page falls back to if jsDelivr is blocked.
+- `.github/workflows/pages.yml` runs both scripts and publishes to GitHub Pages. If the repo has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, it also publishes to Cloudflare Pages with wrangler. Without them it skips that step, and the pages.dev copy only changes when someone runs wrangler by hand.
+
+**Changes from step 0, found while building it:**
+- Pyodide 314 runs only in **module** workers (`new Worker(url, {type: "module"})`); a classic worker fails with "Classic web workers are not supported". The core file is now `pyodide.asm.mjs`, not `pyodide.asm.js`.
+- The build now imports **jinja2**: the sweep log, added after step 0, imports `cad2ascope.codegen` for its quaternion rule. Pyodide includes jinja2, so the page loads it too (about 0.2 MB).
+- The cad2ascope wheel says `Requires-Python <3.13`, and Pyodide is Python 3.14, so micropip refuses it. The page unpacks the wheel onto `sys.path` instead. The code runs unchanged.
+
+**Results in the desktop app's browser pane (Chromium, Apple M5), served from a local copy of the site:** with Pyodide from jsDelivr, the whole test took 16.0 s, of which the build was 0.02 s and five previews 3.5 s; Python's memory was 470 MB. All 11 files matched the native macOS build byte for byte, and so did the fast-simplification check (2,000 triangles, same faces and points). Loading Pyodide from the site's own copy worked as well. A first run with the pane in the background drew the previews about 5 times more slowly, so a background tab is not a fair timing.
+
+**Still to do with the test page:**
+- Open both links on school Wi-Fi, on a district MacBook and a team laptop, run the test, and paste the results back. That answers whether jsDelivr, github.io and pages.dev get through the filter.
+- The page builds only the tiny test robot. Timing a real robot needs its config. A next version could take a zip and a config file, as the real page will.
 
 ## Hard parts, and how the plan handles them
 

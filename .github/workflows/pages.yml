@@ -1,0 +1,63 @@
+# Publish the browser test page (web/pyodide-test/, docs/web-preview-plan.md) to GitHub Pages, and to Cloudflare
+# Pages when the repo has the two Cloudflare secrets. Both copies are the same static folder built by
+# scripts/build-web-test.py; the native hashes the page compares against come from this Linux runner.
+name: Publish web pages
+
+on:
+  push:
+    # pyodide-test: only while the test page's pull request is open, so it can be tried before merging.
+    branches: [main, pyodide-test]
+    paths:
+      - "web/**"
+      - "src/**"
+      - "scripts/build-web-test.py"
+      - "scripts/build-pyodide-wheel.sh"
+      - "uv.lock"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Compile fast-simplification for Pyodide
+        run: scripts/build-pyodide-wheel.sh "$RUNNER_TEMP/fs" | tail -n 1 > "$RUNNER_TEMP/fs-wheel.txt"
+      - name: Build the site
+        run: uv run --locked python scripts/build-web-test.py --fs-wheel "$(cat "$RUNNER_TEMP/fs-wheel.txt")" --out _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "No Cloudflare secrets in this repo; skipping pages.dev."
+            exit 0
+          fi
+          npx --yes wrangler@4 pages deploy _site --project-name cad2ascope --branch main --commit-dirty=true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pyodide-test/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -43,23 +43,23 @@ def glb_json(path: Path) -> dict:
 
 @pytest.mark.parametrize("name", VALID)
 def test_config_json_matches_golden(name, built):
-    actual = json.loads((built[name].folder / "config.json").read_text())
+    actual = json.loads((built[name].folder / "config.json").read_text(encoding="utf-8"))
     golden = GOLDEN / name / "config.json"
     if os.environ.get("CAD2ASCOPE_UPDATE_GOLDEN"):
         golden.parent.mkdir(parents=True, exist_ok=True)
-        golden.write_text(json.dumps(actual, indent=2) + "\n")
+        golden.write_text(json.dumps(actual, indent=2) + "\n", encoding="utf-8", newline="\n")
     assert golden.is_file(), f"no golden file yet; run with CAD2ASCOPE_UPDATE_GOLDEN=1 and review {golden}"
-    assert actual == json.loads(golden.read_text())
+    assert actual == json.loads(golden.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("name", VALID)
 def test_origin_flip_matches_oracle(name, built):
-    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    exp = json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))
     result = built[name]
     assert result.model.origin_flipped == exp["origin_flipped"]
-    manifest = json.loads((result.folder / "manifest.json").read_text())
+    manifest = json.loads((result.folder / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["origin_flipped"] == exp["origin_flipped"]
-    report = (result.folder / "report.md").read_text()
+    report = (result.folder / "report.md").read_text(encoding="utf-8")
     assert ("turned the robot frame over" in report) == exp["origin_flipped"]
     # The flip is a note, never a warning.
     assert not any("turned the robot frame over" in w for w in result.warnings)
@@ -99,16 +99,19 @@ def test_flipped_origin_builds_the_same_robot_as_upright(built):
         else:
             assert a == b, path
 
-    same(json.loads((up.folder / "config.json").read_text()), json.loads((flipped.folder / "config.json").read_text()))
+    same(
+        json.loads((up.folder / "config.json").read_text(encoding="utf-8")),
+        json.loads((flipped.folder / "config.json").read_text(encoding="utf-8")),
+    )
 
 
 @pytest.mark.parametrize("name", VALID)
 def test_components_match_oracle(name, built):
-    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    exp = json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))
     result = built[name]
     assert [c.joint.name for c in result.model.components] == [c["joint"] for c in exp["components"]]
     assert sorted(j.name for j in result.model.frozen) == exp["frozen_joints"]
-    cfg = json.loads((result.folder / "config.json").read_text())
+    cfg = json.loads((result.folder / "config.json").read_text(encoding="utf-8"))
     assert cfg["rotations"] == [] and cfg["position"] == [0.0, 0.0, 0.0]
     for comp, e in zip(cfg["components"], exp["components"], strict=True):
         # What AdvantageScope rebuilds from the written numbers must equal the oracle's inverse(T0).
@@ -121,9 +124,9 @@ def test_components_match_oracle(name, built):
 
 @pytest.mark.parametrize("name", VALID)
 def test_cameras_and_frames_match_oracle(name, built):
-    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    exp = json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))
     result = built[name]
-    cfg = json.loads((result.folder / "config.json").read_text())
+    cfg = json.loads((result.folder / "config.json").read_text(encoding="utf-8"))
     assert [c["name"] for c in cfg["cameras"]] == [c.name for c in result.cameras]
     assert {c["name"] for c in cfg["cameras"]} == set(exp["cameras"])
     for cam in cfg["cameras"]:
@@ -179,7 +182,7 @@ def test_output_files_cover_their_placed_parts(name, built):
 def test_components_line_up_with_base_when_t0_is_published(name, built):
     """PLAN §6.4: publishing T0 for every component draws each mesh exactly where it was exported (B3)."""
     result = built[name]
-    cfg = json.loads((result.folder / "config.json").read_text())
+    cfg = json.loads((result.folder / "config.json").read_text(encoding="utf-8"))
     robot_pose = np.eye(4)
     robot_pose[:3, 3] = [3.0, -1.0, 0.0]  # anywhere on the field
     for comp in result.model.components:
@@ -212,7 +215,7 @@ def test_fixture_colors_survive(built):
 @pytest.mark.parametrize("name", VALID)
 def test_manifest_records_the_build(name, built):
     result = built[name]
-    m = json.loads((result.folder / "manifest.json").read_text())
+    m = json.loads((result.folder / "manifest.json").read_text(encoding="utf-8"))
     assert m["source"]["input"] == f"{name}.zip"
     assert len(m["source"]["sha256"]) == 64
     assert [c["joint"] for c in m["components"]] == [c.joint.name for c in result.model.components]
@@ -232,10 +235,10 @@ def test_build_is_deterministic(tmp_path):
 def test_rebuild_removes_stale_component_files(tmp_path):
     folder = run_build("coupled", tmp_path).folder
     assert (folder / "model_2.glb").exists()
-    cfg = (FIXTURES / "coupled" / "advantagescope.yaml").read_text()
+    cfg = (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8")
     cfg = cfg.replace("  j_wrist:             {signal: wrist, zero_offset_deg: 10}\n", "")
     path = tmp_path / "fewer.yaml"
-    path.write_text(cfg)
+    path.write_text(cfg, encoding="utf-8", newline="\n")
     run_build("coupled", tmp_path, config=path)
     assert sorted(p.name for p in folder.glob("*.glb")) == ["model.glb", "model_0.glb", "model_1.glb"]
 
@@ -280,12 +283,16 @@ def test_rotated_visual_origin_is_applied(tmp_path):
   <joint name="o" type="fixed"><parent link="base"/><child link="ascope_origin"/></joint>
   <joint name="j_arm" type="revolute"><parent link="base"/><child link="arm"/><origin xyz="0 0 0.5"/>
     <axis xyz="0 1 0"/><limit lower="-1" upper="1" effort="1" velocity="1"/></joint>
-</robot>"""
+</robot>""",
+        encoding="utf-8",
+        newline="\n",
     )
     cfg = tmp_path / "c.yaml"
     cfg.write_text(
         'robot: {name: "r", folder: Robot_r, origin_frame: ascope_origin}\n'
-        "signals: {arm: {units: rad}}\njoints: {j_arm: {signal: arm}}\n"
+        "signals: {arm: {units: rad}}\njoints: {j_arm: {signal: arm}}\n",
+        encoding="utf-8",
+        newline="\n",
     )
     result = build(export, cfg, tmp_path / "out", repo_root=tmp_path)
     geom = next(iter(trimesh.load(result.folder / "model_0.glb", force="scene").geometry.values()))

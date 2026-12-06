@@ -17,7 +17,7 @@ from ascope_reference import camera_world_rotation, component_world, config_obje
 from cad2ascope import transforms as tf
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-INDEX = json.loads((FIXTURES / "index.json").read_text())
+INDEX = json.loads((FIXTURES / "index.json").read_text(encoding="utf-8"))
 VALID = [f["name"] for f in INDEX if f["valid"]]
 RNG_SEED = 1076
 
@@ -125,7 +125,7 @@ def test_no_published_poses_uses_robot_level_config():
 
 @pytest.mark.parametrize("name", VALID)
 def test_fixture_zeroed_values_rebuild_the_oracle(name):
-    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    exp = json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))
     for comp in exp["components"]:
         zr, zp = tf.zeroed_config(np.array(comp["T0"]))
         np.testing.assert_allclose(config_object(zr, zp), np.array(comp["zeroed"]), atol=1e-8)

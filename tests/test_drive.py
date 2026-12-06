@@ -56,7 +56,7 @@ def folders(tmp_path_factory):
 
 
 def _manifest(folders, name: str) -> dict:
-    return json.loads((folders[name] / "manifest.json").read_text())
+    return json.loads((folders[name] / "manifest.json").read_text(encoding="utf-8"))
 
 
 def _hold(driver: Driver, inputs: Inputs, seconds: float) -> None:

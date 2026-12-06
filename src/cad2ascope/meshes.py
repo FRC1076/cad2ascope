@@ -201,10 +201,11 @@ def _canonical(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
     with an unstable ``argsort``, and NumPy's x86 sort breaks ties differently from its Arm and WebAssembly sort, so
     Linux and Windows wrote different .glb bytes from macOS. Sorting here makes every platform write the same file.
     """
-    # Round normals so last-bit noise (a 0 coming out as 1e-17) cannot change the bytes either; found running the
-    # build under Pyodide (docs/web-preview-plan.md). "+ 0.0" turns -0.0 into 0.0, which sorts as equal to it.
+    # Round so last-bit noise from the transforms (a 0 coming out as 1e-17) cannot change the order or the bytes:
+    # positions to 1e-9 m like the JSON files, normals to 6 decimals (found running the build under Pyodide,
+    # docs/web-preview-plan.md). "+ 0.0" turns -0.0 into 0.0, which sorts as equal to it.
     normals = np.round(np.asarray(mesh.vertex_normals, dtype=np.float64), 6) + 0.0
-    vertices = np.asarray(mesh.vertices, dtype=np.float64) + 0.0
+    vertices = np.round(np.asarray(mesh.vertices, dtype=np.float64), 9) + 0.0
     faces = np.asarray(mesh.faces, dtype=np.int64)
     if not len(faces):
         out = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)

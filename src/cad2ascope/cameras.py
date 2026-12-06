@@ -58,7 +58,7 @@ def fy_from_hfov(width: float, hfov_deg: float) -> float:
 def read_calibration(path: Path) -> tuple[int, int, float, float]:
     """(width, height, fx, fy) from a PhotonVision calibration export ("<NAME> Calibration.json")."""
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
         width = float(data["resolution"]["width"])
         height = float(data["resolution"]["height"])
         k = data["cameraIntrinsics"]["data"]

@@ -37,7 +37,7 @@ def load_baseline(path: Path) -> dict[str, np.ndarray]:
     Rotation follows WPILib's Rotation3d(roll, pitch, yaw): about fixed X, then Y, then Z.
     """
     try:
-        data = yaml.safe_load(path.read_text()) or {}
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         out = {}
         for name, v in data.items():
             roll, pitch, yaw = (math.radians(float(v[k])) for k in ("roll", "pitch", "yaw"))

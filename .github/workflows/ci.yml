@@ -46,6 +46,21 @@ jobs:
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
           uv run pytest
 
+  windows-test:
+    # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).
+    # Golden files make the output match the Linux and macOS bytes. The Java compile tests skip here; the Linux job
+    # runs them.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked --all-extras
+      - name: Test
+        run: uv run pytest
+
   windows-setup:
     # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this
     # checkout (not the pinned tag, which a release branch hasn't pushed yet). It exits 1 here because WPILib,

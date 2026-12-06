@@ -97,7 +97,7 @@ def run_ci(
     )
     write(java, test, result.model.config, root)
 
-    body = (result.folder / "report.md").read_text()
+    body = (result.folder / "report.md").read_text(encoding="utf-8")
     if render:
         rendered = render_folder(result.folder, root / previews)
         body = body.rstrip() + "\n\n" + preview_markdown(rendered, link_base)
@@ -108,7 +108,7 @@ def run_ci(
     body = body.rstrip() + "\n\n" + sweep_markdown(result.sweep, link_base) + "\n"
     report_path = root / report
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(body)
+    report_path.write_text(body, encoding="utf-8", newline="\n")
 
     removed = None
     if drop is not None:
@@ -148,6 +148,6 @@ def write_github_output(result: CiResult, repo_root: Path, path: str | None = No
         "breaking": "true" if result.breaking else "false",
         "zip_removed": str(result.zip_removed.relative_to(repo_root)) if result.zip_removed else "",
     }
-    with open(target, "a") as f:
+    with open(target, "a", encoding="utf-8", newline="\n") as f:
         for k, v in values.items():
             f.write(f"{k}={v}\n")

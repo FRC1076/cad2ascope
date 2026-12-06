@@ -92,7 +92,7 @@ def build(
     previous = None
     if (folder / "manifest.json").is_file():
         try:
-            previous = json.loads((folder / "manifest.json").read_text())
+            previous = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         except ValueError:
             previous = None
     # Remove only files this tool writes, so a stale model_5.glb cannot linger after a joint is removed.
@@ -106,7 +106,9 @@ def build(
     manifest = manifest_json(model, cameras, frames, reduced, sizes, export_path.name, sha, stats, onshape_source)
     write_json(folder / "manifest.json", manifest)
     # Render from the JSON round trip, so the report reads exactly what the next run will read back.
-    (folder / "report.md").write_text(render_report(json.loads(json.dumps(manifest)), previous, baseline))
+    (folder / "report.md").write_text(
+        render_report(json.loads(json.dumps(manifest)), previous, baseline), encoding="utf-8", newline="\n"
+    )
     result = BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha)
     if sweep_log is not None:
         step("Writing the sweep log")

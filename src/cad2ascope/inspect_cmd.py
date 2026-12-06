@@ -169,5 +169,5 @@ def init(path: str | Path, output: str | Path = CONFIG_NAME, force: bool = False
     with load_export(path) as export:
         text = init_text(export.robot, **kw)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(text)
+    output.write_text(text, encoding="utf-8", newline="\n")
     return output

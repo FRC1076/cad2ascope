@@ -4,8 +4,8 @@
 
 You export the robot from Onshape yourself and upload the zip to GitHub. No API key is needed.
 
-1. **Export from Onshape.** Select the `AdvantageScope` configuration and the `ascope_zero` Named Position. Right-click the assembly tab and choose **Export**. Pick **URDF**, geometry **GLTF**, resolution **Medium**, leave "Export rigid subassemblies as a single link" **off**, and download the zip.
-2. **Upload it to a branch.** On GitHub, make a new branch, open `cad/drops/`, and choose **Add file > Upload files**. Upload the zip (exactly one) and commit it to your branch.
+1. **Export from Onshape.** Select the `AdvantageScope` configuration and the `ascope_zero` Named Position. Right-click the assembly tab and choose **Export**. Pick **URDF**, geometry **GLTF**, resolution **Coarse**, leave "Export rigid subassemblies as a single link" **off**, and download the zip.
+2. **Upload it to a branch.** On GitHub, make a new branch, open `cad/drops/`, and choose **Add file > Upload files**. Upload the zip (exactly one) and commit it to your branch. GitHub's upload page takes files up to 25 MB. If your zip is bigger, check that you picked **Coarse**; if it still is, ask a programmer to commit it with git, which takes files up to 100 MB.
 3. **Wait for the workflow.** It runs by itself. When it finishes, it has replaced your zip with the new model on your branch. The report is on the run's summary page in **Actions**.
 4. **Read the report** from the top:
    - If the first line says **Robot code changes needed**, a mechanism was added or removed. Do [P3](P3-add-mechanism.md).

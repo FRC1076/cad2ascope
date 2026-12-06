@@ -47,7 +47,7 @@
   </ul>
   <h2>On a team laptop (needs uv)</h2>
   <ol>
-    <li>Export: right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Medium, rigid subassemblies <b>off</b>.</li>
+    <li>Export: right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Coarse, rigid subassemblies <b>off</b>.</li>
     <li><code>uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.0 cad2ascope inspect export.zip</code>: every <code>j_</code> mate says MOVES; fix any Notes.</li>
     <li><code>&hellip; cad2ascope init export.zip --name "1076 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions.</li>
     <li><code>&hellip; cad2ascope run --zip export.zip</code>, then wire <code>RobotVisualizer</code> and <code>visualizer.set(...)</code> calls; <code>./gradlew test</code>.</li>
@@ -60,7 +60,7 @@
 <section class="sheet">
   <header><h1>P2. Update the model</h1><span class="meta">Any student &middot; whenever CAD changes &middot; ~2 minutes of clicks</span></header>
   <ol>
-    <li>Onshape: <code>AdvantageScope</code> configuration, Named Position <code>ascope_zero</code> &rarr; right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Medium, rigid subassemblies <b>off</b> &rarr; download.</li>
+    <li>Onshape: <code>AdvantageScope</code> configuration, Named Position <code>ascope_zero</code> &rarr; right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Coarse, rigid subassemblies <b>off</b> &rarr; download.</li>
     <li>GitHub: new branch &rarr; <code>cad/drops/</code> &rarr; Add file &rarr; Upload files &rarr; <b>one</b> zip &rarr; commit.</li>
     <li>Wait about 5 minutes. The workflow replaces the zip with the new model on your branch.</li>
     <li>Read the report on the Actions run page, top to bottom:

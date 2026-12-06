@@ -142,11 +142,12 @@ def write_github_output(result: CiResult, repo_root: Path, path: str | None = No
     values = {
         "mode": result.mode,
         "title": result.title.replace("\n", " "),
-        "report": str(
+        # Paths with "/" on every platform: the workflow and Markdown links read them.
+        "report": (
             result.report.relative_to(repo_root) if result.report.is_relative_to(repo_root) else result.report
-        ),
+        ).as_posix(),
         "breaking": "true" if result.breaking else "false",
-        "zip_removed": str(result.zip_removed.relative_to(repo_root)) if result.zip_removed else "",
+        "zip_removed": result.zip_removed.relative_to(repo_root).as_posix() if result.zip_removed else "",
     }
     with open(target, "a", encoding="utf-8", newline="\n") as f:
         for k, v in values.items():

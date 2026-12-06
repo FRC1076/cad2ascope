@@ -15,14 +15,16 @@ from cad2ascope.cli import build_parser
 ROOT = Path(__file__).resolve().parents[1]
 PROCEDURES = ROOT / "templates" / "robot-repo" / "docs" / "robot-model"
 DOCS = [ROOT / "README.md", ROOT / "CLAUDE.md", *sorted((ROOT / "docs").glob("*.md")), *sorted(PROCEDURES.glob("*.md"))]
-SOURCE = "\n".join(p.read_text() for p in sorted((ROOT / "src" / "cad2ascope").rglob("*.py")))
+SOURCE = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src" / "cad2ascope").rglob("*.py")))
 
 
 def _p5_fragments() -> list[str]:
-    md = (PROCEDURES / "P5-troubleshooting.md").read_text()
+    md = (PROCEDURES / "P5-troubleshooting.md").read_text(encoding="utf-8")
     rows = md.split("## Messages from cad2ascope", 1)[1].split("## Symptoms", 1)[0]
     frags = re.findall(r"^\| `([^`]+)` \|", rows, re.M)
-    sheet = html.unescape((PROCEDURES / "lab-sheets.html").read_text()).split("P5. Troubleshooting", 1)[1]
+    sheet = html.unescape((PROCEDURES / "lab-sheets.html").read_text(encoding="utf-8")).split("P5. Troubleshooting", 1)[
+        1
+    ]
     for cell in re.findall(r"<tr><td>(.*?)</td>", sheet):
         for part in cell.split(" / "):
             part = re.sub(r"<[^>]+>", "", part).strip().strip("…").strip()
@@ -48,7 +50,7 @@ def _code_snippets(text: str) -> list[str]:
 def _commands() -> list[str]:
     cmds = []
     for doc in [*DOCS, PROCEDURES / "lab-sheets.html"]:
-        for snippet in _code_snippets(doc.read_text()):
+        for snippet in _code_snippets(doc.read_text(encoding="utf-8")):
             m = re.search(
                 r"cad2ascope ((?:inspect|init|build|codegen|render|sweep-log|drive|ci|fetch|run|app)\b.*)$",
                 snippet.strip(),
@@ -71,7 +73,7 @@ def test_documented_commands_parse(command):
 def _links() -> list[tuple[Path, str]]:
     out = []
     for doc in [*DOCS, PROCEDURES / "lab-sheets.html"]:
-        for target in re.findall(r"\]\(([^)\s]+)\)", doc.read_text()):
+        for target in re.findall(r"\]\(([^)\s]+)\)", doc.read_text(encoding="utf-8")):
             if not target.startswith(("http://", "https://", "#", "mailto:")):
                 out.append((doc, target.split("#", 1)[0]))
     return out
@@ -83,9 +85,9 @@ def test_relative_links_resolve(doc, target):
 
 
 def test_config_keys_in_docs_exist():
-    schema = json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text())
+    schema = json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text(encoding="utf-8"))
     props = schema["properties"]
-    text = "\n".join(p.read_text() for p in DOCS + [PROCEDURES / "lab-sheets.html"])
+    text = "\n".join(p.read_text(encoding="utf-8") for p in DOCS + [PROCEDURES / "lab-sheets.html"])
     used = set(re.findall(r"`(robot|signals|joints|mesh|cameras|frames|codegen)\.([a-z_]+)`", text))
     assert used, "expected the docs to mention some config keys"
     for section, key in used:

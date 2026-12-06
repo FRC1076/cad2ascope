@@ -123,7 +123,7 @@ def test_output_files_stay_inside_the_job(app):
 @pytest.mark.parametrize("name", VALID)
 def test_check_matches_build_and_render(name, app, tmp_path):
     """The page's result is the same files `cad2ascope build` plus `render` make, byte for byte."""
-    config_text = (FIXTURES / name / "advantagescope.yaml").read_text()
+    config_text = (FIXTURES / name / "advantagescope.yaml").read_text(encoding="utf-8")
     job = app.check(FIXTURES / f"{name}.zip", "text", config_text)
     assert job["state"] == "done", job["error"]
     assert job["zero_check_pixels"] == 0
@@ -144,13 +144,13 @@ def test_check_matches_build_and_render(name, app, tmp_path):
     for rel in ref_files:
         assert (got / rel).read_bytes() == (ref / rel).read_bytes(), rel
     assert "## Previews" in job["report"] and "(previews/preview_zero.png)" in job["report"]
-    assert (got / "report.md").read_text() == job["report"]
+    assert (got / "report.md").read_text(encoding="utf-8") == job["report"]
 
 
 @pytest.mark.parametrize("name", INVALID)
 def test_bad_export_shows_cad2ascopes_message(name, app):
     config = FIXTURES / name / "advantagescope.yaml"
-    job = app.check(FIXTURES / f"{name}.zip", "text", config.read_text())
+    job = app.check(FIXTURES / f"{name}.zip", "text", config.read_text(encoding="utf-8"))
     assert job["state"] == "error"
     expected = next(f["expect_error_mentions"] for f in INDEX if f["name"] == name)
     for word in expected or []:
@@ -167,14 +167,16 @@ def test_repo_config_and_committed_manifest(tmp_path):
     """Started inside a robot repo, it offers that config and reports what moved since the committed model."""
     repo = tmp_path / "repo"
     (repo / "cad").mkdir(parents=True)
-    (repo / "cad" / "advantagescope.yaml").write_text((FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    (repo / "cad" / "advantagescope.yaml").write_text(
+        (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8"), encoding="utf-8", newline="\n"
+    )
     built = build(
         FIXTURES / "coupled.zip", repo / "cad" / "advantagescope.yaml", repo / "assets" / "advantagescope", repo
     )
     # Pretend the committed model is older and had no wrist yet, so the check has something to report.
-    manifest = json.loads((built.folder / "manifest.json").read_text())
+    manifest = json.loads((built.folder / "manifest.json").read_text(encoding="utf-8"))
     manifest["signals"] = [s for s in manifest["signals"] if s != "wrist"]
-    (built.folder / "manifest.json").write_text(json.dumps(manifest))
+    (built.folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8", newline="\n")
     before = sorted(p.relative_to(repo) for p in repo.rglob("*"))
     a = App(tmp_path, repo_root=repo)
     try:
@@ -189,7 +191,7 @@ def test_repo_config_and_committed_manifest(tmp_path):
 
 
 def test_uploaded_config_baseline_is_skipped(app):
-    text = (FIXTURES / "single_revolute" / "advantagescope.yaml").read_text()
+    text = (FIXTURES / "single_revolute" / "advantagescope.yaml").read_text(encoding="utf-8")
     text += "\ncameras:\n  baseline: spec/camera-baseline.yaml\n"
     job = app.check(FIXTURES / "single_revolute.zip", "text", text)
     assert job["state"] == "done", job["error"]
@@ -211,7 +213,9 @@ def test_open_folder_opens_the_assets_folder(app):
 
 def test_sweep_log_download_and_position(app):
     """Each check writes the sweep log next to the previews; the position boxes rewrite it without rebuilding."""
-    job = app.check(FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    job = app.check(
+        FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8")
+    )
     assert job["state"] == "done", job["error"]
     assert job["sweep_log"] == "previews/sweep.wpilog"
     assert job["position"] == pytest.approx({"x": FIELDS[2026][0] / 2, "y": FIELDS[2026][1] / 2, "heading": 0.0})
@@ -314,13 +318,15 @@ def drive_app(tmp_path):
 
 def test_drive_starts_and_stops_one_drive(drive_app):
     app = drive_app
-    job = app.check(FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    job = app.check(
+        FIXTURES / "coupled.zip", "text", (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8")
+    )
     folder = Path(job["robot_folder"])
     job_folder = folder.parents[1]
     status, data = app.json("/api/drive", {"job": job["id"], "x": 2, "y": "3.5", "heading": -90, "record": True})
     assert status == 200 and data == {"running": True, "job": job["id"], "record": "", "error": ""}
     _wait(lambda: (job_folder / "argv.json").is_file(), "the drive to start")
-    argv = json.loads((job_folder / "argv.json").read_text())
+    argv = json.loads((job_folder / "argv.json").read_text(encoding="utf-8"))
     record = job_folder / "previews" / "drive.wpilog"
     assert argv == [str(folder), "--position", "2.0", "3.5", "-90.0", "--record", str(record)]
 

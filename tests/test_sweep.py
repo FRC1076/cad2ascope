@@ -236,7 +236,7 @@ def test_build_writes_the_same_log_as_sweep_log(tmp_path, capsys):
     assert DEFAULT_SWEEP_LOG == SWEEP_DEFAULT
     assert main(["build", str(FIXTURES / "coupled.zip"), "-c", str(cfg), "--repo-root", str(FIXTURES)]) == 0
     out = capsys.readouterr().out
-    assert "Sweep log: cad/previews/sweep.wpilog." in out
+    assert f"Sweep log: {Path('cad/previews/sweep.wpilog')}." in out  # the console shows the platform's own separators
     built = Path("cad/previews/sweep.wpilog").read_bytes()
     folder = next(Path("assets/advantagescope").iterdir())
     assert main(["sweep-log", str(folder), "-o", str(tmp_path / "again.wpilog")]) == 0

@@ -278,7 +278,7 @@ def fetch(
         log(f"Using the cached export for this {source['kind']} ({zip_path.name}).")
         if meta_path.is_file():
             try:
-                source = {**json.loads(meta_path.read_text()), **source}
+                source = {**json.loads(meta_path.read_text(encoding="utf-8")), **source}
             except ValueError:
                 pass
         return FetchResult(zip_path, True, client.calls, source)
@@ -292,6 +292,6 @@ def fetch(
         tmp_zip.replace(zip_path)
     source.update(info)
     source["api_calls"] = client.calls
-    meta_path.write_text(json.dumps(source, indent=2) + "\n")
+    meta_path.write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8", newline="\n")
     log(f"Exported in {info['seconds']} s with {client.calls} API calls.")
     return FetchResult(zip_path, False, client.calls, source)

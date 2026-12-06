@@ -27,15 +27,15 @@ WORKFLOW = ROOT / "templates" / "robot-repo" / ".github" / "workflows" / "update
 def robot_repo(tmp_path: Path, fixture: str = "nested_chain", url: str | None = None) -> Path:
     repo = tmp_path / "robot"
     (repo / "cad" / "drops").mkdir(parents=True)
-    text = (FIXTURES / fixture / "advantagescope.yaml").read_text()
+    text = (FIXTURES / fixture / "advantagescope.yaml").read_text(encoding="utf-8")
     if url:
         text = text.replace("  origin_frame: ascope_origin\n", f"  origin_frame: ascope_origin\n  onshape_url: {url}\n")
-    (repo / "cad" / "advantagescope.yaml").write_text(text)
+    (repo / "cad" / "advantagescope.yaml").write_text(text, encoding="utf-8", newline="\n")
     return repo
 
 
 def outputs(path: Path) -> dict[str, str]:
-    return dict(line.split("=", 1) for line in path.read_text().splitlines())
+    return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines())
 
 
 # ----------------------------------------------------------------------------------------------- ci
@@ -55,7 +55,7 @@ def test_drop_route(tmp_path, monkeypatch):
     assert (repo / "assets/advantagescope/Robot_nested_chain/model_1.glb").is_file()
     assert (repo / "src/main/java/frc/robot/generated/RobotModel.java").is_file()
     assert (repo / "cad/previews/preview_zero.png").is_file()
-    report = (repo / out["report"]).read_text()
+    report = (repo / out["report"]).read_text(encoding="utf-8")
     assert "![All mechanisms at zero](https://github.com/team/robot/blob/b/cad/previews/preview_zero.png)" in report
     assert "Zero-pose check (PLAN §10.3 item 2): the model with zero poses published looks identical" in report
     # The sweep log sits next to the previews (committed with them) and the report links it the same way.
@@ -90,10 +90,10 @@ def test_api_route_and_breaking_change(tmp_path, monkeypatch):
     monkeypatch.setenv("ONSHAPE_SECRET_KEY", SECRET)
     repo = robot_repo(tmp_path, "coupled", URL)
     cfg = repo / "cad" / "advantagescope.yaml"
-    full = cfg.read_text()
+    full = cfg.read_text(encoding="utf-8")
     data = yaml.safe_load(full)
     del data["joints"]["j_wrist"], data["signals"]["wrist"]
-    cfg.write_text(yaml.safe_dump(data, sort_keys=False))
+    cfg.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8", newline="\n")
     cache = tmp_path / "cache"
     gh_out = tmp_path / "gh1"
     monkeypatch.setenv("GITHUB_OUTPUT", str(gh_out))
@@ -101,16 +101,22 @@ def test_api_route_and_breaking_change(tmp_path, monkeypatch):
     first = outputs(gh_out)
     assert first["mode"] == "version" and first["title"] == 'Update robot model from Onshape version "Week 4"'
     assert first["breaking"] == "false"
-    manifest = json.loads((repo / "assets/advantagescope/Robot_coupled/manifest.json").read_text())
+    manifest = json.loads((repo / "assets/advantagescope/Robot_coupled/manifest.json").read_text(encoding="utf-8"))
     assert manifest["source"]["onshape"]["version_id"] == VID
 
-    cfg.write_text(full)  # the wrist joint comes back: a new signal, so robot code must change
+    cfg.write_text(
+        full, encoding="utf-8", newline="\n"
+    )  # the wrist joint comes back: a new signal, so robot code must change
     gh_out2 = tmp_path / "gh2"
     monkeypatch.setenv("GITHUB_OUTPUT", str(gh_out2))
     assert main(["ci", "--repo-root", str(repo), "--no-render", "--cache-dir", str(cache)]) == 0
     second = outputs(gh_out2)
     assert second["breaking"] == "true"
-    assert (repo / second["report"]).read_text().startswith("> **Robot code changes needed:** signals added `wrist`")
+    assert (
+        (repo / second["report"])
+        .read_text(encoding="utf-8")
+        .startswith("> **Robot code changes needed:** signals added `wrist`")
+    )
 
 
 def test_version_override_from_the_workflow(tmp_path, monkeypatch):
@@ -171,7 +177,7 @@ def test_render_kinematics_matches_codegen(name, tmp_path):
     from cad2ascope.build import build
 
     result = build(FIXTURES / f"{name}.zip", FIXTURES / name / "advantagescope.yaml", tmp_path, repo_root=FIXTURES)
-    manifest = json.loads((result.folder / "manifest.json").read_text())
+    manifest = json.loads((result.folder / "manifest.json").read_text(encoding="utf-8"))
     signals = _signals(result.model, Warnings())
     joints = _joints(result.model, {s.name: i for i, s in enumerate(signals)})
     rng = np.random.default_rng(3)
@@ -192,9 +198,9 @@ def test_zero_check_catches_a_wrong_zeroed_transform(tmp_path):
     )
     assert render_folder(result.folder, tmp_path / "ok", 160, 120).zero_check_pixels == 0
     cfg_path = result.folder / "config.json"
-    cfg = json.loads(cfg_path.read_text())
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg["components"][0]["zeroedPosition"][2] += 0.05  # 5 cm off, as if the export pose were wrong
-    cfg_path.write_text(json.dumps(cfg))
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8", newline="\n")
     assert render_folder(result.folder, tmp_path / "bad", 160, 120).zero_check_pixels > 0
 
 
@@ -207,7 +213,7 @@ def test_zero_check_allows_a_configured_zero_offset(tmp_path):
     rendered = render_folder(result.folder, tmp_path / "png", 160, 120)
     assert rendered.zero_check_pixels == 0 and rendered.offset_joints == ["j_wrist"]
     assert "checked at their export pose" in preview_markdown(rendered, "")
-    manifest = json.loads((result.folder / "manifest.json").read_text())
+    manifest = json.loads((result.folder / "manifest.json").read_text(encoding="utf-8"))
     with_offset = component_poses(manifest, [0.0, 0.0])
     without = component_poses(manifest, [0.0, 0.0], use_zero_offset=False)
     assert not np.allclose(with_offset[-1], without[-1])  # the offset really moves the wrist at code zero
@@ -217,23 +223,23 @@ def test_zero_check_allows_a_configured_zero_offset(tmp_path):
 
 
 def test_workflow_actions_are_pinned_to_commits():
-    wf = yaml.safe_load(WORKFLOW.read_text())
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     uses = [s["uses"] for s in wf["jobs"]["update"]["steps"] if "uses" in s]
     assert uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), uses
 
 
 def test_workflow_never_pastes_inputs_into_scripts():
-    wf = yaml.safe_load(WORKFLOW.read_text())
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     for step in wf["jobs"]["update"]["steps"]:
         assert "${{" not in step.get("run", ""), step.get("name")
 
 
 def test_workflow_cad2ascope_arguments_parse():
-    text = WORKFLOW.read_text()
+    text = WORKFLOW.read_text(encoding="utf-8")
     assert "args=(ci --link-base" in text and "--version" in text and "--workspace" in text
     assert "/raw/${{ steps.target.outputs.branch }}/cad/previews" in text  # blob/ links show as broken images
     args = build_parser().parse_args(["ci", "--link-base", "x", "--version", "Week 4", "--workspace"])
     assert args.onshape_version == "Week 4" and args.workspace and args.link_base == "x"
-    wf = yaml.safe_load(WORKFLOW.read_text())
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     triggers = wf[True] if True in wf else wf["on"]  # PyYAML reads the key `on` as True
     assert triggers["push"]["paths"] == ["cad/drops/*.zip"]

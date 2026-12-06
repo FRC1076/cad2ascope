@@ -22,11 +22,11 @@ FIXTURE = "prismatic"
 
 
 def _config(out: Path, ftc: bool | None) -> Path:
-    cfg = yaml.safe_load((FIXTURES / FIXTURE / "advantagescope.yaml").read_text())
+    cfg = yaml.safe_load((FIXTURES / FIXTURE / "advantagescope.yaml").read_text(encoding="utf-8"))
     if ftc is not None:
         cfg["robot"]["ftc"] = ftc
     path = out / f"config-{ftc}.yaml"
-    path.write_text(yaml.safe_dump(cfg))
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8", newline="\n")
     return path
 
 
@@ -42,7 +42,7 @@ def built(tmp_path_factory):
 
 
 def _read(folder: Path, name: str) -> dict:
-    return json.loads((folder / name).read_text())
+    return json.loads((folder / name).read_text(encoding="utf-8"))
 
 
 def test_ftc_field_size_is_advantagescopes():

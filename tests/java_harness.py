@@ -138,8 +138,8 @@ def compile_and_test(
     bin_ = jdk_bin(year)
     pkg_dir = workdir / "src" / Path(*package.split("."))
     pkg_dir.mkdir(parents=True, exist_ok=True)
-    (pkg_dir / "RobotModel.java").write_text(java)
-    (pkg_dir / "RobotModelTest.java").write_text(test)
+    (pkg_dir / "RobotModel.java").write_text(java, encoding="utf-8", newline="\n")
+    (pkg_dir / "RobotModelTest.java").write_text(test, encoding="utf-8", newline="\n")
     out = workdir / "classes"
     out.mkdir(exist_ok=True)
     cp = os.pathsep.join(str(j) for j in jars)
@@ -183,10 +183,10 @@ def compile_robot_code(
     vis = src / Path(*vis_package.split("."))
     gen.mkdir(parents=True, exist_ok=True)
     vis.mkdir(parents=True, exist_ok=True)
-    (gen / "RobotModel.java").write_text(java)
+    (gen / "RobotModel.java").write_text(java, encoding="utf-8", newline="\n")
     files = [gen / "RobotModel.java"]
     for name, text in templates.items():
-        (vis / name).write_text(text)
+        (vis / name).write_text(text, encoding="utf-8", newline="\n")
         files.append(vis / name)
     stub = HERE / "java" / "stubs" / "org" / "littletonrobotics" / "junction" / "Logger.java"
     if akit is not None:
@@ -235,12 +235,12 @@ def run_sweep_log_dump(log: Path, workdir: Path, year: int = 2026) -> subprocess
     jars = classpath(maven_root(year), DUMP_ARTIFACTS[year], year)  # type: ignore[arg-type]
     if jars is None:
         raise RuntimeError(f"WPILib {year} jars for the log reader not found")
-    source = (HERE / "java" / "SweepLogDump.java").read_text()
+    source = (HERE / "java" / "SweepLogDump.java").read_text(encoding="utf-8")
     for placeholder, package in DUMP_PACKAGES[year].items():
         source = source.replace(placeholder, package)
     src = workdir / "src"
     src.mkdir(parents=True, exist_ok=True)
-    (src / "SweepLogDump.java").write_text(source)
+    (src / "SweepLogDump.java").write_text(source, encoding="utf-8", newline="\n")
     out = workdir / "classes"
     out.mkdir(exist_ok=True)
     cp = os.pathsep.join(str(j) for j in jars)

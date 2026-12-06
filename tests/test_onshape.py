@@ -107,7 +107,7 @@ def test_latest_version_export_and_download(tmp_path):
     assert body["storeInDocument"] is False  # download only: a store would be a write
     assert got.calls == len(server.calls) == 5  # versions, POST, 2 polls, download
     assert server.auths == {(ACCESS, SECRET)}
-    meta = json.loads(got.zip_path.with_suffix(".json").read_text())
+    meta = json.loads(got.zip_path.with_suffix(".json").read_text(encoding="utf-8"))
     assert meta["api_calls"] == 5 and ACCESS not in json.dumps(meta) and SECRET not in json.dumps(meta)
 
 
@@ -217,8 +217,10 @@ def test_run_fetches_then_builds_and_records_the_version(tmp_path, monkeypatch, 
     cfg = tmp_path / "advantagescope.yaml"
     cfg.write_text(
         (FIXTURES / "single_revolute" / "advantagescope.yaml")
-        .read_text()
-        .replace("  origin_frame: ascope_origin\n", f"  origin_frame: ascope_origin\n  onshape_url: {URL}\n")
+        .read_text(encoding="utf-8")
+        .replace("  origin_frame: ascope_origin\n", f"  origin_frame: ascope_origin\n  onshape_url: {URL}\n"),
+        encoding="utf-8",
+        newline="\n",
     )
     rc = main(
         [
@@ -234,7 +236,7 @@ def test_run_fetches_then_builds_and_records_the_version(tmp_path, monkeypatch, 
         ]
     )
     assert rc == 0, capsys.readouterr().err
-    manifest = json.loads((tmp_path / "out" / "Robot_single_revolute" / "manifest.json").read_text())
+    manifest = json.loads((tmp_path / "out" / "Robot_single_revolute" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["source"]["onshape"]["version_name"] == "Week 4"
     assert manifest["source"]["onshape"]["version_id"] == VID
     out = capsys.readouterr()

@@ -21,7 +21,9 @@ CONFIG_NAME = "cad/advantagescope.yaml"
 
 
 def load_schema() -> dict:
-    return json.loads(resources.files("cad2ascope").joinpath("data/advantagescope.schema.json").read_text())
+    return json.loads(
+        resources.files("cad2ascope").joinpath("data/advantagescope.schema.json").read_text(encoding="utf-8")
+    )
 
 
 @dataclass(frozen=True)
@@ -199,7 +201,7 @@ def load_config(path: str | Path) -> Config:
     if not path.is_file():
         raise CadError(f"Cannot find {path}. Run 'cad2ascope init' to make a starter config, or pass --config.")
     try:
-        data = yaml.safe_load(path.read_text())
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
         where = f" near line {mark.line + 1}" if mark is not None else ""

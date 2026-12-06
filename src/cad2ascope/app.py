@@ -107,7 +107,7 @@ class DriveRun:
         running = code is None
         error = ""
         if not running and code != 0 and not self.stopped:
-            lines = self.log.read_text(errors="replace").splitlines() if self.log.is_file() else []
+            lines = self.log.read_text(encoding="utf-8", errors="replace").splitlines() if self.log.is_file() else []
             said = [ln.removeprefix("Error: ") for ln in lines if ln.startswith("Error: ")]
             error = " ".join(said) or f"The drive stopped unexpectedly (exit code {code}). Its window printed:\n" + (
                 "\n".join(lines[-5:]) or "nothing"
@@ -211,13 +211,13 @@ def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_
                 config_path, repo_root = state.config, state.repo_root
             elif config_mode == "text":
                 config_path = job.folder / "advantagescope.yaml"
-                config_path.write_text(_without_baseline(config_text, job))
+                config_path.write_text(_without_baseline(config_text, job), encoding="utf-8", newline="\n")
             elif config_mode == "starter":
                 stage("Making a starter config from the export")
                 with load_export(zip_path) as export:
                     text = init_text(export.robot)
                 config_path = job.folder / "advantagescope.yaml"
-                config_path.write_text(text)
+                config_path.write_text(text, encoding="utf-8", newline="\n")
             else:
                 raise CadError(f"Unknown config choice {config_mode!r}.")
             cfg = load_config(config_path)
@@ -231,9 +231,11 @@ def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_
             result = build(zip_path, config_path, assets, repo_root, progress=stage, sweep_log=job.folder / SWEEP_LOG)
             rendered = render_folder(result.folder, job.folder / "previews", progress=stage)
             report = (
-                (result.folder / "report.md").read_text().rstrip() + "\n\n" + preview_markdown(rendered, "previews")
+                (result.folder / "report.md").read_text(encoding="utf-8").rstrip()
+                + "\n\n"
+                + preview_markdown(rendered, "previews")
             )
-            (job.folder / "report.md").write_text(report)
+            (job.folder / "report.md").write_text(report, encoding="utf-8", newline="\n")
             job.robot_name = cfg.robot.name
             job.assets = str(assets)
             job.report = report

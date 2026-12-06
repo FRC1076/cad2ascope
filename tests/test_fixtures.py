@@ -25,8 +25,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
-SCHEMA = json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text())
-INDEX = json.loads((FIXTURES / "index.json").read_text())
+SCHEMA = json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text(encoding="utf-8"))
+INDEX = json.loads((FIXTURES / "index.json").read_text(encoding="utf-8"))
 VALID = [f["name"] for f in INDEX if f["valid"]]
 ALL = [f["name"] for f in INDEX]
 
@@ -58,7 +58,7 @@ def _origin(joint: ET.Element) -> np.ndarray:
 def robot_from_world(name: str, world: dict[str, np.ndarray], origin: str) -> np.ndarray:
     """Robot frame from a URDF FK walk: the origin frame, turned 180 degrees about +X when expected.json says so."""
     t = np.linalg.inv(world[origin])
-    if json.loads((FIXTURES / name / "expected.json").read_text())["origin_flipped"]:
+    if json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))["origin_flipped"]:
         t = np.diag([1.0, -1.0, -1.0, 1.0]) @ t
     return t
 
@@ -85,8 +85,8 @@ def _link_frames(urdf: Path) -> dict[str, np.ndarray]:
 
 
 def _load(name: str) -> tuple[dict, dict]:
-    cfg = yaml.safe_load((FIXTURES / name / "advantagescope.yaml").read_text())
-    exp = json.loads((FIXTURES / name / "expected.json").read_text())
+    cfg = yaml.safe_load((FIXTURES / name / "advantagescope.yaml").read_text(encoding="utf-8"))
+    exp = json.loads((FIXTURES / name / "expected.json").read_text(encoding="utf-8"))
     return cfg, exp
 
 
@@ -104,7 +104,7 @@ def test_fixture_files_present(name):
     if entry["valid"]:
         assert (folder / "expected.json").is_file()
     else:
-        assert (folder / "expected_error.txt").read_text().strip() == entry["expect_error_mentions"]
+        assert (folder / "expected_error.txt").read_text(encoding="utf-8").strip() == entry["expect_error_mentions"]
 
 
 @pytest.mark.parametrize("name", ALL)
@@ -120,12 +120,14 @@ def test_zip_matches_folder_and_hides_answers(name):
 
 @pytest.mark.parametrize("name", ALL)
 def test_config_matches_schema(name):
-    cfg = yaml.safe_load((FIXTURES / name / "advantagescope.yaml").read_text())
+    cfg = yaml.safe_load((FIXTURES / name / "advantagescope.yaml").read_text(encoding="utf-8"))
     jsonschema.validate(cfg, SCHEMA)
 
 
 def test_example_config_matches_schema():
-    jsonschema.validate(yaml.safe_load((ROOT / "spec" / "advantagescope.example.yaml").read_text()), SCHEMA)
+    jsonschema.validate(
+        yaml.safe_load((ROOT / "spec" / "advantagescope.example.yaml").read_text(encoding="utf-8")), SCHEMA
+    )
 
 
 @pytest.mark.parametrize("name", VALID)

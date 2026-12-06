@@ -38,16 +38,16 @@ def test_init_then_build(tmp_path, capsys):
 def test_init_lists_frozen_mates_as_comments(tmp_path):
     cfg = tmp_path / "a.yaml"
     assert main(["init", str(FIXTURES / "frozen.zip"), "-o", str(cfg)]) == 0
-    text = cfg.read_text()
+    text = cfg.read_text(encoding="utf-8")
     assert "#   Revolute 7 (Revolute)" in text
     assert list(yaml.safe_load(text)["joints"]) == ["j_intake"]
 
 
 def test_init_refuses_to_overwrite(tmp_path, capsys):
     cfg = tmp_path / "a.yaml"
-    cfg.write_text("keep me")
+    cfg.write_text("keep me", encoding="utf-8", newline="\n")
     assert main(["init", str(FIXTURES / "coupled.zip"), "-o", str(cfg)]) == 1
-    assert cfg.read_text() == "keep me"
+    assert cfg.read_text(encoding="utf-8") == "keep me"
     assert "--force" in capsys.readouterr().err
 
 

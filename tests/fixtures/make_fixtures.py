@@ -142,7 +142,7 @@ def write_urdf(fx: Fixture, out: Path) -> None:
             lines.append(f'    <mimic joint="{j.mimic[0]}" multiplier="{num(j.mimic[1])}" offset="{num(j.mimic[2])}"/>')
         lines.append("  </joint>")
     lines.append("</robot>")
-    (out / "robot.urdf").write_text("\n".join(lines) + "\n")
+    (out / "robot.urdf").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def write_meshes(fx: Fixture, out: Path) -> None:
@@ -487,11 +487,13 @@ def main() -> None:
         out.mkdir()
         write_urdf(fx, out)
         write_meshes(fx, out)
-        (out / "advantagescope.yaml").write_text(fx.config)
+        (out / "advantagescope.yaml").write_text(fx.config, encoding="utf-8", newline="\n")
         if fx.expect_error is None:
-            (out / "expected.json").write_text(json.dumps(expected(fx), indent=2) + "\n")
+            (out / "expected.json").write_text(
+                json.dumps(expected(fx), indent=2) + "\n", encoding="utf-8", newline="\n"
+            )
         else:
-            (out / "expected_error.txt").write_text(fx.expect_error + "\n")
+            (out / "expected_error.txt").write_text(fx.expect_error + "\n", encoding="utf-8", newline="\n")
         with zipfile.ZipFile(HERE / f"{fx.name}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(out.rglob("*")):
                 if p.name in ("advantagescope.yaml", "expected.json", "expected_error.txt"):
@@ -509,7 +511,7 @@ def main() -> None:
                 "expect_warning_mentions": fx.expect_warning,
             }
         )
-    (HERE / "index.json").write_text(json.dumps(index, indent=2) + "\n")
+    (HERE / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(index)} fixtures to {HERE}")
 
 

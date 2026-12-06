@@ -285,8 +285,8 @@ def render_folder(
     """
     step = progress or (lambda _msg: None)
     try:
-        config = json.loads((folder / "config.json").read_text())
-        manifest = json.loads((folder / "manifest.json").read_text())
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise CadError(
             f"{folder} does not look like a cad2ascope build (config.json or manifest.json missing). Run 'cad2ascope build' first."

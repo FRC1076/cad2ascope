@@ -113,11 +113,11 @@ def test_generated_java_matches_golden(name):
     golden_dir = GOLDEN / name
     if os.environ.get("CAD2ASCOPE_UPDATE_GOLDEN"):
         golden_dir.mkdir(parents=True, exist_ok=True)
-        (golden_dir / "RobotModel.java").write_text(java)
-        (golden_dir / "RobotModelTest.java").write_text(test)
+        (golden_dir / "RobotModel.java").write_text(java, encoding="utf-8", newline="\n")
+        (golden_dir / "RobotModelTest.java").write_text(test, encoding="utf-8", newline="\n")
     assert (golden_dir / "RobotModel.java").is_file(), "run with CAD2ASCOPE_UPDATE_GOLDEN=1 and review the files"
-    assert java == (golden_dir / "RobotModel.java").read_text()
-    assert test == (golden_dir / "RobotModelTest.java").read_text()
+    assert java == (golden_dir / "RobotModel.java").read_text(encoding="utf-8")
+    assert test == (golden_dir / "RobotModelTest.java").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("year", YEARS)
@@ -228,8 +228,10 @@ def test_run_writes_code_and_keeps_hand_owned_files(tmp_path, capsys):
     gen = tmp_path / "src/main/java/frc/robot/generated/RobotModel.java"
     vis = tmp_path / "src/main/java/frc/robot/visualization/RobotVisualizer.java"
     assert gen.is_file() and (tmp_path / "src/test/java/frc/robot/generated/RobotModelTest.java").is_file()
-    assert "j_elevator_carriage" in gen.read_text() and "coupled.zip (sha256 " in gen.read_text()
+    assert "j_elevator_carriage" in gen.read_text(encoding="utf-8") and "coupled.zip (sha256 " in gen.read_text(
+        encoding="utf-8"
+    )
     assert "(yours to edit from now on)" in capsys.readouterr().out
-    vis.write_text("// edited by the software team")
+    vis.write_text("// edited by the software team", encoding="utf-8", newline="\n")
     assert main(args) == 0
-    assert vis.read_text() == "// edited by the software team"
+    assert vis.read_text(encoding="utf-8") == "// edited by the software team"

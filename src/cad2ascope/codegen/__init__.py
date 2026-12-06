@@ -388,7 +388,7 @@ def write(java: str, test: str, cfg, repo_root: Path) -> Written:
     out_java, out_test = repo_root / cfg.codegen.output, repo_root / cfg.codegen.test_output
     for path, text in ((out_java, java), (out_test, test)):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8", newline="\n")
     vis_dir = out_java.parent.parent / "visualization"
     created, kept = [], []
     for name, text in robot_code_templates(cfg.codegen.java_package, cfg.codegen.wpilib).items():
@@ -397,7 +397,7 @@ def write(java: str, test: str, cfg, repo_root: Path) -> Written:
             kept.append(path)
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            path.write_text(text, encoding="utf-8", newline="\n")
             created.append(path)
     return Written([out_java, out_test], created, kept)
 

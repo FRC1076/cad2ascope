@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def cfg(**overrides) -> dict:
-    data = yaml.safe_load((FIXTURES / "coupled" / "advantagescope.yaml").read_text())
+    data = yaml.safe_load((FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8"))
     for key, value in overrides.items():
         data[key] = value
     return data
@@ -30,7 +30,7 @@ def cfg(**overrides) -> dict:
 
 def build_with(tmp_path: Path, data: dict, fixture: str = "coupled"):
     path = tmp_path / "advantagescope.yaml"
-    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8", newline="\n")
     return build(FIXTURES / f"{fixture}.zip", path, tmp_path / "out", repo_root=tmp_path)
 
 
@@ -38,7 +38,7 @@ def build_with(tmp_path: Path, data: dict, fixture: str = "coupled"):
 
 
 def test_packaged_schema_matches_spec():
-    assert load_schema() == json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text())
+    assert load_schema() == json.loads((ROOT / "spec" / "advantagescope.schema.json").read_text(encoding="utf-8"))
 
 
 def test_example_config_loads():
@@ -70,7 +70,7 @@ def test_config_errors_are_readable(edit, needle):
 
 def test_bad_yaml_points_at_line(tmp_path):
     p = tmp_path / "advantagescope.yaml"
-    p.write_text("robot:\n  name: x\n\tfolder: Robot_x\n")
+    p.write_text("robot:\n  name: x\n\tfolder: Robot_x\n", encoding="utf-8", newline="\n")
     with pytest.raises(CadError, match="line 3"):
         load_config(p)
 
@@ -93,15 +93,15 @@ def test_listed_joint_missing_suggests_close_name(tmp_path):
 def test_fastened_mate_listed(tmp_path):
     data = cfg()
     data["joints"]["j_test"] = {"signal": "wrist"}
-    urdf = (FIXTURES / "coupled" / "robot.urdf").read_text()
+    urdf = (FIXTURES / "coupled" / "robot.urdf").read_text(encoding="utf-8")
     urdf = urdf.replace('name="j_wrist" type="revolute"', 'name="j_test" type="fixed"')
     folder = tmp_path / "export"
     folder.mkdir()
-    (folder / "robot.urdf").write_text(urdf)
+    (folder / "robot.urdf").write_text(urdf, encoding="utf-8", newline="\n")
     (folder / "meshes").symlink_to(FIXTURES / "coupled" / "meshes")
     data["joints"].pop("j_wrist")
     path = tmp_path / "c.yaml"
-    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8", newline="\n")
     with pytest.raises(CadError, match="j_test is a Fastened mate. Change it to Revolute or Slider"):
         build(folder, path, tmp_path / "out", repo_root=tmp_path)
 
@@ -189,7 +189,7 @@ def _zip(path: Path, files: dict[str, bytes]) -> Path:
 def test_zip_with_subfolder_and_package_paths(tmp_path):
     urdf = (
         (FIXTURES / "single_revolute" / "robot.urdf")
-        .read_text()
+        .read_text(encoding="utf-8")
         .replace('filename="meshes/', 'filename="package://bot/meshes/')
     )
     files = {"bot/robot.urdf": urdf.encode()}
@@ -215,7 +215,7 @@ def test_zip_without_urdf(tmp_path):
 
 
 def test_missing_mesh_file(tmp_path):
-    urdf = (FIXTURES / "single_revolute" / "robot.urdf").read_text()
+    urdf = (FIXTURES / "single_revolute" / "robot.urdf").read_text(encoding="utf-8")
     z = _zip(tmp_path / "x.zip", {"robot.urdf": urdf.encode()})
     with pytest.raises(CadError, match="missing the mesh file 'meshes/"):
         build(z, FIXTURES / "single_revolute" / "advantagescope.yaml", tmp_path / "out", repo_root=tmp_path)
@@ -239,9 +239,9 @@ def test_calibration_file_is_used(tmp_path):
         "cameraIntrinsics": {"rows": 3, "cols": 3, "type": 6, "data": [922.66, 0, 637.0, 0, 922.96, 406.0, 0, 0, 1]},
         "distCoeffs": {"rows": 1, "cols": 8, "type": 6, "data": [0] * 8},
     }
-    (cal_dir / "FRONT_LEFT Calibration.json").write_text(json.dumps(calibration))
+    (cal_dir / "FRONT_LEFT Calibration.json").write_text(json.dumps(calibration), encoding="utf-8", newline="\n")
     assert read_calibration(cal_dir / "FRONT_LEFT Calibration.json") == (1280, 800, 922.66, 922.96)
-    data = yaml.safe_load((FIXTURES / "nested_chain" / "advantagescope.yaml").read_text())
+    data = yaml.safe_load((FIXTURES / "nested_chain" / "advantagescope.yaml").read_text(encoding="utf-8"))
     data["cameras"]["photonvision_calibrations"] = "assets/photonvision"
     result = build_with(tmp_path, data, fixture="nested_chain")
     cams = {c.name: c for c in result.cameras}
@@ -253,7 +253,9 @@ def test_calibration_file_is_used(tmp_path):
 
 def test_fallback_fov_means_true_horizontal(tmp_path):
     result = build_with(
-        tmp_path, yaml.safe_load((FIXTURES / "nested_chain" / "advantagescope.yaml").read_text()), "nested_chain"
+        tmp_path,
+        yaml.safe_load((FIXTURES / "nested_chain" / "advantagescope.yaml").read_text(encoding="utf-8")),
+        "nested_chain",
     )
     cam = result.cameras[0]
     assert cam.hfov_deg == pytest.approx(70.0)
@@ -345,9 +347,11 @@ def test_ros_package_layout_resolves(tmp_path):
     pkg = tmp_path / "export" / "pkg_bot"
     (pkg / "urdf").mkdir(parents=True)
     (pkg / "meshes").mkdir()
-    (pkg / "urdf" / "pkg_bot.urdf").write_text(ONSHAPE_LIKE)
-    (pkg / "meshes" / "a.gltf").write_text("{}")
+    (pkg / "urdf" / "pkg_bot.urdf").write_text(ONSHAPE_LIKE, encoding="utf-8", newline="\n")
+    (pkg / "meshes" / "a.gltf").write_text("{}", encoding="utf-8", newline="\n")
     (tmp_path / "export" / "decoy").mkdir()
-    (tmp_path / "export" / "decoy" / "a.gltf").write_text("{}")  # same name elsewhere: must not be picked
+    (tmp_path / "export" / "decoy" / "a.gltf").write_text(
+        "{}", encoding="utf-8", newline="\n"
+    )  # same name elsewhere: must not be picked
     with load_export(tmp_path / "export") as export:
         assert export.resolve_mesh("package://pkg_bot/meshes/a.gltf") == (pkg / "meshes" / "a.gltf").resolve()

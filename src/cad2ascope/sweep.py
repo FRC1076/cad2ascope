@@ -251,7 +251,7 @@ def sweep_log(manifest: dict, position: Position | None = None, season: int | No
 
 def read_manifest(folder: Path) -> dict:
     try:
-        return json.loads((Path(folder) / "manifest.json").read_text())
+        return json.loads((Path(folder) / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise CadError(
             f"{folder} does not look like a cad2ascope build (manifest.json missing). Run 'cad2ascope build' first."

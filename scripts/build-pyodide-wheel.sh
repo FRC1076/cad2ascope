@@ -30,7 +30,8 @@ curl -fsSL "$URL" -o "$WORK/src.tar.gz"
 echo "$SHA  $WORK/src.tar.gz" | shasum -a 256 -c - >&2
 tar xzf "$WORK/src.tar.gz" -C "$WORK"
 
-PYODIDE=(uvx --from "pyodide-build==$PYODIDE_BUILD" pyodide)
+# Pyodide 314 is Python 3.14, and its cross-build files need the same Python on the host.
+PYODIDE=(uvx --python 3.14 --from "pyodide-build==$PYODIDE_BUILD" pyodide)
 "${PYODIDE[@]}" xbuildenv install "$PYODIDE_VERSION" >&2
 # nanobind's headers call fprintf without including <cstdio>, which only the WebAssembly compiler notices.
 (cd "$WORK/fast_simplification-$VERSION" &&

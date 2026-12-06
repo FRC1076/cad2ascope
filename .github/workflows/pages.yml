@@ -32,6 +32,7 @@ jobs:
         with:
           enable-cache: true
       - name: Compile fast-simplification for Pyodide
+        shell: bash  # with pipefail, so a failed build stops here
         run: scripts/build-pyodide-wheel.sh "$RUNNER_TEMP/fs" | tail -n 1 > "$RUNNER_TEMP/fs-wheel.txt"
       - name: Build the site
         run: uv run --locked python scripts/build-web-test.py --fs-wheel "$(cat "$RUNNER_TEMP/fs-wheel.txt")" --out _site

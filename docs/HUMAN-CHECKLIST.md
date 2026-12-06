@@ -145,7 +145,7 @@ A student who did not help build the tool runs "Update the model" and "View the 
 
 With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built folder (P4, "Drive the model with a gamepad"), connect AdvantageScope with **File > Connect to Simulator**, drive around the field in a 3D Field tab, and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer. Note whether the gamepad's layout matched the table, since controllers report differently. Everything else was checked without a gamepad on 2026-12-02 (PLAN §6.8).
 
-**Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the v0.4.0 install command (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
+**Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the v0.4.1 install command (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
 
 ## 12. Software lead: open decisions
 

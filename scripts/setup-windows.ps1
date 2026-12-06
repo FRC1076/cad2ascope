@@ -23,7 +23,7 @@ param(
     [switch]$Dev,             # also set up for cad2ascope development
     [switch]$NoShortcut,      # don't make the desktop shortcut
     [switch]$NoDrive,         # leave out the gamepad drive extra (pyntcore, pygame-ce)
-    [string]$From = 'git+https://github.com/FRC1076/cad2ascope@v0.4.0',  # the pinned release; a folder for testing
+    [string]$From = 'git+https://github.com/FRC1076/cad2ascope@v0.4.1',  # the pinned release; a folder for testing
     [int]$WpilibYear = 2026,
     [switch]$ForceGitInstall  # for CI: install MinGit even when git is already present
 )

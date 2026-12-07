@@ -67,7 +67,7 @@ There are two other ways in:
 **Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo, with a mirror on GitHub Pages (`frc1076.github.io/cad2ascope`) for other teams. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
 - It needs no server, keeps no data, and has no analytics.
 - Pyodide's files load from its CDN (jsDelivr), or from the site itself if the district blocks the CDN (step 0 checks this).
-- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
+- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; [cloudflare-secrets.md](cloudflare-secrets.md) says how to add them. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
 
 ## Step 0 results (2026-11-29)
 

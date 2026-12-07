@@ -1,5 +1,5 @@
 # Publish the browser test page (web/pyodide-test/, docs/web-preview-plan.md) to GitHub Pages, and to Cloudflare
-# Pages when the repo has the two Cloudflare secrets. Both copies are the same static folder built by
+# Pages when the repo has the two Cloudflare secrets (docs/cloudflare-secrets.md). Both copies are the same static folder built by
 # scripts/build-web-test.py; the native hashes the page compares against come from this Linux runner.
 name: Publish web pages
 

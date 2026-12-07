@@ -64,10 +64,10 @@ There are two other ways in:
 - **Upload a config file**, for a branch, an unlisted robot, or another team.
 - **No config:** the page runs `init`'s logic to make a starter config from the export (every `j_` mate becomes a signal) and offers it for download. That's useful at the start of a season.
 
-**Hosting.** A static site on GitHub Pages, from the public cad2ascope repo:
+**Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
 - It needs no server, keeps no data, and has no analytics.
 - Pyodide's files load from its CDN (jsDelivr), or from the site itself if the district blocks the CDN (step 0 checks this).
-- Pages builds on a public repo use free Actions minutes, and Pages can also publish from a branch with no build step.
+- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
 
 ## Step 0 results (2026-11-29)
 
@@ -119,8 +119,18 @@ When it opens, the page checks it can reach jsDelivr, its own copy of Pyodide, `
 
 **Native Linux and native macOS build different `.glb` files.** On github.io the native hashes come from the Linux runner that built the site; on pages.dev (deployed by hand) they came from the Mac. The browser matched the Mac on all 11 files, but on github.io the three `.glb` files differed. Comparing the two `build-info.json` files shows that native Linux and native macOS agree on `config.json`, `manifest.json` (which records the `.glb` sizes, so the sizes are equal), `report.md`, all five previews and the fast-simplification check, and differ only in the `.glb` bytes. This was already true before this page: the workflow builds on Linux, so its `.glb` files are not byte for byte what `cad2ascope build` makes on a team Mac, against the rule in CLAUDE.md. The golden-file tests don't catch it, because they check `config.json` and the Java, not the `.glb` files. It is likely last-bit differences in vertex positions or normals; the step 0 normal rounding fixed the same kind of noise between Pyodide and macOS. It needs its own fix and a test that hashes the `.glb` files on both CI platforms.
 
+*Fixed 2026-12-06 in #38: `meshes.glb_bytes` now writes each mesh in a canonical order, and CI checks the `.glb` hashes on Linux and Windows.*
+
+**On the district network (2026-12-07).** A student tried both links on the district network:
+- **github.io was blocked** by the filter.
+- **pages.dev opened**, and the test passed: 11 of 11 files matched byte for byte, the fast-simplification check matched, and the zero-pose check was clean.
+- From pages.dev the page reached **jsDelivr**, its own copy of Python, and **raw.githubusercontent.com**. Only the github.io copy was "not reached".
+- The computer was a Mac with 10 cores and 16 GB reporting Chrome 158. Python loaded from jsDelivr in 1.2 s, and the whole test took 8.5 s: the build 0.02 s, five previews 3.6 s, and 470 MB of WebAssembly memory.
+
+So **the real page goes on Cloudflare Pages (pages.dev), not GitHub Pages**, unless Bill chooses otherwise (decision 2 below). jsDelivr gets through, so the site's own copy of Pyodide isn't needed on this network. It stays as a fallback for other schools' filters. raw.githubusercontent.com gets through too, so reading robot configs from the public repos works as planned.
+
 **Still to do with the test page:**
-- Open both links on school Wi-Fi, on a district MacBook and a team laptop, run the test, and paste the results back. That answers whether jsDelivr, github.io and pages.dev get through the filter.
+- A team laptop (Windows) on school Wi-Fi has not been tried yet.
 - The page builds only the tiny test robot. Timing a real robot needs its config. A next version could take a zip and a config file, as the real page will.
 
 ## Hard parts, and how the plan handles them
@@ -158,7 +168,7 @@ Each step is a pull request, with a stop for Bill's review.
 Errors show cad2ascope's own message, with a link to the matching P5 row. The page has to work on a phone-width screen and on a district MacBook.
 
 **3. Publish and document.**
-- GitHub Pages for `web/`, and the wheel built by a release job.
+- Cloudflare Pages for `web/`, and the wheel built by a release job.
 - A new procedure, "P6. Check an export in the browser", plus a lab sheet.
 - P4 gets a note on viewing a downloaded model.
 - The README gets a link, so other teams can use the page without setting anything up.
@@ -175,6 +185,6 @@ Errors show cad2ascope's own message, with a link to the matching P5 row. The pa
 ## Decisions for Bill
 
 1. Build this after step 0, before the form, after it, or not at all?
-2. Host it on the public cad2ascope repo's GitHub Pages, so other teams can use it too?
+2. Host it on Cloudflare Pages (`cad2ascope.pages.dev`), from your Cloudflare account, so other teams can use it too? GitHub Pages is blocked on the district network (2026-12-07). Keep the github.io copy as a mirror for other teams, or turn it off?
 3. The browser output for real robots is within about 0.06% of the workflow's, not identical. Is "viewing only" acceptable for the downloaded model?
 4. Which robots go in the page's built-in list (for example the 2025 and 2026 repos), and from which branch?

@@ -1,6 +1,6 @@
 # Plan: a browser version that builds the model with no GitHub
 
-*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. Nothing else is built yet. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. A test page for the district network checks is published (2026-12-06; see "Test page"). Steps 1 to 4 are not built yet. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
 
 ## Goal
 
@@ -64,10 +64,10 @@ There are two other ways in:
 - **Upload a config file**, for a branch, an unlisted robot, or another team.
 - **No config:** the page runs `init`'s logic to make a starter config from the export (every `j_` mate becomes a signal) and offers it for download. That's useful at the start of a season.
 
-**Hosting.** A static site on GitHub Pages, from the public cad2ascope repo:
+**Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo, with a mirror on GitHub Pages (`frc1076.github.io/cad2ascope`) for other teams. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
 - It needs no server, keeps no data, and has no analytics.
 - Pyodide's files load from its CDN (jsDelivr), or from the site itself if the district blocks the CDN (step 0 checks this).
-- Pages builds on a public repo use free Actions minutes, and Pages can also publish from a branch with no build step.
+- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; [cloudflare-secrets.md](cloudflare-secrets.md) says how to add them. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
 
 ## Step 0 results (2026-11-29)
 
@@ -95,7 +95,43 @@ Configs had no joints yet (the CAD edits are not done), so each run made one pre
 **Still open from step 0:**
 - timing and memory in Chrome on a team laptop (the 2025 robot's 2.3 GB is the one to watch);
 - whether the district network blocks jsDelivr;
-- what Coarse exports change (needs a person in Onshape).
+- what Coarse exports change (needs a person in Onshape). *Answered 2026-12-06: about half the zip size and half the source triangles, with the same built model; see `docs/phase0-findings.md`.*
+
+## Test page (2026-12-06)
+
+A small page, `web/pyodide-test/`, answers the network and laptop questions above without building the real page first. It is published in two places, so it also shows which host the district filter lets through:
+- GitHub Pages: https://frc1076.github.io/cad2ascope/pyodide-test/
+- Cloudflare Pages: https://cad2ascope.pages.dev/pyodide-test/
+
+When it opens, the page checks it can reach jsDelivr, its own copy of Pyodide, `raw.githubusercontent.com` and the other copy of itself. **Run the test** then loads Pyodide in a Web Worker, builds and draws the `nested_chain` test robot with the unchanged `build()` and `render_folder()`, and compares every file with the native build made when the site was built. It also checks fast-simplification on a 20,480-triangle sphere, because the test robot's meshes are too small to need reducing. The last box holds the results as text to paste back.
+
+**How it is built.**
+- `scripts/build-pyodide-wheel.sh` compiles fast-simplification for Pyodide, from the source release checked against PyPI's hash. pyodide-build downloads its cross-build files and Emscripten by itself, so it runs on a GitHub runner or a Mac with no admin rights.
+- `scripts/build-web-test.py` assembles the site: the page, the cad2ascope wheel from the checkout, trimesh's wheel as pinned in `uv.lock`, the compiled wheel, the test robot, the native file hashes, and a 31 MB copy of the Pyodide files the page uses (each package checked against `pyodide-lock.json`). The copy is what the page falls back to if jsDelivr is blocked.
+- `.github/workflows/pages.yml` runs both scripts and publishes to GitHub Pages. If the repo has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, it also publishes to Cloudflare Pages with wrangler. Without them it skips that step, and the pages.dev copy only changes when someone runs wrangler by hand.
+
+**Changes from step 0, found while building it:**
+- Pyodide 314 runs only in **module** workers (`new Worker(url, {type: "module"})`); a classic worker fails with "Classic web workers are not supported". The core file is now `pyodide.asm.mjs`, not `pyodide.asm.js`.
+- The build now imports **jinja2**: the sweep log, added after step 0, imports `cad2ascope.codegen` for its quaternion rule. Pyodide includes jinja2, so the page loads it too (about 0.2 MB).
+- The cad2ascope wheel says `Requires-Python <3.13`, and Pyodide is Python 3.14, so micropip refuses it. The page unpacks the wheel onto `sys.path` instead. The code runs unchanged.
+
+**Results in the desktop app's browser pane (Chromium, Apple M5), served from a local copy of the site:** with Pyodide from jsDelivr, the whole test took 16.0 s, of which the build was 0.02 s and five previews 3.5 s; Python's memory was 470 MB. All 11 files matched the native macOS build byte for byte, and so did the fast-simplification check (2,000 triangles, same faces and points). Loading Pyodide from the site's own copy worked as well. A first run with the pane in the background drew the previews about 5 times more slowly, so a background tab is not a fair timing.
+
+**Native Linux and native macOS build different `.glb` files.** On github.io the native hashes come from the Linux runner that built the site; on pages.dev (deployed by hand) they came from the Mac. The browser matched the Mac on all 11 files, but on github.io the three `.glb` files differed. Comparing the two `build-info.json` files shows that native Linux and native macOS agree on `config.json`, `manifest.json` (which records the `.glb` sizes, so the sizes are equal), `report.md`, all five previews and the fast-simplification check, and differ only in the `.glb` bytes. This was already true before this page: the workflow builds on Linux, so its `.glb` files are not byte for byte what `cad2ascope build` makes on a team Mac, against the rule in CLAUDE.md. The golden-file tests don't catch it, because they check `config.json` and the Java, not the `.glb` files. It is likely last-bit differences in vertex positions or normals; the step 0 normal rounding fixed the same kind of noise between Pyodide and macOS. It needs its own fix and a test that hashes the `.glb` files on both CI platforms.
+
+*Fixed 2026-12-06 in #38: `meshes.glb_bytes` now writes each mesh in a canonical order, and CI checks the `.glb` hashes on Linux and Windows.*
+
+**On the district network (2026-12-07).** A student tried both links on the district network:
+- **github.io was blocked** by the filter.
+- **pages.dev opened**, and the test passed: 11 of 11 files matched byte for byte, the fast-simplification check matched, and the zero-pose check was clean.
+- From pages.dev the page reached **jsDelivr**, its own copy of Python, and **raw.githubusercontent.com**. Only the github.io copy was "not reached".
+- The computer was a Mac with 10 cores and 16 GB reporting Chrome 158. Python loaded from jsDelivr in 1.2 s, and the whole test took 8.5 s: the build 0.02 s, five previews 3.6 s, and 470 MB of WebAssembly memory.
+
+So **the real page goes on Cloudflare Pages (pages.dev)**, with github.io kept as a mirror for other teams (decision 2, decided 2026-12-07). jsDelivr gets through, so the site's own copy of Pyodide isn't needed on this network. It stays as a fallback for other schools' filters. raw.githubusercontent.com gets through too, so reading robot configs from the public repos works as planned.
+
+**Still to do with the test page:**
+- A team laptop (Windows) on school Wi-Fi has not been tried yet.
+- The page builds only the tiny test robot. Timing a real robot needs its config. A next version could take a zip and a config file, as the real page will.
 
 ## Hard parts, and how the plan handles them
 
@@ -132,7 +168,7 @@ Each step is a pull request, with a stop for Bill's review.
 Errors show cad2ascope's own message, with a link to the matching P5 row. The page has to work on a phone-width screen and on a district MacBook.
 
 **3. Publish and document.**
-- GitHub Pages for `web/`, and the wheel built by a release job.
+- Cloudflare Pages for `web/`, and the wheel built by a release job.
 - A new procedure, "P6. Check an export in the browser", plus a lab sheet.
 - P4 gets a note on viewing a downloaded model.
 - The README gets a link, so other teams can use the page without setting anything up.
@@ -149,6 +185,6 @@ Errors show cad2ascope's own message, with a link to the matching P5 row. The pa
 ## Decisions for Bill
 
 1. Build this after step 0, before the form, after it, or not at all?
-2. Host it on the public cad2ascope repo's GitHub Pages, so other teams can use it too?
+2. ~~Where to host it?~~ *Decided by Bill, 2026-12-07:* Cloudflare Pages (`cad2ascope.pages.dev`) is the main site, because the district blocks github.io. The github.io copy stays as a mirror for other teams. `.github/workflows/pages.yml` publishes both from the same build.
 3. The browser output for real robots is within about 0.06% of the workflow's, not identical. Is "viewing only" acceptable for the downloaded model?
 4. Which robots go in the page's built-in list (for example the 2025 and 2026 repos), and from which branch?

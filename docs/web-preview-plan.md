@@ -64,7 +64,7 @@ There are two other ways in:
 - **Upload a config file**, for a branch, an unlisted robot, or another team.
 - **No config:** the page runs `init`'s logic to make a starter config from the export (every `j_` mate becomes a signal) and offers it for download. That's useful at the start of a season.
 
-**Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
+**Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo, with a mirror on GitHub Pages (`frc1076.github.io/cad2ascope`) for other teams. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
 - It needs no server, keeps no data, and has no analytics.
 - Pyodide's files load from its CDN (jsDelivr), or from the site itself if the district blocks the CDN (step 0 checks this).
 - The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
@@ -127,7 +127,7 @@ When it opens, the page checks it can reach jsDelivr, its own copy of Pyodide, `
 - From pages.dev the page reached **jsDelivr**, its own copy of Python, and **raw.githubusercontent.com**. Only the github.io copy was "not reached".
 - The computer was a Mac with 10 cores and 16 GB reporting Chrome 158. Python loaded from jsDelivr in 1.2 s, and the whole test took 8.5 s: the build 0.02 s, five previews 3.6 s, and 470 MB of WebAssembly memory.
 
-So **the real page goes on Cloudflare Pages (pages.dev), not GitHub Pages**, unless Bill chooses otherwise (decision 2 below). jsDelivr gets through, so the site's own copy of Pyodide isn't needed on this network. It stays as a fallback for other schools' filters. raw.githubusercontent.com gets through too, so reading robot configs from the public repos works as planned.
+So **the real page goes on Cloudflare Pages (pages.dev)**, with github.io kept as a mirror for other teams (decision 2, decided 2026-12-07). jsDelivr gets through, so the site's own copy of Pyodide isn't needed on this network. It stays as a fallback for other schools' filters. raw.githubusercontent.com gets through too, so reading robot configs from the public repos works as planned.
 
 **Still to do with the test page:**
 - A team laptop (Windows) on school Wi-Fi has not been tried yet.
@@ -185,6 +185,6 @@ Errors show cad2ascope's own message, with a link to the matching P5 row. The pa
 ## Decisions for Bill
 
 1. Build this after step 0, before the form, after it, or not at all?
-2. Host it on Cloudflare Pages (`cad2ascope.pages.dev`), from your Cloudflare account, so other teams can use it too? GitHub Pages is blocked on the district network (2026-12-07). Keep the github.io copy as a mirror for other teams, or turn it off?
+2. ~~Where to host it?~~ *Decided by Bill, 2026-12-07:* Cloudflare Pages (`cad2ascope.pages.dev`) is the main site, because the district blocks github.io. The github.io copy stays as a mirror for other teams. `.github/workflows/pages.yml` publishes both from the same build.
 3. The browser output for real robots is within about 0.06% of the workflow's, not identical. Is "viewing only" acceptable for the downloaded model?
 4. Which robots go in the page's built-in list (for example the 2025 and 2026 repos), and from which branch?

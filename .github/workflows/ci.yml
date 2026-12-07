@@ -42,7 +42,7 @@ jobs:
           uv run ruff format --check .
       - name: Test (generated Java is compiled and its JUnit tests run, against WPILib 2026 and 2027)
         run: |
-          export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
+          export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1 CAD2ASCOPE_REQUIRE_NODE=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
           uv run pytest
 

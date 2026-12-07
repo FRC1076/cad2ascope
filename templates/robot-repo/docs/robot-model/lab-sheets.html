@@ -61,9 +61,9 @@
   <header><h1>P2. Update the model</h1><span class="meta">Any student &middot; whenever CAD changes &middot; ~2 minutes of clicks</span></header>
   <ol>
     <li>Onshape: <code>AdvantageScope</code> configuration, Named Position <code>ascope_zero</code> &rarr; right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Coarse, rigid subassemblies <b>off</b> &rarr; download.</li>
-    <li>GitHub: new branch &rarr; <code>cad/drops/</code> &rarr; Add file &rarr; Upload files &rarr; <b>one</b> zip &rarr; commit.</li>
-    <li>Wait about 5 minutes. The workflow replaces the zip with the new model on your branch.</li>
-    <li>Read the report on the Actions run page, top to bottom:
+    <li><b>GitHub:</b> new branch &rarr; <code>cad/drops/</code> &rarr; Add file &rarr; Upload files &rarr; <b>one</b> zip &rarr; commit. The workflow replaces the zip with the new model on your branch in about 5 minutes.<br>
+      <b>Or the form</b> (if your team has one): pick the robot, &ldquo;What changed?&rdquo; in one line, <b>no names</b> &rarr; upload the zip &rarr; Submit. Email 1: &ldquo;export received&rdquo; with a number. Email 2 in 5&ndash;10 minutes: ready for review, robot code changes needed (&rarr; programmer), or build failed (&rarr; fix in Onshape, submit again).</li>
+    <li>Read the report (the Actions run page, or the pull request from the form), top to bottom:
       <ul>
         <li>First line says <b>Robot code changes needed</b>? &rarr; do P3.</li>
         <li>Preview images: everything attached and in place?</li>
@@ -72,9 +72,9 @@
         <li>Warnings.</li>
       </ul>
     </li>
-    <li>Open a pull request from your branch; the software lead or a mentor reviews and merges. Nothing merges by itself.</li>
+    <li>GitHub route: open a pull request from your branch. Either way, the software lead or a mentor reviews and merges. Nothing merges by itself.</li>
   </ol>
-  <div class="box warn">Run failed? Open it in Actions, find the red X step, look up the message on the P5 sheet.</div>
+  <div class="box warn">Build failed? The form&rsquo;s email quotes the message; on GitHub, open the run in Actions and find the red X step. Look up the message on the P5 sheet.</div>
   <footer>Full version: docs/robot-model/P2-update-model.md</footer>
 </section>
 

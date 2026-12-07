@@ -75,6 +75,7 @@ Then choose **File > Connect to Simulator** in AdvantageScope ([P4](templates/ro
 ## Documentation
 
 - [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P5) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html), meant to be copied into a robot repo's `docs/`.
+- [Google Form for sending exports](templates/drop-form/SETUP.md): a mentor's setup, so students without a GitHub account can update the model ([plan](docs/drop-form-plan.md)).
 - [Implementation plan](docs/PLAN.md) and [decisions](docs/DECISIONS.md).
 - How it was verified: [Phase 0 findings](docs/phase0-findings.md) (Onshape export format, AdvantageScope's math, read from its source), [mesh reduction](docs/phase2-results.md), [API fetch](docs/phase4-notes.md), [generated code](docs/phase3-notes.md), [CI](docs/phase5-notes.md).
 - [Items that still need a person](docs/HUMAN-CHECKLIST.md).

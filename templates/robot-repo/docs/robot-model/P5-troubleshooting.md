@@ -42,6 +42,19 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 | A camera moved a lot in the report | The `cam_` connector or the camera mount changed in CAD | Check with the vision lead before merging |
 | The pull request fails `./gradlew test` | A joint or signal changed | Do [P3](P3-add-mechanism.md) |
 
+## Emails from the robot model form
+
+Only if your team uses the form (P2, step 2B). A "build failed" email quotes one of the messages above.
+
+| Email subject | What it means | Fix |
+| --- | --- | --- |
+| `we could not use your file` | The upload was not one zip with a `.urdf` inside, or was too big. The email says which. Nothing reached GitHub | Upload the zip Onshape downloaded (URDF, GLTF, Coarse), unchanged |
+| `not sent` | Your address is not on the form's list of team members | Ask a mentor to add it |
+| `build failed` | cad2ascope stopped with one of the messages above | Fix it in Onshape and submit again |
+| `robot code test failed` | The model built, but the robot code's tests failed with it | Forward the email to a programmer |
+| `something went wrong` | The form could not send the zip to GitHub | Tell a mentor the submission number; they check the script's Executions page |
+| `no result` | The build did not report back within an hour | Tell a mentor the submission number; they check Actions in the robot repo |
+
 ## Only for the Onshape API route (set aside for now)
 
 These come only from the route that exports with an API key, which teams do not use yet.

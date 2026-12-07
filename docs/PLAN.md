@@ -342,6 +342,7 @@ GitHub Actions is the main route because it works from any browser, including di
 | Machine | How a student runs it | Needs installed | Uses the API key |
 | --- | --- | --- | --- |
 | District MacBook | Upload an Onshape URDF zip to `cad/drops/` on a branch in the GitHub web UI | Nothing | No |
+| District MacBook, form route (an option; built 2026-12-06, not piloted) | Submit the zip on the team's Google Form and pick the robot; no GitHub account | Nothing | No |
 | District MacBook, API route (set aside) | GitHub, Actions tab, "Update robot model", Run workflow | Nothing | Yes, through repo secrets |
 | Team Windows laptop | `./gradlew updateRobotModel`, or `cad2ascope run` in a terminal | WPILib, `uv` | Optional; a manual zip works without it |
 | Team laptop or mentor computer, checking CAD only | `cad2ascope app`: a page in the browser builds the model, previews and report (no robot code) | `uv` | No |
@@ -361,6 +362,8 @@ GitHub Actions is the main route because it works from any browser, including di
 *[As built in Phase 5, see `docs/phase5-notes.md`:]* the workflow runs one command, `cad2ascope ci`, then `./gradlew test`. A zip dropped on a branch other than the default branch is processed and the result committed back onto that branch, so the student's own pull request updates; every other run opens or updates `robot-model/update`. If `./gradlew test` fails the pull request still opens and the job then fails, because an added or removed joint is meant to break the build until the subsystems catch up (§9 P3). Preview renders and the zero-pose check (§10.3 item 2) are in the pull request body.
 
 A typical run should take 5 to 15 minutes (*[Changed 2026-11-29, Bill:]* about a minute in the test repo with a dropped zip), almost all of it Onshape's translation time. *[Phase 0 measured]* the 2026 robot's API export at 63 s of translation and 74 s including download, so most of a CI run will be installing tools and running `./gradlew test`.
+
+*[Added 2026-12-06, see `docs/drop-form-plan.md`, "As built":]* a third trigger, `repository_dispatch` of type `cad-drop`, serves the Google Form route. The form's Apps Script (`templates/drop-form/`) finds the repo for the student's "Which robot?" choice, uploads the zip to that repo's draft release `cad-drops` and sends the event with a random submission id, the part count and a title. The workflow downloads the zip into `cad/drops/` and then runs exactly as for any other default-branch run: `cad2ascope ci`, `./gradlew test`, and the pull request `robot-model/update`, titled with the student's "What changed?" line. At the end, even after a failure, it leaves `result-<id>.json` (ready, code changes, tests failed, no change, or failed with cad2ascope's `Error:` lines) in the same draft release and deletes the upload; the script emails that result to the student. The push trigger and the drop route are unchanged.
 
 ### 8.2 Local route on team laptops
 
@@ -393,6 +396,8 @@ Five short procedures cover every student task. Each one becomes a page in the r
 ### P2. Update the model (any student, about 2 minutes of clicks)
 
 *[Changed 2026-11-29, Bill:]* P2 is now the zip drop: export from Onshape at `ascope_zero`, upload the zip to `cad/drops/` on a branch, wait for the workflow, read the report, open a pull request. The steps below are the original API version, set aside.
+
+*[Added 2026-12-06:]* P2 now offers the Google Form as an option next to the GitHub upload (decision #28), for teams that set one up (`templates/drop-form/SETUP.md`): pick the robot, submit the zip, get a "received" email and then a result email with the pull request link.
 
 1. In Onshape, put the robot in the `ascope_zero` position and create a Version with a clear name ("Week 4, new intake plates").
 2. In the robot repo on GitHub, open Actions, choose "Update robot model", and click Run workflow.

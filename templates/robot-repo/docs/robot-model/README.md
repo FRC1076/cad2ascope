@@ -13,7 +13,7 @@ The robot's 3D model in AdvantageScope comes straight from the Onshape main asse
 What lives where in this repo:
 
 - `cad/advantagescope.yaml`: settings (which mates move, signal names, mesh budget, cameras).
-- `cad/drops/`: upload an Onshape export zip here to update the model (P2).
+- `cad/drops/`: upload an Onshape export zip here to update the model (P2). Students without a GitHub account can send the zip through the robot model form instead, if the team has one.
 - `assets/advantagescope/Robot_*/`: the model AdvantageScope loads. Generated; do not edit.
 - `src/main/java/frc/robot/generated/RobotModel.java` and its test: generated; do not edit.
 - `src/main/java/frc/robot/visualization/`: `RobotVisualizer` and `SweepRobotModel`, written once and then owned by the software subteam.

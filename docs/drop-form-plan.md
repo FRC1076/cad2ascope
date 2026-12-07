@@ -1,6 +1,6 @@
 # Plan: a Google Form for updating the model
 
-*Proposal, 2026-11-29. Nothing here is built yet. Bill decides; see "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Steps 1 to 3 built 2026-12-06 (see "As built" at the end); step 0's Google checks and the step 4 pilot are still to do. Bill decided the open questions on 2026-12-06 (DECISIONS #28 to #32): the form is an option, not the main route; Bill's Google account owns it and Bill owns the token; anyone in the district may submit; one form serves every robot through "Which robot?".*
 
 ## Goal
 
@@ -97,3 +97,31 @@ Each step is a pull request, with a stop for Bill's review, as with the phases.
 3. Limit submissions to a list of team members, or anyone in the district?
 4. Who owns the GitHub token: you, or a separate bot account for the team?
 5. Until the form exists, should P2 (pull request #14) say that exports over 25 MiB must go to a programmer?
+
+## As built (2026-12-06)
+
+Steps 1 to 3 are built. Nothing has run against Google or GitHub yet: no form or script exists in anyone's account, and the first real run is HUMAN-CHECKLIST item 21. Files:
+- `templates/drop-form/Code.gs` and `appsscript.json`: the script and its manifest.
+- `templates/drop-form/SETUP.md`: the mentor's procedure (form, script, token, triggers, test).
+- `templates/robot-repo/.github/workflows/update-robot-model.yml`: the form steps.
+- `templates/robot-repo/docs/robot-model/P2-update-model.md` (step 2A), P5 ("Emails from the robot model form"), the lab sheet and the procedures README.
+- `tests/test_drop_form.py`: the script's checks run under Node (skipped without Node; this repo's CI requires it), plus checks that the script and the workflow agree on every name, and that no student detail goes into a GitHub request.
+
+### Where it differs from the proposal above, and why
+
+1. **`repository_dispatch`, not `workflow_dispatch` inputs.** With dispatch inputs the token needs Actions: write as well as Contents. A `repository_dispatch` event needs only Contents: write, the same permission as the release assets, so the token has one permission. GitHub's [table of permissions for fine-grained tokens](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens) lists Contents for `POST /repos/{owner}/{repo}/dispatches`, for listing and creating releases, and for listing, reading and deleting release assets (checked 2026-12-06). Uploading an asset is not in the table; the release docs say anyone with push access can manage releases, and SETUP's test confirms it. The event runs the workflow file on the default branch only ([events that trigger workflows](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#repository_dispatch)), which is where dispatch runs already go. The payload is `{id, parts, title}`: 3 of the 10 top-level properties allowed, far under 64 KB.
+2. **The workflow reports the result; the script does not look for runs.** Finding a run by its name needs Actions: read. Instead the workflow's last steps (`if: always()`) put `result-<id>.json` in the same draft release, and the script's 5-minute trigger reads it, emails the student, and deletes it. The `run-name` still shows the submission id, so a mentor can find the run.
+3. **No sheet.** Pending submissions are Script Properties (`pending:<id>`, one key each, so two triggers never overwrite each other's list). Who sent which number is in the form's own Responses tab and the emails.
+4. **The zip is checked without loading it.** The script reads the last 1 MB of the Drive file through the Drive API's Range header, finds the zip's file list, and requires a `.urdf` in it. Parts over 40 MB are also read by byte range, so a big zip never sits in the script's memory at once. A Coarse export under 40 MB goes up as one asset straight from Drive.
+5. **The title is the student's "What changed?" line**, one line of at most 72 characters after "Robot model: ", or the submission number if blank. The workflow uses it for the pull request title and commit message; it never reaches a shell.
+6. **One form for every robot** (decision #32). A required "Which robot?" multiple-choice question picks the repo through the Script Property `ROBOTS` (`2026 robot = FRC1076/2026-Competition; …`). One token covers all the robot repos, which must share an owner. Each repo has its own `cad-drops` release, and each pending submission remembers its repo. The robot's name is never sent to GitHub.
+7. **Failure emails quote cad2ascope's `Error:` lines.** The workflow's build step copies its output to a file (with `pipefail`, so the step still fails), and the result file carries those lines. The success emails point to the pull request, whose body is the report.
+
+### Limits, confirmed 2026-12-06
+- GitHub: a release asset must be under 2 GiB, and a release holds up to 1000 ([About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)). Only users with push access see draft releases in the list ([Releases API](https://docs.github.com/en/rest/releases/releases)). A downloaded asset may come back as 200 or a 302 redirect; the script follows the redirect without the token ([Release assets API](https://docs.github.com/en/rest/releases/assets)). The contents API names no upload limit, but reads over 100 MB are unsupported and the Git blob API reads up to 100 MB ([contents](https://docs.github.com/en/rest/repos/contents), [blobs](https://docs.github.com/en/rest/git/blobs)), which is one more reason the zip goes to a release and not to `cad/drops/`.
+- Apps Script ([quotas](https://developers.google.com/apps-script/guides/services/quotas)): 50 MB per web request sent and received, 6 minutes per run, 20,000 (personal) or 100,000 (Workspace) web requests a day, 100 or 1,500 email recipients a day, 9 KB per property and 500 KB per property store.
+
+### Still open
+- Step 0's Google checks: whether the district allows a file-upload question and which size; whether a 100 MB file goes up in parts within 6 minutes (only matters for a zip over 40 MB).
+- A third submission while one is building and one is waiting cancels the waiting one (the workflow's concurrency group); its student gets "no result" after an hour. SETUP and P2 tell students to wait for the result email before resubmitting.
+- Decisions #28 to #32: decided 2026-12-06 (see the note at the top).

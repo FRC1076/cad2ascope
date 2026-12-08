@@ -216,14 +216,15 @@ def parse_urdf(text: str, source: str = "robot.urdf") -> Robot:
             raise CadError(
                 f"Part {j.child!r} is attached to two moving paths (mates {other.name!r} and {j.name!r}). "
                 "That is a closed loop, like a four-bar linkage, which URDF cannot describe. "
-                "In the AdvantageScope export configuration, fasten all but one joint of the loop (PLAN §4 C4)."
+                "In the AdvantageScope export configuration, fasten all but one joint of the loop, so only one joint of it moves."
             )
         parent_joint[j.child] = j
 
     roots = [name for name in links if name not in parent_joint]
     if not roots:
         raise CadError(
-            "Every part has a parent, so the mates form a loop. Fasten one joint of the loop in the export configuration (PLAN §4 C4)."
+            "Every part has a parent, so the mates form a loop. Fasten one joint of the loop in the export configuration. "
+            "A closed loop is a linkage, like a four-bar, whose parts connect back to each other; AdvantageScope can only move parts that hang from the robot in a chain, so only one joint of a loop can move."
         )
     if len(roots) > 1:
         shown = ", ".join(repr(r) for r in roots[:6]) + (" ..." if len(roots) > 6 else "")
@@ -244,6 +245,7 @@ def parse_urdf(text: str, source: str = "robot.urdf") -> Robot:
     if stranded:  # only possible with a cycle that does not include the root
         raise CadError(
             f"Parts {', '.join(repr(s) for s in stranded[:6])} are in a closed loop of mates. "
-            "Fasten one joint of the loop in the export configuration (PLAN §4 C4)."
+            "Fasten one joint of the loop in the export configuration. "
+            "A closed loop is a linkage, like a four-bar, whose parts connect back to each other; AdvantageScope can only move parts that hang from the robot in a chain, so only one joint of a loop can move."
         )
     return robot

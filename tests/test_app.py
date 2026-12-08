@@ -85,7 +85,7 @@ def test_page_needs_the_token(app):
     status, _, _ = app.request("/", token=False)
     assert status == 403
     status, body, headers = app.request(f"/?t={app.state.token}", token=False)
-    assert status == 200 and b"Check an Onshape export" in body
+    assert status == 200 and b"<h1>cad2ascope</h1>" in body
     assert headers["Content-Type"].startswith("text/html")
 
 

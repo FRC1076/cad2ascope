@@ -65,7 +65,10 @@ def describe(
     if notes:
         lines += ["", "Notes:"] + [f"  - {n}" for n in notes]
     if origin_frame not in robot.links:
-        lines.append(f"\nMissing: no {origin_frame!r} frame. Add that mate connector on the drivetrain (PLAN §4 C2).")
+        lines.append(
+            f"\nMissing: no {origin_frame!r} frame. Add that mate connector on the drivetrain, at the center of the frame on the floor plane, "
+            "+X toward the front and +Z up."
+        )
     return "\n".join(lines)
 
 
@@ -102,7 +105,7 @@ def init_text(robot: Robot, name: str | None = None, folder: str | None = None, 
         if j.mimic and j.mimic.joint in listed_names and j.mimic.joint in signal_of:
             sig = signal_of[j.mimic.joint]
             extra = f", ratio: {j.mimic.multiplier:g}"
-            note = f"  # from the Onshape relation with {j.mimic.joint}; check against PLAN §6.5"
+            note = f"  # from the Onshape relation with {j.mimic.joint}; each ratio is against the part this joint is mated to"
         else:
             sig = _signal_name(j.name)
             if sig in signals:

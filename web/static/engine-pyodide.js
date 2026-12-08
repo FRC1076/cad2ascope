@@ -103,7 +103,6 @@
         capabilities: { open_folder: false, drive: false, download: true },
         robots,
         sample: !!s.sample,
-        note: "Everything runs in this browser tab: the export is never uploaded. The first check downloads Python and its libraries (about 40 MB), which the browser then keeps.",
         time_hint: "A big robot can take a few minutes in the browser.",
         footer: `Built from commit ${s.commit}. The model is for viewing only; the robot code uses the model from the robot repo's workflow.`,
       };

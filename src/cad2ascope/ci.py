@@ -74,7 +74,7 @@ def run_ci(
         if not cfg.robot.onshape_url:
             raise CadError(
                 f"There is no zip in {drops}/. Export the robot from Onshape as a URDF zip and upload it into "
-                f"{drops}/ on a branch (P2). (Exporting straight from Onshape needs robot.onshape_url in {config_path}, "
+                f"{drops}/ on a branch, as procedure P2 (Update the robot model, in docs/robot-model/) says. (Exporting straight from Onshape needs robot.onshape_url in {config_path}, "
                 "but that route is set aside for now.)"
             )
         wanted = version or cfg.robot.version

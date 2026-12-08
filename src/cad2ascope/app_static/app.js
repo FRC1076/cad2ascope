@@ -308,7 +308,6 @@
     info = got;
     $("version").textContent = info.version;
     if (info.footer) $("footer-text").textContent = info.footer;
-    if (info.note) { $("engine-note").textContent = info.note; $("engine-note").hidden = false; }
     $("sample-row").hidden = !info.sample;
     $("open-folder").hidden = !(info.capabilities && info.capabilities.open_folder);
     canDrive = !!(info.capabilities && info.capabilities.drive);

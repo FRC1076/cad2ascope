@@ -3,14 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>cad2ascope check</title>
+  <title>cad2ascope</title>
   <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
   <header>
-    <h1>Check an Onshape export</h1>
-    <p class="sub">Builds the AdvantageScope model, preview images and report on this computer. Nothing is uploaded anywhere, and no robot code is written.</p>
-    <p class="sub" id="engine-note" hidden></p>
+    <h1>cad2ascope</h1>
+    <p class="sub">cad2ascope checks an Onshape export of your robot. It builds the AdvantageScope model, preview images and a report on this computer. Nothing is uploaded anywhere, and no robot code is written.</p>
   </header>
 
   <main>
@@ -62,7 +61,7 @@
     <section class="card error" id="error" hidden>
       <h2>The check stopped</h2>
       <p id="error-text"></p>
-      <p class="hint">Fix it in Onshape (or in the config), export again, and run the check again. The P5 troubleshooting sheet explains each message.</p>
+      <p class="hint">Fix it in Onshape (or in the config), export again, and run the check again. The troubleshooting sheet, <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P5-troubleshooting.md" target="_blank" rel="noopener">P5: troubleshooting</a>, explains each message.</p>
     </section>
 
     <section id="result" hidden>
@@ -89,8 +88,8 @@
           <div class="path-row"><a class="button secondary" id="config-link" download="advantagescope.yaml">Download the config</a></div>
         </div>
         <div class="sweep" id="sweep" hidden>
-          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. P4 explains the rest.</p>
-          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. P4 explains the rest.</p>
+          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a> explains the rest.</p>
+          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a> explains the rest.</p>
           <div class="position-row">
             <label>X (m) <input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
             <label>Y (m) <input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>
@@ -103,7 +102,7 @@
             <label class="check" id="drive-record-label"><input type="checkbox" id="drive-record"> Record this drive</label>
             <span class="hint" id="sweep-status" role="status"></span>
           </div>
-          <p class="hint drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (P4).</p>
+          <p class="hint drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (<a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a>).</p>
           <p class="hint" id="drive-install" hidden>Driving needs the drive extra on this computer. A mentor starts the app this way once, and the desktop shortcut can use the same command: <code id="drive-install-command"></code></p>
           <div class="path-row">
             <span class="hint" id="drive-status" role="status"></span>

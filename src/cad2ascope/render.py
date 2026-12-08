@@ -338,12 +338,14 @@ def preview_markdown(result: RenderResult, link_base: str) -> str:
     lines = ["## Previews", ""]
     if result.zero_check_pixels == 0:
         lines.append(
-            "Zero-pose check (PLAN §10.3 item 2): the model with zero poses published looks identical to the model with no poses. Pass."
+            "Zero-pose check (every mechanism at zero must look exactly like the exported model, or a part will jump when "
+            "the robot code starts): the two look identical. Pass."
         )
     else:
         lines.append(
-            f"Zero-pose check (PLAN §10.3 item 2): **{result.zero_check_pixels} pixels differ** between zero poses and no "
-            "poses. A component will jump when the robot code starts publishing poses. Check the export pose (PLAN §4 C6)."
+            f"Zero-pose check (every mechanism at zero must look exactly like the exported model): "
+            f"**{result.zero_check_pixels} pixels differ**. A part will jump when the robot code starts publishing poses. "
+            "Export with the robot in the ascope_zero Named Position, where the robot code calls every mechanism zero."
         )
     if result.offset_joints:
         lines.append("")

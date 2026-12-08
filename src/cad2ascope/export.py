@@ -209,6 +209,7 @@ def onshape_notes(robot: Robot, origin_frame: str) -> list[str]:
         notes.append(
             f"Onshape cut {len(cuts)} closed loop(s) of mates to export a tree (joints named *_loop_closure). Parts held "
             "together only through a cut will not move together. If a mechanism comes apart when it moves, fasten "
-            "all but one joint of its loop in the export configuration (PLAN §4 C4)."
+            "all but one joint of its loop in the export configuration. "
+            "A closed loop is a linkage, like a four-bar, whose parts connect back to each other; AdvantageScope can only move parts that hang from the robot in a chain, so only one joint of a loop can move."
         )
     return notes

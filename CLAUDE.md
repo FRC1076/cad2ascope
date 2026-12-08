@@ -57,9 +57,12 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `onshape.py` | API client: export, poll with backoff, download, cache by version ID, call counter (route set aside for now) |
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
+| `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
 | `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the check page in `app_static/`; builds and renders, never writes robot code (docs/local-app-plan.md) |
+| `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/web-preview-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.
+- `web/`: the browser page's Pyodide engine and worker (`static/`), its robot list (`robots.json`), and the test page (`pyodide-test/`). `scripts/build-web.py` builds the site from them and `app_static/`; `.github/workflows/pages.yml` tests it under Pyodide in Node and publishes it to https://cad2ascope.pages.dev and GitHub Pages.
 
 ## Conventions that matter
 
@@ -79,6 +82,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 - `tests/ascope_reference.py` ports AdvantageScope's own placement math; transform tests check against it, not an assumed version.
 - Generated Java is compiled with `-Werror` against real WPILib jars and its JUnit test is run (`tests/java_harness.py`). Locally it uses the WPILib installer's Maven folder (`~/wpilib/<year>/maven`); CI downloads the pinned jars with `scripts/fetch-java-deps.py` and sets `CAD2ASCOPE_REQUIRE_JAVA=1` so a missing JDK fails instead of skipping. The same tests also run against WPILib 2027 (`codegen.wpilib: 2027`, JDK 25): set `WPILIB_MAVEN_2027` and `JAVA_HOME_2027` locally, and CI sets `CAD2ASCOPE_REQUIRE_JAVA_2027=1`.
 - The Onshape client is tested against a fake server (`tests/test_onshape.py`); never call the real API from tests.
+- The browser page's Python is tested natively (`tests/test_web.py`) and under Pyodide in Node (`tests/test_web_pyodide.py`), which needs a site built by `scripts/build-web.py`: set `CAD2ASCOPE_PYODIDE_SITE` to it. The Pages workflow builds one and sets `CAD2ASCOPE_REQUIRE_PYODIDE=1`. Building the site needs the fast-simplification wheel from `scripts/build-pyodide-wheel.sh`.
 
 ## Releasing
 

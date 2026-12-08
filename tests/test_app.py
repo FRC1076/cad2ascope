@@ -50,13 +50,15 @@ class App:
         status, raw, _ = self.request(path, data, {"Content-Type": "application/json"} if data else None, **kw)
         return status, json.loads(raw)
 
-    def check(self, zip_path: Path, config: str, config_text: str = "") -> dict:
+    def check(self, zip_path: Path, config: str, config_text: str = "", robot_name: str = "") -> dict:
         status, raw, _ = self.request(
             f"/api/upload?name={zip_path.name}", zip_path.read_bytes(), {"Content-Type": "application/zip"}
         )
         assert status == 200, raw
         upload = json.loads(raw)["upload"]
-        status, started = self.json("/api/check", {"upload": upload, "config": config, "config_text": config_text})
+        status, started = self.json(
+            "/api/check", {"upload": upload, "config": config, "config_text": config_text, "robot_name": robot_name}
+        )
         assert status == 200, started
         for _ in range(600):
             _, job = self.json(f"/api/jobs/{started['job']}")
@@ -163,6 +165,15 @@ def test_starter_config_moves_every_j_mate(app):
     assert len(job["previews"]) == 5  # zero, plus two signals at their lowest and highest
 
 
+def test_new_robot_name_and_config_download(app):
+    """New robot: the name the student typed names the robot, and the config it made can be downloaded."""
+    job = app.check(FIXTURES / "nested_chain.zip", "starter", robot_name="Shop Bot")
+    assert job["state"] == "done", job["error"]
+    assert job["robot_name"] == "Shop Bot" and job["config_file"] == "advantagescope.yaml"
+    status, raw, _ = app.request(f"/out/{job['id']}/{job['config_file']}")
+    assert status == 200 and b'name: "Shop Bot"' in raw and b"folder: Robot_Shop_Bot" in raw
+
+
 def test_repo_config_and_committed_manifest(tmp_path):
     """Started inside a robot repo, it offers that config and reports what moved since the committed model."""
     repo = tmp_path / "repo"
@@ -184,6 +195,7 @@ def test_repo_config_and_committed_manifest(tmp_path):
         assert status == 200 and info["repo_config"].endswith("advantagescope.yaml") and info["repo_robot"]
         job = a.check(FIXTURES / "coupled.zip", "repo")
         assert job["state"] == "done", job["error"]
+        assert job["config_file"] == ""  # the repo's own config: nothing to download
         assert job["report"].startswith("> **Robot code changes needed:** signals added `wrist`")
     finally:
         a.close()

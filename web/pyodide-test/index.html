@@ -104,7 +104,7 @@ async function checkNetwork() {
   const others = MIRRORS.filter((m) => !SITE.startsWith(m));
   await Promise.all([
     probe("jsDelivr (where Python normally loads from)", info.pyodide_cdn + "pyodide-lock.json", isJson("packages")),
-    probe("This site's own copy of Python", SITE + "pyodide/pyodide-lock.json", isJson("packages")),
+    probe("This site's own copy of Python", SITE + "../pyodide/pyodide-lock.json", isJson("packages")),
     probe("raw.githubusercontent.com (robot configs)", "https://raw.githubusercontent.com/FRC1076/cad2ascope/main/pyproject.toml",
           (t) => t.includes('name = "cad2ascope"')),
     ...others.map((m) => probe(`The other copy of this page (${new URL(m).host})`, m + "build-info.json", isJson("pyodide"))),
@@ -115,7 +115,7 @@ function sourceURL() {
   const choice = $("source").value;
   const cdnOk = net["jsDelivr (where Python normally loads from)"] === "reached";
   if (choice === "cdn" || (choice === "auto" && cdnOk)) return { url: info.pyodide_cdn, name: "jsDelivr" };
-  return { url: SITE + "pyodide/", name: "this site" };
+  return { url: SITE + "../pyodide/", name: "this site" };
 }
 
 function device() {

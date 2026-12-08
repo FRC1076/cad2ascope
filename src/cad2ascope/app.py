@@ -44,7 +44,6 @@ KEEP_JOBS = 10  # older result folders are deleted when a new check starts
 MAX_UPLOAD = 1024**3  # 1 GiB; the largest real export so far is 101 MB
 STATIC = {"app.js": "text/javascript", "engine-local.js": "text/javascript", "style.css": "text/css"}
 CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
-SWEEP_LOG = "previews/sweep.wpilog"  # in each job folder, next to the previews, as in a robot repo
 DRIVE_RECORD = "previews/drive.wpilog"  # "Record this drive" saves here, in the job folder
 DRIVE_LOG = "drive.log"  # what the drive printed, so the page can show its error
 
@@ -86,6 +85,7 @@ class Job:
     robot_folder: str = ""  # the built robot folder inside assets, which the sweep log is made from
     sweep_log: str = ""  # the sweep log, relative to the job folder
     position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
+    config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
     def public(self) -> dict:
         d = asdict(self)
@@ -192,61 +192,39 @@ class AppState:
             shutil.rmtree(old, ignore_errors=True)
 
 
-def run_job(state: AppState, job: Job, zip_path: Path, config_mode: str, config_text: str) -> None:
+def run_job(
+    state: AppState, job: Job, zip_path: Path, config_mode: str, config_text: str, robot_name: str = ""
+) -> None:
     """Build, render and write report.md in the job folder. Errors end up in job.error for the page to show."""
-    from cad2ascope.build import build
-    from cad2ascope.export import load_export
-    from cad2ascope.inspect_cmd import init_text
-    from cad2ascope.render import preview_markdown, render_folder
+    from cad2ascope.check import run_check
 
     def stage(msg: str) -> None:
         job.stage = msg
 
     try:
         with state.busy:
-            repo_root = job.folder
-            if config_mode == "repo":
-                if state.config is None:
-                    raise CadError(f"No {CONFIG_NAME} was found where the app was started. Pick another config option.")
-                config_path, repo_root = state.config, state.repo_root
-            elif config_mode == "text":
-                config_path = job.folder / "advantagescope.yaml"
-                config_path.write_text(_without_baseline(config_text, job), encoding="utf-8", newline="\n")
-            elif config_mode == "starter":
-                stage("Making a starter config from the export")
-                with load_export(zip_path) as export:
-                    text = init_text(export.robot)
-                config_path = job.folder / "advantagescope.yaml"
-                config_path.write_text(text, encoding="utf-8", newline="\n")
-            else:
-                raise CadError(f"Unknown config choice {config_mode!r}.")
-            cfg = load_config(config_path)
-            assets = job.folder / "advantagescope"
-            if config_mode == "repo":
-                # Compare with the model committed in this checkout, so the report says what moved since then.
-                committed = repo_root / "assets" / "advantagescope" / cfg.robot.folder / "manifest.json"
-                if committed.is_file():
-                    (assets / cfg.robot.folder).mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(committed, assets / cfg.robot.folder / "manifest.json")
-            result = build(zip_path, config_path, assets, repo_root, progress=stage, sweep_log=job.folder / SWEEP_LOG)
-            rendered = render_folder(result.folder, job.folder / "previews", progress=stage)
-            report = (
-                (result.folder / "report.md").read_text(encoding="utf-8").rstrip()
-                + "\n\n"
-                + preview_markdown(rendered, "previews")
+            result = run_check(
+                zip_path,
+                job.folder,
+                config_mode,
+                config_text,
+                repo_config=state.config,
+                repo_root=state.repo_root,
+                robot_name=robot_name,
+                baseline_note=" Start the app inside the robot repo to include it.",
+                progress=stage,
             )
-            (job.folder / "report.md").write_text(report, encoding="utf-8", newline="\n")
-            job.robot_name = cfg.robot.name
-            job.assets = str(assets)
-            job.report = report
-            job.previews = [{"file": f"previews/{p.file}", "caption": p.caption} for p in rendered.previews]
-            job.zero_check_pixels = rendered.zero_check_pixels
-            job.robot_folder = str(result.folder)
-            job.sweep_log = SWEEP_LOG
-            if result.sweep is not None:
-                job.position = asdict(result.sweep.position)
-                job.notes += result.sweep.notes
-            job.warnings = len(result.warnings)
+            job.robot_name = result.robot_name
+            job.assets = str(job.folder / "advantagescope")
+            job.report = result.report
+            job.previews = result.previews
+            job.zero_check_pixels = result.zero_check_pixels
+            job.robot_folder = str(result.robot_folder)
+            job.sweep_log = result.sweep_log
+            job.position = result.position
+            job.notes += result.notes
+            job.warnings = result.warnings
+            job.config_file = result.config_file
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"
@@ -400,25 +378,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _sweep_log(self, body: dict) -> None:
         """Write the job's sweep log again with the robot somewhere else, like `cad2ascope sweep-log --position`."""
-        from cad2ascope.sweep import Position, read_manifest, write_sweep_log
+        from cad2ascope.check import rewrite_sweep_log
 
         job = self.state.jobs.get(str(body.get("job", "")))
         if job is None or not job.robot_folder:
             return self._json({"error": "That check has no model yet."}, 404)
         try:
-            values = [float(body[k]) for k in ("x", "y", "heading")]
-        except (KeyError, TypeError, ValueError):
-            values = []
-        if len(values) != 3 or not all(math.isfinite(v) for v in values):
-            return self._json(
-                {"error": "X, Y and heading must be numbers: meters for X and Y, degrees for heading."}, 400
+            res = rewrite_sweep_log(
+                Path(job.robot_folder), job.folder, body.get("x"), body.get("y"), body.get("heading")
             )
-        try:
-            sweep = write_sweep_log(read_manifest(Path(job.robot_folder)), job.folder / SWEEP_LOG, Position(*values))
         except CadError as e:
             return self._json({"error": str(e)}, 400)
-        job.position = asdict(sweep.position)
-        return self._json({"ok": True, "position": job.position, "warnings": sweep.warnings, "notes": sweep.notes})
+        job.position = res["position"]
+        return self._json({"ok": True, **res})
 
     def _upload(self, length: int, name: str) -> None:
         if length <= 0 or length > MAX_UPLOAD:
@@ -462,27 +434,9 @@ class Handler(BaseHTTPRequestHandler):
         job.folder.mkdir(parents=True)
         self.state.jobs[job_id] = job
         mode, text = str(body.get("config", "starter")), str(body.get("config_text", ""))
-        threading.Thread(target=run_job, args=(self.state, job, zip_path, mode, text), daemon=True).start()
+        name = str(body.get("robot_name", ""))
+        threading.Thread(target=run_job, args=(self.state, job, zip_path, mode, text, name), daemon=True).start()
         self._json({"job": job_id})
-
-
-def _without_baseline(text: str, job: Job) -> str:
-    """An uploaded config's camera baseline path points into its robot repo, which the app cannot see. Drop it."""
-    import yaml
-
-    try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError:
-        return text  # load_config reports the problem in its own words
-    cams = data.get("cameras") if isinstance(data, dict) else None
-    if isinstance(cams, dict) and cams.get("baseline"):
-        cams.pop("baseline")
-        job.notes.append(
-            "The camera baseline comparison was skipped, because it needs the robot repo. Start the app inside the "
-            "robot repo to include it."
-        )
-        return yaml.safe_dump(data, sort_keys=False)
-    return text
 
 
 def _drive_install() -> str:

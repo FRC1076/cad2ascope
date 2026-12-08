@@ -11,7 +11,7 @@ async function bytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
-// Keep equal to simplify_check() in scripts/build-web-test.py.
+// Keep equal to simplify_check() in scripts/build-web.py.
 const SIMPLIFY_CHECK = `
 import hashlib, fast_simplification, numpy as np, trimesh
 sphere = trimesh.creation.icosphere(subdivisions=5)

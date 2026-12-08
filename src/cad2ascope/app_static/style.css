@@ -141,3 +141,13 @@ details summary { cursor: pointer; font-weight: 600; }
 .report table { border-collapse: collapse; font-size: 0.9rem; margin: 8px 0; }
 .report th, .report td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .report blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--warn); background: var(--code); }
+
+#robot-list, .field input {
+  font: inherit; margin-top: 10px; padding: 6px 8px; max-width: 100%;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text);
+}
+.field { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 10px; font-size: 0.93rem; }
+.field input { margin-top: 0; flex: 1 1 16em; }
+#sample-row { margin-top: 8px; }
+button.link { background: none; color: var(--accent); padding: 0; text-decoration: underline; font-size: inherit; }
+.summary .assets + .assets { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }

@@ -130,6 +130,8 @@
       <tr><td>&hellip;probably a robot simulator, is already using port&hellip;</td><td>Close the simulator or the other drive; run the drive again</td></tr>
       <tr><td>No gamepad found&hellip;</td><td>Plug it in, or click the drive window and use the keyboard</td></tr>
       <tr><td>&hellip;needs the drive extra&hellip;</td><td>Run the command it prints</td></tr>
+      <tr><td>The robot name is too long&hellip;</td><td>Check page (P6): use a shorter name</td></tr>
+      <tr><td>The browser ran out of memory&hellip;</td><td>Check page (P6): export at Coarse, close other tabs; or use <code>cad2ascope app</code> on a laptop</td></tr>
     </tbody>
   </table>
   <h2>Symptoms</h2>
@@ -141,6 +143,21 @@
     <li><b>Camera moved a lot:</b> vision lead checks before merging.</li>
   </ul>
   <footer>Full version: docs/robot-model/P5-troubleshooting.md</footer>
+</section>
+
+<section class="sheet">
+  <header><h1>P6. Check an export in the browser</h1><span class="meta">Any student, any computer (district MacBooks too) &middot; ~1 minute</span></header>
+  <div class="box">Open <b>cad2ascope.pages.dev</b> in the browser. Nothing is uploaded: the check runs in the tab. The first check downloads Python (about 40 MB).</div>
+  <ol>
+    <li>Export from Onshape as in P2: <code>AdvantageScope</code>, <code>ascope_zero</code>, URDF, GLTF, <b>Coarse</b>.</li>
+    <li>Pick the config: <b>a robot from the list</b>, <b>upload</b> the repo's <code>cad/advantagescope.yaml</code>, or <b>New robot</b> (type its name).</li>
+    <li>Choose the zip, click <b>Check the export</b>, and keep the tab in front.</li>
+    <li>Read it like P2 step 4: previews, zero-pose check, warnings, report. A red box: look the message up in P5.</li>
+    <li>On a computer with AdvantageScope: <b>Download the model (zip)</b>, unzip, <b>App &gt; Use Custom Assets Folder</b>, pick the zip's <code>advantagescope</code> folder.</li>
+    <li>New robot: <b>Download the config</b> and give it to the software lead.</li>
+  </ol>
+  <div class="box warn">For viewing only. The robot code uses the model from a merged pull request (P2).</div>
+  <footer>Full version: docs/robot-model/P6-check-in-browser.md</footer>
 </section>
 
 </body>

@@ -1,0 +1,140 @@
+"""What the browser page's worker calls under Pyodide (web/static/worker.js, docs/web-preview-plan.md).
+
+Each call takes and returns plain values (JSON text and bytes), so JavaScript never touches Python objects. The page
+keeps one check at a time, in ``WORK``; a new check clears the last one. Everything runs in Pyodide's in-memory file
+system, so nothing leaves the student's computer.
+
+It runs natively too, which is how the tests check it without a browser.
+"""
+
+from __future__ import annotations
+
+import json
+import traceback
+from pathlib import Path
+
+from cad2ascope.check import CheckResult, bundle, clear, rewrite_sweep_log, run_check
+from cad2ascope.errors import CadError
+
+WORK = Path("/work")
+VIEW_ONLY = (
+    "This model is for viewing only: the browser's copy can differ very slightly from the workflow's. "
+    "The model the robot code uses comes from the robot repo's workflow."
+)
+TOO_BIG = (
+    "The browser ran out of memory building this export. Export again at Coarse (P2 step 1), close other tabs and "
+    "try again, or check it on a laptop with cad2ascope app."
+)
+
+_last: CheckResult | None = None
+
+
+def set_work(path: str) -> None:
+    """Use another work folder (tests; the page keeps /work)."""
+    global WORK
+    WORK = Path(path)
+
+
+def _out() -> Path:
+    return WORK / "out"
+
+
+def _error(e: BaseException) -> str:
+    if isinstance(e, CadError):
+        return json.dumps({"error": str(e)})
+    if isinstance(e, MemoryError):
+        return json.dumps({"error": TOO_BIG, "fatal": True})
+    detail = "".join(traceback.format_exception_only(type(e), e)).strip()
+    return json.dumps(
+        {
+            "error": f"Something went wrong inside cad2ascope ({detail}). Please report it to a mentor, with the "
+            "export if you can.",
+            "fatal": True,
+        }
+    )
+
+
+def check(
+    zip_path: str,
+    mode: str,
+    config_text: str = "",
+    robot_name: str = "",
+    previous_manifest: str = "",
+    progress=None,
+) -> str:
+    """Run one check on the export at ``zip_path``. Returns JSON: the page's job fields, or {"error": …}.
+
+    ``previous_manifest`` is the path of the robot's committed manifest.json, if the page fetched one.
+    """
+    global _last
+    _last = None
+    try:
+        clear(_out())
+        result = run_check(
+            Path(zip_path),
+            _out(),
+            mode,
+            config_text,
+            previous_manifest=Path(previous_manifest).read_bytes() if previous_manifest else None,
+            robot_name=robot_name,
+            baseline_note=" The workflow's report includes it.",
+            progress=progress,
+        )
+    except BaseException as e:  # noqa: BLE001 (every failure goes back to the page as a message)
+        return _error(e)
+    _last = result
+    return json.dumps(
+        {
+            "robot_name": result.robot_name,
+            "robot_folder": result.robot_folder.relative_to(_out()).as_posix(),
+            "report": result.report,
+            "previews": result.previews,
+            "zero_check_pixels": result.zero_check_pixels,
+            "warnings": result.warnings,
+            "notes": [*result.notes, VIEW_ONLY],
+            "sweep_log": result.sweep_log,
+            "position": result.position,
+            "config_file": result.config_file,
+            "starter": mode == "starter",
+        }
+    )
+
+
+def read(rel: str) -> bytes:
+    """A file from the last check, by its path relative to the check folder (previews, the sweep log, the config)."""
+    out = _out().resolve()
+    path = (out / rel).resolve()
+    if not path.is_relative_to(out) or not path.is_file():
+        raise FileNotFoundError(rel)
+    return path.read_bytes()
+
+
+def sweep_log(x, y, heading) -> str:
+    """Write the last check's sweep log again with the robot elsewhere. JSON: {position, warnings, notes} or error."""
+    if _last is None:
+        return json.dumps({"error": "Run a check first."})
+    try:
+        res = rewrite_sweep_log(_last.robot_folder, _out(), x, y, heading)
+    except BaseException as e:  # noqa: BLE001
+        return _error(e)
+    _last.position = res["position"]
+    return json.dumps(res)
+
+
+def download() -> tuple[str, bytes]:
+    """The last check as one zip: (file name, bytes)."""
+    if _last is None:
+        raise CadError("Run a check first.")
+    return bundle(_out(), _last, where="in the browser")
+
+
+def robot_folder(config_text: str) -> str:
+    """The robot folder a config names, so the page can fetch that robot's committed manifest.json. "" if none."""
+    import yaml
+
+    try:
+        data = yaml.safe_load(config_text)
+        folder = data["robot"]["folder"]
+    except Exception:  # noqa: BLE001 (load_config reports a broken config properly, later)
+        return ""
+    return folder if isinstance(folder, str) and folder.replace("_", "").replace("-", "").isalnum() else ""

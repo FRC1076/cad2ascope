@@ -1,0 +1,128 @@
+// The browser page's worker: loads Pyodide and cad2ascope once, then runs checks with cad2ascope.web.
+// A module worker, because Pyodide 314 no longer runs in classic workers (docs/web-preview-plan.md, "Test page").
+//
+// The page sends {id, cmd, ...} and gets back {id, type: "stage", text} while it works, then {id, type: "done", ...}
+// or {id, type: "error", message, fatal}. After a fatal error (out of memory, or a crash inside Python) the page
+// throws this worker away and starts a new one for the next check.
+
+let py = null;
+let loading = null;
+let stageTo = () => {}; // loading steps go to whichever request is waiting, not only the one that started it
+
+async function bytes(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Could not download ${url} (HTTP ${r.status}).`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+async function load(site, stage) {
+  const info = await (await fetch(site + "site-info.json", { cache: "no-cache" })).json();
+  // jsDelivr first, then this site's own copy, in case a school filter blocks jsDelivr.
+  let loadPyodide = null;
+  let indexURL = "";
+  for (const url of [info.pyodide_cdn, site + "pyodide/"]) {
+    try {
+      stage(url.startsWith(site) ? "Loading Python from this site" : "Loading Python");
+      ({ loadPyodide } = await import(url + "pyodide.mjs"));
+      indexURL = url;
+      break;
+    } catch (e) {
+      /* try the next copy */
+    }
+  }
+  if (!loadPyodide) throw new Error("Python could not be downloaded. Check the network, then reload the page.");
+  const p = await loadPyodide({ indexURL });
+  stage("Loading numpy, scipy and the other libraries");
+  await p.loadPackage(info.pyodide_packages, { messageCallback: () => {} });
+  stage("Installing cad2ascope");
+  const micropip = p.pyimport("micropip");
+  await micropip.install([site + info.wheels.trimesh, site + info.wheels.fast_simplification]);
+  micropip.destroy();
+  // cad2ascope's wheel says Python 3.12 (what the workflow pins); Pyodide is newer, so unpack the wheel onto
+  // sys.path instead of letting micropip refuse it. The code runs unchanged.
+  p.unpackArchive(await bytes(site + info.wheels.cad2ascope), "zip", { extractDir: "/lib/cad2ascope" });
+  p.runPython("import sys; sys.path.insert(0, '/lib/cad2ascope'); import cad2ascope.web");
+  p.FS.mkdirTree("/work/in");
+  return p;
+}
+
+function readFile(web, rel) {
+  const proxy = web.read(rel);
+  const data = proxy.toJs();
+  proxy.destroy();
+  return data;
+}
+
+function call(fn, ...args) {
+  // cad2ascope.web returns JSON text; turn {"error": …} into a thrown Error the page can show.
+  const out = JSON.parse(fn(...args));
+  if (out.error) {
+    const err = new Error(out.error);
+    err.fatal = !!out.fatal;
+    throw err;
+  }
+  return out;
+}
+
+onmessage = async (e) => {
+  const msg = e.data;
+  const stage = (text) => postMessage({ id: msg.id, type: "stage", text });
+  stageTo = stage;
+  try {
+    if (!py) {
+      loading = loading || load(msg.site, (text) => stageTo(text));
+      py = await loading;
+    }
+    const web = py.pyimport("cad2ascope.web");
+    if (msg.cmd === "load") {
+      postMessage({ id: msg.id, type: "done", version: py.runPython("import cad2ascope; cad2ascope.__version__") });
+    } else if (msg.cmd === "check") {
+      for (const f of py.FS.readdir("/work/in")) if (f !== "." && f !== "..") py.FS.unlink("/work/in/" + f);
+      const zipPath = "/work/in/" + msg.zipName;
+      py.FS.writeFile(zipPath, new Uint8Array(msg.zip));
+      msg.zip = null;
+      stage("Reading the export");
+      let manifestPath = "";
+      if (msg.previousManifest) {
+        manifestPath = "/work/in/previous-manifest.json";
+        py.FS.writeFile(manifestPath, new Uint8Array(msg.previousManifest));
+      }
+      let job;
+      try {
+        job = call(web.check, zipPath, msg.mode, msg.configText || "", msg.robotName || "", manifestPath, stage);
+      } finally {
+        try { py.FS.unlink(zipPath); } catch (_) { /* already gone */ }
+      }
+      const files = {};
+      for (const rel of [...job.previews.map((p) => p.file), job.sweep_log, job.config_file].filter(Boolean)) {
+        files[rel] = readFile(web, rel);
+      }
+      postMessage({ id: msg.id, type: "done", job, files });
+    } else if (msg.cmd === "sweep") {
+      const res = call(web.sweep_log, msg.x, msg.y, msg.heading);
+      res.data = readFile(web, msg.rel);
+      postMessage({ id: msg.id, type: "done", ...res });
+    } else if (msg.cmd === "download") {
+      const pair = web.download();
+      const [name, data] = pair.toJs();
+      pair.destroy();
+      postMessage({ id: msg.id, type: "done", name, data }, [data.buffer]);
+    } else if (msg.cmd === "robot-folder") {
+      postMessage({ id: msg.id, type: "done", folder: web.robot_folder(msg.configText) });
+    } else {
+      throw new Error(`Unknown command ${msg.cmd}`);
+    }
+    web.destroy();
+  } catch (err) {
+    const text = String((err && err.message) || err);
+    // A WebAssembly out-of-memory error ends Pyodide; nothing more can run in this worker.
+    const oom = /out of memory|Aborted\(|memory access out of bounds|RangeError/i.test(text);
+    postMessage({
+      id: msg.id,
+      type: "error",
+      message: oom ? "The browser ran out of memory building this export. Export again at Coarse (P2 step 1), close other tabs and try again, or check it on a laptop with cad2ascope app." : text,
+      fatal: oom || !!(err && err.fatal) || !py,
+    });
+    if (!py) loading = null;
+  }
+};

@@ -1,6 +1,6 @@
 # Plan: a browser version that builds the model with no GitHub
 
-*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. A test page for the district network checks is published (2026-12-06; see "Test page"). Steps 1 to 4 are not built yet. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
+*Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. A test page for the district network checks is published (2026-12-06; see "Test page"). Bill approved building the real page on 2026-12-07 (decisions 1 and 3), and steps 1 to 3 are built; see "As built (2026-12-07)". Step 4, the pilot, needs students. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
 
 ## Goal
 
@@ -107,7 +107,7 @@ When it opens, the page checks it can reach jsDelivr, its own copy of Pyodide, `
 
 **How it is built.**
 - `scripts/build-pyodide-wheel.sh` compiles fast-simplification for Pyodide, from the source release checked against PyPI's hash. pyodide-build downloads its cross-build files and Emscripten by itself, so it runs on a GitHub runner or a Mac with no admin rights.
-- `scripts/build-web-test.py` assembles the site: the page, the cad2ascope wheel from the checkout, trimesh's wheel as pinned in `uv.lock`, the compiled wheel, the test robot, the native file hashes, and a 31 MB copy of the Pyodide files the page uses (each package checked against `pyodide-lock.json`). The copy is what the page falls back to if jsDelivr is blocked.
+- `scripts/build-web-test.py` (now `scripts/build-web.py`, which also builds the check page) assembled the site: the page, the cad2ascope wheel from the checkout, trimesh's wheel as pinned in `uv.lock`, the compiled wheel, the test robot, the native file hashes, and a 31 MB copy of the Pyodide files the page uses (each package checked against `pyodide-lock.json`). The copy is what the page falls back to if jsDelivr is blocked.
 - `.github/workflows/pages.yml` runs both scripts and publishes to GitHub Pages. If the repo has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, it also publishes to Cloudflare Pages with wrangler. Without them it skips that step, and the pages.dev copy only changes when someone runs wrangler by hand.
 
 **Changes from step 0, found while building it:**
@@ -132,6 +132,37 @@ So **the real page goes on Cloudflare Pages (pages.dev)**, with github.io kept a
 **Still to do with the test page:**
 - A team laptop (Windows) on school Wi-Fi has not been tried yet.
 - The page builds only the tiny test robot. Timing a real robot needs its config. A next version could take a zip and a config file, as the real page will.
+
+## As built (2026-12-07)
+
+The page is at **https://cad2ascope.pages.dev** (the main site; the district network allows it), mirrored at https://frc1076.github.io/cad2ascope. The test page moved under it, to `/pyodide-test/`. Students follow the new procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+
+**One page, two engines.** As [local-app-plan.md](local-app-plan.md) step 5 proposed, the browser page *is* the `cad2ascope app` page (`src/cad2ascope/app_static/`). `scripts/build-web.py` copies it and swaps `engine-local.js` for `web/static/engine-pyodide.js`, which runs Pyodide in a module worker (`web/static/worker.js`). The page asks the engine what it can do (`info()`), and shows only those parts: the browser has a Download button, a sample robot and a robot list, and no Open folder or Drive.
+
+**One check, two callers.** `cad2ascope.check.run_check` does what the app's `run_job` did: make or load the config, build, render, write `report.md` and the sweep log. The app and the browser both call it, so they cannot drift apart. `cad2ascope.web` is the thin layer the worker calls, with JSON and bytes in and out, so JavaScript never holds Python objects.
+
+**What changed from the steps above:**
+- **New robot from the upload** (Bill, 2026-12-07). The "starter config" choice is now **New robot: make a config from the export**, with a box for the robot's name (what `--name` does for `cad2ascope init`). After the check, **Download the config** gives the generated `advantagescope.yaml` to commit to a new robot repo. The app has the same box and link.
+- **One zip instead of `report.html`.** **Download the model (zip)** gives `advantagescope/Robot_…/`, `previews/` (with `sweep.wpilog`), `report.md`, the config and a `README.txt` that says how to open it in AdvantageScope. The page itself shows the report and previews, so a separate `report.html` added nothing. The zip has fixed file times and order, so the same check zips to the same bytes.
+- **Robot list from `web/robots.json`.** Each entry names a public GitHub repo, branch and config path. The page fetches the config from raw.githubusercontent.com, and the robot's committed `manifest.json` if there is one, so the report says what changed since the model the robot code uses. **The list ships empty: decision 4 is still open**, and the team's robot repos are private, so raw.githubusercontent.com cannot read them. Checked with a temporary list pointing at this repo's own fixture config: the config loaded and the build matched; a missing repo gave "…config was not found in … (HTTP 404). Upload the config file instead."
+- **A sample robot** (the `coupled` fixture) is on the site, so a student can see a check before having an export.
+- **Uploaded configs** lose their camera baseline (its path is in the robot repo), with a note, as in the app.
+- **Out of memory** or a crash inside Python ends that worker; the next check starts a new one. The page says to export at Coarse or use `cad2ascope app`.
+
+**Tests.**
+- `tests/test_web.py` runs `cad2ascope.web` natively: every file equals `cad2ascope build` plus `render`; the new-robot config, the name check, error messages, the baseline note, the committed-manifest comparison, the sweep-log rewrite, the download zip, and that every element `app.js` looks up is in the page.
+- `tests/test_web_pyodide.py` runs the same calls **under Pyodide in Node** against the built site (`tests/pyodide_runner.mjs`, the same loading steps as the worker) and compares with native Python: for every valid fixture, a new robot and an invalid export, **every file and the download zip match byte for byte**, and the error text is the same. It skips without a built site, like the Java tests without a JDK. The Pages workflow builds the site, sets `CAD2ASCOPE_REQUIRE_PYODIDE=1` and runs it before publishing; on a pull request it builds and tests but publishes nothing.
+
+**Measured in the desktop app's browser pane** (Chromium, Apple M5, 16 GB, served from a local build of the site; whole check including previews, Python already loaded):
+
+| Export | Config | Time |
+| --- | --- | --- |
+| `coupled` sample | its own | 4 s |
+| 2026 working copy, Coarse (11.7 MB) | new robot | 20 s |
+| 2026 working copy, Medium (20 MB) | new robot | 25 s |
+| 2025 robot, Fine (101 MB, the largest export the team has) | made from the export, with the root link as origin | 32 s |
+
+The 2025 Fine export fit in the browser's memory, so the 4 GB ceiling from step 0 is not reached on this computer. A team Windows laptop with less memory is still to be tried (pilot). The team's original 2026 export at Fine stopped at once with the right message, because it has no `ascope_origin` yet. Several checks in a row in one tab worked. At phone width (375 px) the page fits with no sideways scrolling.
 
 ## Hard parts, and how the plan handles them
 
@@ -184,7 +215,7 @@ Errors show cad2ascope's own message, with a link to the matching P5 row. The pa
 
 ## Decisions for Bill
 
-1. Build this after step 0, before the form, after it, or not at all?
+1. ~~Build this after step 0, before the form, after it, or not at all?~~ *Decided by Bill, 2026-12-07:* build the real page now, with an option to make a new robot and config from the upload.
 2. ~~Where to host it?~~ *Decided by Bill, 2026-12-07:* Cloudflare Pages (`cad2ascope.pages.dev`) is the main site, because the district blocks github.io. The github.io copy stays as a mirror for other teams. `.github/workflows/pages.yml` publishes both from the same build.
-3. The browser output for real robots is within about 0.06% of the workflow's, not identical. Is "viewing only" acceptable for the downloaded model?
-4. Which robots go in the page's built-in list (for example the 2025 and 2026 repos), and from which branch?
+3. ~~The browser output for real robots is within about 0.06% of the workflow's, not identical. Is "viewing only" acceptable for the downloaded model?~~ *Decided by Bill, 2026-12-07:* yes. The page and its zip say the model is for viewing only.
+4. Which robots go in the page's built-in list (for example the 2025 and 2026 repos), and from which branch? *Still open.* The list is `web/robots.json` and ships empty. A repo must be public for the page to read its config; the team's robot repos are private today. Until then, students upload the config file.

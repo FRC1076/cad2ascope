@@ -1,5 +1,6 @@
-// The check page. It works with whichever engine is loaded as window.cad2ascopeEngine (engine-local.js for
-// `cad2ascope app`; a Pyodide engine later for the browser version).
+// The check page. It works with whichever engine is loaded as window.cad2ascopeEngine: engine-local.js for
+// `cad2ascope app`, engine-pyodide.js for the browser page (docs/web-preview-plan.md). The engine's info() says
+// what it can do, and the page shows only those parts.
 (function () {
   "use strict";
   const engine = window.cad2ascopeEngine;
@@ -7,6 +8,9 @@
   let zipFile = null;
   let configText = "";
   let lastJob = null;
+  let checkedMode = "";
+  let info = {};
+  let robots = [];
 
   // ---------------------------------------------------------------------------------------------- choices
   function configMode() {
@@ -18,11 +22,31 @@
     const mode = configMode();
     $("config-file").hidden = mode !== "text";
     $("config-picked").hidden = mode !== "text" || !configText;
-    const ready = zipFile && mode && (mode !== "text" || configText);
+    $("robot-list").hidden = mode !== "list";
+    $("robot-name-row").hidden = mode !== "starter";
+    const ready = zipFile && mode && (mode !== "text" || configText) && (mode !== "list" || $("robot-list").value !== "");
     $("check").disabled = !ready;
   }
 
   document.querySelectorAll('input[name="config"]').forEach((r) => r.addEventListener("change", updateButton));
+  $("robot-list").addEventListener("change", updateButton);
+
+  $("sample").addEventListener("click", async () => {
+    $("sample").disabled = true;
+    try {
+      const sample = await engine.sample();
+      setZip(sample.file);
+      configText = sample.configText;
+      $("config-picked").textContent = `Config: ${sample.configName}, from the sample`;
+      document.querySelector('input[value="text"]').checked = true;
+      updateButton();
+    } catch (e) {
+      $("error-text").textContent = e.message;
+      $("error").hidden = false;
+    } finally {
+      $("sample").disabled = false;
+    }
+  });
 
   $("config-file").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -51,10 +75,13 @@
     $("result").hidden = true;
     $("progress").hidden = false;
     try {
-      const job = await engine.check(zipFile, configMode(), configText, (stage, seconds) => {
+      const mode = configMode();
+      const options = { robotName: $("robot-name").value.trim(), robot: robots[Number($("robot-list").value)] };
+      const job = await engine.check(zipFile, mode, configText, (stage, seconds) => {
         $("stage").textContent = stage || "Working";
-        $("elapsed").textContent = seconds ? `${Math.round(seconds)} s so far. A big robot takes about a minute.` : "";
-      });
+        $("elapsed").textContent = seconds ? `${Math.round(seconds)} s so far. ${info.time_hint || "A big robot takes about a minute."}` : "";
+      }, options);
+      checkedMode = mode;
       showResult(job);
     } catch (err) {
       $("error-text").textContent = err.message;
@@ -82,7 +109,13 @@
       li.textContent = text;
       return li;
     }));
-    $("assets-path").textContent = job.assets;
+    $("local-assets").hidden = !job.assets;
+    $("assets-path").textContent = job.assets || "";
+    $("download").hidden = !(info.capabilities && info.capabilities.download);
+    $("download-status").textContent = "";
+    const madeConfig = checkedMode === "starter" && job.config_file;
+    $("config-out").hidden = !madeConfig;
+    if (madeConfig) $("config-link").href = job.url(job.config_file);
     showSweep(job);
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
@@ -109,6 +142,8 @@
   function showSweep(job) {
     $("sweep").hidden = !job.sweep_log;
     if (!job.sweep_log) return;
+    $("sweep-text").hidden = !job.assets;
+    $("sweep-text-zip").hidden = !!job.assets;
     Object.entries(boxes).forEach(([key, id]) => ($(id).value = round(job.position[key])));
     $("sweep-link").href = job.url(job.sweep_log);
     $("sweep-status").textContent = "";
@@ -129,6 +164,7 @@
     try {
       const res = await engine.sweepLog(lastJob, x, y, heading);
       lastJob.position = res.position;
+      $("sweep-link").href = lastJob.url(lastJob.sweep_log);
       const said = [...res.warnings, ...res.notes];
       $("sweep-status").textContent = said.length ? said.join(" ") : "Ready: the robot is where the boxes say.";
     } catch (e) {
@@ -207,6 +243,20 @@
       setTimeout(() => ($("copy-path").textContent = "Copy"), 1500);
     } catch (e) { /* clipboard blocked: the path is still selectable */ }
   });
+  $("download-all").addEventListener("click", async () => {
+    if (!lastJob) return;
+    $("download-all").disabled = true;
+    $("download-status").textContent = "Making the zip";
+    try {
+      if (pending) await pending;
+      const name = await engine.download(lastJob);
+      $("download-status").textContent = `Saved ${name} to your downloads.`;
+    } catch (e) {
+      $("download-status").textContent = e.message;
+    } finally {
+      $("download-all").disabled = false;
+    }
+  });
   $("open-folder").addEventListener("click", () => lastJob && engine.openFolder(lastJob).catch((e) => alert(e.message)));
 
   // ---------------------------------------------------------------------------------------------- report
@@ -254,14 +304,28 @@
   }
 
   // ---------------------------------------------------------------------------------------------- start
-  engine.info().then((info) => {
+  engine.info().then((got) => {
+    info = got;
     $("version").textContent = info.version;
+    if (info.footer) $("footer-text").textContent = info.footer;
+    if (info.note) { $("engine-note").textContent = info.note; $("engine-note").hidden = false; }
+    $("sample-row").hidden = !info.sample;
     $("open-folder").hidden = !(info.capabilities && info.capabilities.open_folder);
     canDrive = !!(info.capabilities && info.capabilities.drive);
-    $("drive-install").hidden = canDrive;
+    // An engine that can never drive (the browser) hides the Drive controls; the app explains how to add them.
+    const driveShown = canDrive || !!info.drive_install;
+    ["drive", "drive-record-label"].forEach((id) => ($(id).hidden = !driveShown));
+    document.querySelector(".drive-help").hidden = !driveShown;
+    $("drive-install").hidden = canDrive || !info.drive_install;
     $("drive-install-command").textContent = info.drive_install || "";
     showDrive({ running: false });
     if (canDrive) pollDrive();
+    robots = info.robots || [];
+    if (robots.length) {
+      $("choice-list").hidden = false;
+      const blank = new Option("Choose the robot", "");
+      $("robot-list").replaceChildren(blank, ...robots.map((r, i) => new Option(r.name, String(i))));
+    }
     if (info.repo_config) {
       $("choice-repo").hidden = false;
       $("repo-robot").textContent = (info.repo_robot ? `${info.repo_robot}, from ` : "") + info.repo_config;

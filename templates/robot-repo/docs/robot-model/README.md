@@ -9,6 +9,7 @@ The robot's 3D model in AdvantageScope comes straight from the Onshape main asse
 | [P3. Add or remove a mechanism](P3-add-mechanism.md) | CAD student and programmer together | when a moving part is added or removed | 15 minutes |
 | [P4. View the robot in AdvantageScope](P4-view-model.md) | anyone with AdvantageScope | any time | 5 minutes the first time |
 | [P5. Troubleshooting](P5-troubleshooting.md) | whoever hit the problem | as needed | |
+| [P6. Check an export in the browser](P6-check-in-browser.md) | any student, on any computer | before P2, or any time | about a minute |
 
 What lives where in this repo:
 

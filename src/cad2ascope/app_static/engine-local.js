@@ -22,16 +22,18 @@
     // { version, repo_config, repo_robot, capabilities: { open_folder, drive }, drive_install }
     info: () => call("/api/info"),
 
-    // configMode: "repo" | "text" | "starter". onStage(text, seconds) is called while it runs.
-    // Resolves to the finished check; rejects with an Error whose message is cad2ascope's own.
-    async check(zipFile, configMode, configText, onStage) {
+    // configMode: "repo" | "text" | "starter" (options.robotName names a starter's robot). onStage(text, seconds)
+    // is called while it runs. Resolves to the finished check; rejects with an Error whose message is cad2ascope's own.
+    async check(zipFile, configMode, configText, onStage, options = {}) {
       onStage("Copying the export to the app", 0);
       const up = await call("/api/upload?name=" + encodeURIComponent(zipFile.name), {
         method: "POST", headers: { "Content-Type": "application/zip" }, body: zipFile,
       });
       const started = await call("/api/check", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upload: up.upload, config: configMode, config_text: configText || "" }),
+        body: JSON.stringify({
+          upload: up.upload, config: configMode, config_text: configText || "", robot_name: options.robotName || "",
+        }),
       });
       for (;;) {
         await sleep(500);

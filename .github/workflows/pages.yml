@@ -1,6 +1,9 @@
-# Publish the browser test page (web/pyodide-test/, docs/web-preview-plan.md) to GitHub Pages, and to Cloudflare
-# Pages when the repo has the two Cloudflare secrets (docs/cloudflare-secrets.md). Both copies are the same static folder built by
-# scripts/build-web-test.py; the native hashes the page compares against come from this Linux runner.
+# Build the browser pages (docs/web-preview-plan.md): the check page at the site root and the test page in
+# pyodide-test/. Before publishing, run cad2ascope under Pyodide in Node against the built site and compare every file
+# with native Python (tests/test_web_pyodide.py). On a pull request it stops there; on main it publishes to Cloudflare
+# Pages (cad2ascope.pages.dev, the main site) when the repo has the two Cloudflare secrets (docs/cloudflare-secrets.md),
+# and to GitHub Pages (the mirror). Both copies are the same static folder built by scripts/build-web.py; the native
+# hashes the test page compares against come from this Linux runner.
 name: Publish web pages
 
 on:
@@ -10,8 +13,20 @@ on:
     paths:
       - "web/**"
       - "src/**"
-      - "scripts/build-web-test.py"
+      - "scripts/build-web.py"
       - "scripts/build-pyodide-wheel.sh"
+      - "tests/pyodide_runner.mjs"
+      - "tests/test_web_pyodide.py"
+      - "uv.lock"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "src/**"
+      - "scripts/build-web.py"
+      - "scripts/build-pyodide-wheel.sh"
+      - "tests/pyodide_runner.mjs"
+      - "tests/test_web_pyodide.py"
       - "uv.lock"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -20,7 +35,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -35,11 +50,20 @@ jobs:
         shell: bash  # with pipefail, so a failed build stops here
         run: scripts/build-pyodide-wheel.sh "$RUNNER_TEMP/fs" | tail -n 1 > "$RUNNER_TEMP/fs-wheel.txt"
       - name: Build the site
-        run: uv run --locked python scripts/build-web-test.py --fs-wheel "$(cat "$RUNNER_TEMP/fs-wheel.txt")" --out _site
+        run: uv run --locked python scripts/build-web.py --fs-wheel "$(cat "$RUNNER_TEMP/fs-wheel.txt")" --out _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the site under Pyodide in Node (every file must match native Python)
+        run: |
+          export CAD2ASCOPE_PYODIDE_SITE="$PWD/_site" CAD2ASCOPE_REQUIRE_PYODIDE=1
+          uv run --locked pytest -q tests/test_web_pyodide.py
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: _site
       - name: Publish to Cloudflare Pages
+        if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -52,13 +76,14 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}pyodide-test/
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4

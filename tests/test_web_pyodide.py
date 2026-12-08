@@ -1,0 +1,107 @@
+"""The browser page's Python side under Pyodide in Node, against a built site (docs/web-preview-plan.md, step 1).
+
+Set CAD2ASCOPE_PYODIDE_SITE to a site folder built by scripts/build-web.py, with its Pyodide copy. Without it, or
+without Node, these tests skip, the way the Java tests skip without a JDK. The Pages workflow builds the site, sets
+CAD2ASCOPE_REQUIRE_PYODIDE=1 so a skip fails instead, and runs them before publishing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from cad2ascope import web
+from test_fixtures import FIXTURES, INDEX
+
+ROOT = Path(__file__).resolve().parent.parent
+VALID = [f["name"] for f in INDEX if f["valid"]]
+
+
+def _site() -> Path:
+    site = os.environ.get("CAD2ASCOPE_PYODIDE_SITE", "")
+    why = ""
+    if not site or not (Path(site) / "pyodide" / "pyodide.mjs").is_file():
+        why = "CAD2ASCOPE_PYODIDE_SITE does not name a site built by scripts/build-web.py with its Pyodide copy"
+    elif not shutil.which("node"):
+        why = "Node.js is not installed"
+    if why:
+        if os.environ.get("CAD2ASCOPE_REQUIRE_PYODIDE") == "1":
+            pytest.fail(why)
+        pytest.skip(why)
+    return Path(site)
+
+
+def _jobs() -> list[dict]:
+    jobs = [
+        {
+            "zip": str(FIXTURES / f"{n}.zip"),
+            "mode": "text",
+            "config_text": (FIXTURES / n / "advantagescope.yaml").read_text(encoding="utf-8"),
+        }
+        for n in VALID
+    ]
+    jobs.append({"zip": str(FIXTURES / "nested_chain.zip"), "mode": "starter", "robot_name": "Browser Bot"})
+    jobs.append({"zip": str(FIXTURES / "invalid_two_parents.zip"), "mode": "starter"})
+    return jobs
+
+
+def _native(job: dict, work: Path) -> dict:
+    web.set_work(str(work))
+    try:
+        zip_in = work / "in" / Path(job["zip"]).name
+        zip_in.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(job["zip"], zip_in)
+        out = json.loads(web.check(str(zip_in), job["mode"], job.get("config_text", ""), job.get("robot_name", "")))
+        if "error" in out:
+            return {"error": out["error"]}
+        files = {
+            p.relative_to(work / "out").as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted((work / "out").rglob("*"))
+            if p.is_file()
+        }
+        return {"job": out, "files": files, "download": web.download()}
+    finally:
+        web.set_work("/work")
+        web._last = None
+
+
+@pytest.fixture(scope="module")
+def browser(tmp_path_factory):
+    site = _site()
+    jobs_file = tmp_path_factory.mktemp("pyodide") / "jobs.json"
+    jobs_file.write_text(json.dumps(_jobs()), encoding="utf-8", newline="\n")
+    res = subprocess.run(
+        ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=900,
+    )
+    assert res.returncode == 0, res.stderr[-4000:]
+    return json.loads(res.stdout.strip().splitlines()[-1])
+
+
+def test_runs_in_pyodides_python(browser):
+    assert browser["python"].startswith("3.")
+
+
+@pytest.mark.parametrize("i", range(len(_jobs())), ids=[*VALID, "starter", "invalid"])
+def test_browser_matches_native(i, browser, tmp_path):
+    """Every file the browser writes matches native Python byte for byte, and errors read the same."""
+    job = _jobs()[i]
+    got = browser["results"][i]
+    want = _native(job, tmp_path / "native")
+    if "error" in want:
+        assert got.get("error") == want["error"]
+        return
+    assert "error" not in got, got.get("error")
+    assert got["job"] == want["job"]
+    assert got["files"] == want["files"]
+    name, data = want["download"]
+    assert got["download"] == {"name": name, "sha256": hashlib.sha256(data).hexdigest()}

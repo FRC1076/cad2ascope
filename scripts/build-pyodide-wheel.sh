@@ -9,7 +9,7 @@ set -euo pipefail
 
 OUT=$(mkdir -p "${1:?usage: $0 <out-dir>}" && cd "$1" && pwd)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-# Keep these with PYODIDE_VERSION in scripts/build-web-test.py: the wheel only loads in the Pyodide it was built for.
+# Keep these with PYODIDE_VERSION in scripts/build-web.py: the wheel only loads in the Pyodide it was built for.
 PYODIDE_BUILD=0.39.4
 PYODIDE_VERSION=314.0.8
 VERSION=$(uv run --no-project python - "$ROOT/uv.lock" <<'EOF'

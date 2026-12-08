@@ -194,7 +194,6 @@ def check_page(site: Path, info: dict) -> None:
             "src/cad2ascope/app_static/index.html no longer loads static/engine-local.js once; update build-web.py."
         )
     html = html.replace(local, '<script src="static/engine-pyodide.js"></script>')
-    html = html.replace("<title>cad2ascope check</title>", "<title>cad2ascope: check an Onshape export</title>")
     (site / "index.html").write_text(html, encoding="utf-8", newline="\n")
     static = site / "static"
     static.mkdir()

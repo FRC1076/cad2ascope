@@ -215,7 +215,8 @@ def _pick_version(versions: list[dict], wanted: str) -> dict:
         if not real:
             raise CadError(
                 "The document has no Versions yet (only Start). In Onshape, pose the robot at ascope_zero and create a "
-                "Version (PLAN §4 C6), or run with --workspace for a quick preview."
+                "Version (ascope_zero is where the robot code calls every mechanism zero), or run with --workspace for a "
+                "quick preview."
             )
         return max(real, key=lambda v: v.get("createdAt") or "")
     matches = [v for v in versions if v.get("name") == wanted]

@@ -107,7 +107,8 @@ def _check_listed_joint(name: str, jc: JointConfig, joint: Joint | None, robot: 
     if _in_multi_joint_mate(joint, robot):
         problems.append(
             f"{name} comes from a mate that Onshape exports as several joints (Planar, Cylindrical, Parallel, or "
-            "Ball), so it cannot be animated reliably. Change it to a Revolute or Slider mate in Onshape (PLAN §4 C3)."
+            "Ball), so it cannot be animated reliably. AdvantageScope can only turn a part about one axis (Revolute) or "
+            "slide it along one axis (Slider). Change it to a Revolute or Slider mate in Onshape."
         )
         return problems
     units = cfg.signals[jc.signal]
@@ -138,7 +139,8 @@ def origin_is_flipped(heights: Heights, origin: str, warnings: Warnings) -> bool
         warnings.add(
             f"{origin} is near the middle of the robot's height, so cad2ascope cannot tell whether its Z axis points "
             f"up or down, and left it as it is. In Onshape, put the {origin} mate connector on the floor plane at the "
-            "center of the frame, with the blue Z arrow pointing up (PLAN §4 C2)."
+            "center of the frame, with the blue Z arrow pointing up. AdvantageScope uses this connector to place the robot "
+            "on the field."
         )
         return False
     return -z_min > z_max
@@ -166,7 +168,8 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
     if origin not in robot.links:
         raise CadError(
             f"The robot origin frame {origin!r} is not in the export. Add a mate connector named {origin} on the "
-            "drivetrain, at the center of the frame on the floor plane, +X toward the front and +Z up (PLAN §4 C2). "
+            "drivetrain, at the center of the frame on the floor plane, +X toward the front and +Z up. AdvantageScope "
+            "uses this connector to place the robot on the field. "
             "If it is there, check that it is not on a suppressed part in the export configuration. If it is inside a "
             "subassembly, export with 'Export rigid subassemblies as a single link' turned off."
         )
@@ -204,7 +207,7 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
         comp = components[group_of[origin]]
         raise CadError(
             f"The origin frame {origin!r} is on a moving mechanism ({comp.joint.name}). "
-            "Move the mate connector to the drivetrain, which never moves relative to the robot (PLAN §4 C2)."
+            "Move the mate connector to the drivetrain, which never moves relative to the robot."
         )
 
     unlisted_j = [j for j in frozen if j.name.startswith("j_")]
@@ -251,7 +254,8 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
             warnings.add(
                 f"{j.name}: the Onshape relation says it moves {j.mimic.multiplier:g} times {j.mimic.joint}, "
                 f"but the config gives ratio {actual:g} against {j.mimic.joint}'s {leader.ratio * leader.direction:g}. "
-                "Check the ratios (PLAN §6.5: each ratio is relative to the joint's parent part)."
+                "Check the ratios. Each ratio is measured against the part the joint is mated to, not the drivetrain: in a "
+                "two-stage elevator with the carriage mated to stage 1, both stages use 0.5."
             )
         if j.mimic.offset != 0:
             warnings.add(
@@ -263,14 +267,15 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
         if j.type == "continuous" or j.lower is None or j.upper is None:
             if j.type != "continuous":
                 warnings.add(
-                    f"{j.name} has no mate limits. Set limits on the mate in Onshape (PLAN §4 C3); the sweep test needs them."
+                    f"{j.name} has no mate limits. Set limits on the mate in Onshape; the previews and the sweep log use them "
+                    "to show how far the mechanism moves."
                 )
         elif j.lower > j.upper:
             warnings.add(f"{j.name} has its lower limit above its upper limit. Fix the mate limits in Onshape.")
         elif not (j.lower - 1e-9 <= 0.0 <= j.upper + 1e-9):
             warnings.add(
                 f"{j.name} was exported outside its own mate limits. Put the robot in the ascope_zero position before "
-                "creating the Version (PLAN §4 C6)."
+                "creating the Version: the ascope_zero Named Position is where the robot code calls every mechanism zero."
             )
 
     if not components:

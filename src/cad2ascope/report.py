@@ -91,7 +91,8 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
                 parts.append("removed " + ", ".join(f"`{s}`" for s in removed))
             lines.append(
                 f"> **Robot code changes needed:** signals {'; '.join(parts)}. The build will fail until each "
-                "subsystem calls `visualizer.set(...)` for the new signals and drops the removed ones (PLAN §9 P3)."
+                "subsystem calls `visualizer.set(...)` for the new signals and drops the removed ones "
+                "([P3: add a mechanism](https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P3-add-mechanism.md) shows how)."
             )
             lines.append("")
     lines.append(f"# Robot model update: {manifest['robot']['name']}")
@@ -139,7 +140,8 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
         lines.append("## Cameras compared with the hand-typed values")
         lines.append("")
         lines.append(
-            f"Pass: within {TOLERANCE_MM:g} mm and {TOLERANCE_DEG:g}° (PLAN §10.3 item 7). Anything else needs a reason: a CAD error or a code error."
+            f"Pass means the camera's position in CAD is within {TOLERANCE_MM:g} mm and {TOLERANCE_DEG:g}° of the value typed "
+            "in the robot code. Anything else needs a reason: a CAD error or a code error."
         )
         lines.append("")
         lines.append("| Camera | Distance | Angle | Result |")

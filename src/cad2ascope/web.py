@@ -22,7 +22,8 @@ VIEW_ONLY = (
     "The model the robot code uses comes from the robot repo's workflow."
 )
 TOO_BIG = (
-    "The browser ran out of memory building this export. Export again at Coarse (P2 step 1), close other tabs and "
+    "The browser ran out of memory building this export. Export again with Coarse chosen in Onshape's export "
+    "dialog, close other tabs and "
     "try again, or check it on a laptop with cad2ascope app."
 )
 

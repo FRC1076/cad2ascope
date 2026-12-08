@@ -120,7 +120,7 @@ onmessage = async (e) => {
     postMessage({
       id: msg.id,
       type: "error",
-      message: oom ? "The browser ran out of memory building this export. Export again at Coarse (P2 step 1), close other tabs and try again, or check it on a laptop with cad2ascope app." : text,
+      message: oom ? "The browser ran out of memory building this export. Export again with Coarse chosen in Onshape's export dialog, close other tabs and try again, or check it on a laptop with cad2ascope app." : text,
       fatal: oom || !!(err && err.fatal) || !py,
     });
     if (!py) loading = null;

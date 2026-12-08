@@ -162,6 +162,12 @@ The page is at **https://cad2ascope.pages.dev** (the main site; the district net
 | 2026 working copy, Medium (20 MB) | new robot | 25 s |
 | 2025 robot, Fine (101 MB, the largest export the team has) | made from the export, with the root link as origin | 32 s |
 
+**Browser against native, on a real robot (2026 working copy, Coarse, 2026-12-07).** Checked both as a new robot and with the elevator trial config. In the browser each took about 20 s (natively about 11 s), with the zero-pose check passing and the same 5 warnings. The browser's zip was identical to the one from Pyodide in Node, so the browser result is repeatable. Against native Python, 5 of the 11 files were identical: `config.json`, both copies of `report.md`, the sweep log and the config. The other 6 differed: the two `.glb` meshes, `manifest.json` and the three previews.
+- `manifest.json` differed only in mesh sizes: the same triangle counts, with the meshes about 0.02% smaller in the browser (slightly fewer shared vertices after simplifying).
+- About 0.8% of each 960×720 preview's pixels differed, as speckles on the base frame and a few small parts. Side by side, the images look the same.
+
+So the test fixtures match byte for byte, and a real robot differs only by the mesh simplifier's last-bit choices. That is within what decision 3 accepts for a viewing-only model.
+
 The 2025 Fine export fit in the browser's memory, so the 4 GB ceiling from step 0 is not reached on this computer. A team Windows laptop with less memory is still to be tried (pilot). The team's original 2026 export at Fine stopped at once with the right message, because it has no `ascope_origin` yet. Several checks in a row in one tab worked. At phone width (375 px) the page fits with no sideways scrolling.
 
 ## Hard parts, and how the plan handles them

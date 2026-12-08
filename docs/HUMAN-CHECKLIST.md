@@ -35,12 +35,14 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 10. Load the model in AdvantageScope on a team laptop and time it
 - [ ] 11. Have a new student follow P2 and P4 without help
 - [ ] 20. Drive the elevator robot with a gamepad in AdvantageScope (`cad2ascope drive`): Mac done 2026-12-02; a team Windows laptop left
+- [ ] 21. Pilot the browser check page (P6) on a district MacBook and a team Windows laptop on school Wi-Fi
 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 - [ ] 15. Bill: say when to create the `v0.1.0` tag (decision #15 is decided: pin a tag)
 - [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
+- [ ] 22. Bill: which robots go in the browser page's list, and whether those repos can be public (web-preview-plan, decision 4)
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
@@ -146,6 +148,16 @@ A student who did not help build the tool runs "Update the model" and "View the 
 With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built folder (P4, "Drive the model with a gamepad"), connect AdvantageScope with **File > Connect to Simulator**, drive around the field in a 3D Field tab, and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer. Note whether the gamepad's layout matched the table, since controllers report differently. Everything else was checked without a gamepad on 2026-12-02 (PLAN §6.8).
 
 **Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the v0.4.1 install command (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
+
+## 21. Pilot the browser check page
+
+**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac it checked the 2026 working copy at Coarse in 20 s and the 2025 robot at Fine (101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
+
+**What is left:** a CAD student who didn't help build it follows [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) on a district MacBook with a real export, and then on a team Windows laptop on school Wi-Fi (the laptop has less memory, so note the time and whether it finished). Someone opens the downloaded zip in AdvantageScope on a team PC. Note where they get stuck.
+
+## 22. Bill: robots in the browser page's list
+
+The page can offer robots by name and read their config from GitHub, and compare with the model the robot code uses now. It reads only public repos (raw.githubusercontent.com). Decide which robot repos go in `web/robots.json`, and which branch, once they are public; until then students upload the config file.
 
 ## 12. Software lead: open decisions
 

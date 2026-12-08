@@ -368,6 +368,10 @@ A typical run should take 5 to 15 minutes (*[Changed 2026-11-29, Bill:]* about a
 
 A Gradle task `updateRobotModel` in the robot repo calls `uv run cad2ascope run`, so programmers already in VS Code use a familiar command. It reads API keys from environment variables if present and otherwise asks for a URDF zip path. Keys should live only on mentor-managed laptops, not on shared ones. [CONFIRM which laptops] *[Changed 2026-11-29, Bill:]* programmers use `./gradlew updateRobotModel -Pzip=export.zip`; no laptop needs a key while the API route is set aside.
 
+### 8.2a The check page in the browser
+
+*[Added 2026-12-07, see `docs/web-preview-plan.md`, "As built":]* the same check page also runs entirely in a browser tab with Pyodide, at https://cad2ascope.pages.dev (mirror: https://frc1076.github.io/cad2ascope). It needs no install, so it works on district MacBooks. It adds **New robot: make a config from the export** with a name box (also in the app), a sample robot, a robot list (`web/robots.json`, empty until decision 4 of that plan), and **Download the model (zip)**. Its model is for viewing only (Bill, 2026-12-07); under Pyodide in Node every file matches native Python on the test fixtures, and CI checks that before publishing. Student procedure: P6.
+
 ### 8.3 Where the files live
 
 The asset folder sits in the robot repo at `assets/advantagescope/Robot_1076_2027/`. In AdvantageScope, App, then Use Custom Assets Folder, point at `assets/advantagescope`. Then every student who pulls the repo sees the model that matches the code they are running. The AdvantageScope docs recommend this setup for keeping assets under version control.

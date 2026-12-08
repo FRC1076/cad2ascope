@@ -1,17 +1,16 @@
-"""Assemble the Pyodide test page (web/pyodide-test/) into a static site folder.
+"""Assemble the browser pages into a static site folder (docs/web-preview-plan.md).
 
-The site holds everything the page needs, so it works from any static host (GitHub Pages, Cloudflare Pages):
+The site holds everything the pages need, so it works from any static host (Cloudflare Pages, GitHub Pages):
 
-- the page itself (index.html, worker.js, _headers);
-- the cad2ascope wheel built from this checkout, and trimesh's wheel as pinned in uv.lock;
-- fast-simplification compiled for Pyodide (built by scripts/build-pyodide-wheel.sh; pass its path);
-- one synthetic test robot (tests/fixtures/nested_chain) and what the native build makes from it (expected.json),
-  so the page can say whether the browser built the same files byte for byte;
-- a copy of the Pyodide files the page needs, so it still runs if the district filter blocks jsDelivr.
+- at the root, the check page: the same page `cad2ascope app` serves (src/cad2ascope/app_static/), with the Pyodide
+  engine (web/static/) in place of the local one, the robot list (web/robots.json) and a small sample robot;
+- in pyodide-test/, the test page (web/pyodide-test/), with one synthetic test robot and what the native build
+  makes from it, so it can say whether the browser built the same files byte for byte;
+- shared by both: the cad2ascope wheel built from this checkout, trimesh's wheel as pinned in uv.lock,
+  fast-simplification compiled for Pyodide (scripts/build-pyodide-wheel.sh; pass its path), and a copy of the
+  Pyodide files the pages need, so they still run if a school filter blocks jsDelivr.
 
-The page goes in <out>/pyodide-test/, leaving the site's root for the real page later (web-preview-plan.md step 2).
-
-Usage: uv run python scripts/build-web-test.py --fs-wheel <fast_simplification…wasm32.whl> [--out _site]
+Usage: uv run python scripts/build-web.py --fs-wheel <fast_simplification…wasm32.whl> [--out _site]
 """
 
 from __future__ import annotations
@@ -30,7 +29,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "web" / "pyodide-test"
+APP_STATIC = ROOT / "src" / "cad2ascope" / "app_static"
+WEB_STATIC = ROOT / "web" / "static"
 FIXTURE = "nested_chain"
+SAMPLE = "coupled"  # the check page's "Try a small sample robot": several moving parts, still small
 # The Pyodide release the page loads, and that scripts/build-pyodide-wheel.sh compiles fast-simplification for.
 PYODIDE_VERSION = "314.0.8"
 PYODIDE_CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
@@ -57,7 +59,7 @@ def norm(name: str) -> str:
 
 def trimesh_wheel() -> tuple[str, str]:
     """URL and sha256 of the trimesh wheel uv.lock pins."""
-    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
     for pkg in lock["package"]:
         if pkg["name"] == "trimesh":
             (wheel,) = [w for w in pkg["wheels"] if w["url"].endswith("-py3-none-any.whl")]
@@ -145,56 +147,88 @@ def main() -> None:
     site: Path = args.out
     if site.exists():
         shutil.rmtree(site)
-    out = site / "pyodide-test"
-    (out / "wheels").mkdir(parents=True)
-    # Cloudflare Pages reads _headers from the site root: let each copy of the page read the other's build-info.json,
-    # as GitHub Pages already allows.
-    (site / "_headers").write_text("/*\n  Access-Control-Allow-Origin: *\n")
-    (site / "index.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>cad2ascope</title>'
-        '<p><a href="pyodide-test/">cad2ascope browser test</a> · <a href="https://github.com/FRC1076/cad2ascope">cad2ascope on GitHub</a></p>\n'
-    )
-    (out / "fixture").mkdir()
-    for f in PAGE.iterdir():
-        if f.is_file():
-            shutil.copy(f, out / f.name)
+    site.mkdir(parents=True)
+    # Cloudflare Pages reads _headers from the site root: let each copy of the test page read the other's
+    # build-info.json, as GitHub Pages already allows.
+    (site / "_headers").write_text("/*\n  Access-Control-Allow-Origin: *\n", encoding="utf-8", newline="\n")
+    (site / "wheels").mkdir()
 
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["uv", "build", "--wheel", "--out-dir", tmp, str(ROOT)], check=True, capture_output=True)
         (wheel,) = Path(tmp).glob("cad2ascope-*.whl")
-        shutil.copy(wheel, out / "wheels" / wheel.name)
+        shutil.copy(wheel, site / "wheels" / wheel.name)
     url, sha = trimesh_wheel()
     trimesh_name = url.rsplit("/", 1)[1]
-    (out / "wheels" / trimesh_name).write_bytes(fetch(url, sha))
-    shutil.copy(args.fs_wheel, out / "wheels" / args.fs_wheel.name)
-
-    fixture_zip = ROOT / "tests" / "fixtures" / f"{FIXTURE}.zip"
-    config = ROOT / "tests" / "fixtures" / FIXTURE / "advantagescope.yaml"
-    shutil.copy(fixture_zip, out / "fixture" / fixture_zip.name)
-    shutil.copy(config, out / "fixture" / "advantagescope.yaml")
+    (site / "wheels" / trimesh_name).write_bytes(fetch(url, sha))
+    shutil.copy(args.fs_wheel, site / "wheels" / args.fs_wheel.name)
+    wheels = {
+        "cad2ascope": f"wheels/{wheel.name}",
+        "trimesh": f"wheels/{trimesh_name}",
+        "fast_simplification": f"wheels/{args.fs_wheel.name}",
+    }
 
     import cad2ascope
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout
-    expected = native_expected(fixture_zip, config)
-    info = {
+    common = {
         "cad2ascope": cad2ascope.__version__,
         "commit": commit.strip(),
         "pyodide": PYODIDE_VERSION,
         "pyodide_cdn": PYODIDE_CDN,
-        "fixture": FIXTURE,
-        "wheels": {
-            "cad2ascope": f"wheels/{wheel.name}",
-            "trimesh": f"wheels/{trimesh_name}",
-            "fast_simplification": f"wheels/{args.fs_wheel.name}",
-        },
         "pyodide_packages": PYODIDE_PACKAGES,
-        "native": {"python": sys.version.split()[0], "platform": sys.platform, **expected},
     }
-    (out / "build-info.json").write_text(json.dumps(info, indent=2) + "\n")
-    size = 0 if args.no_pyodide_copy else copy_pyodide(out)
+    check_page(site, {**common, "wheels": wheels})
+    test_page(site, {**common, "wheels": {k: "../" + v for k, v in wheels.items()}})
+
+    size = 0 if args.no_pyodide_copy else copy_pyodide(site)
     total = sum(f.stat().st_size for f in site.rglob("*") if f.is_file())
     print(f"Wrote {site} ({total / 1e6:.1f} MB, of which the Pyodide copy is {size / 1e6:.1f} MB)")
+
+
+def check_page(site: Path, info: dict) -> None:
+    """The check page at the site root: the app's page with the Pyodide engine."""
+    html = (APP_STATIC / "index.html").read_text(encoding="utf-8")
+    local = '<script src="static/engine-local.js"></script>'
+    if html.count(local) != 1:
+        sys.exit(
+            "src/cad2ascope/app_static/index.html no longer loads static/engine-local.js once; update build-web.py."
+        )
+    html = html.replace(local, '<script src="static/engine-pyodide.js"></script>')
+    html = html.replace("<title>cad2ascope check</title>", "<title>cad2ascope: check an Onshape export</title>")
+    (site / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    static = site / "static"
+    static.mkdir()
+    for name in ("app.js", "style.css"):
+        shutil.copy(APP_STATIC / name, static / name)
+    for f in sorted(WEB_STATIC.iterdir()):
+        shutil.copy(f, static / f.name)
+    shutil.copy(ROOT / "web" / "robots.json", site / "robots.json")
+    samples = site / "samples"
+    samples.mkdir()
+    shutil.copy(ROOT / "tests" / "fixtures" / f"{SAMPLE}.zip", samples / f"{SAMPLE}.zip")
+    shutil.copy(ROOT / "tests" / "fixtures" / SAMPLE / "advantagescope.yaml", samples / f"{SAMPLE}.yaml")
+    info = {**info, "sample": {"name": SAMPLE, "zip": f"samples/{SAMPLE}.zip", "config": f"samples/{SAMPLE}.yaml"}}
+    (site / "site-info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def test_page(site: Path, info: dict) -> None:
+    """The network and laptop test page in pyodide-test/, with the native hashes it compares against."""
+    out = site / "pyodide-test"
+    (out / "fixture").mkdir(parents=True)
+    for f in PAGE.iterdir():
+        if f.is_file():
+            shutil.copy(f, out / f.name)
+    fixture_zip = ROOT / "tests" / "fixtures" / f"{FIXTURE}.zip"
+    config = ROOT / "tests" / "fixtures" / FIXTURE / "advantagescope.yaml"
+    shutil.copy(fixture_zip, out / "fixture" / fixture_zip.name)
+    shutil.copy(config, out / "fixture" / "advantagescope.yaml")
+    expected = native_expected(fixture_zip, config)
+    info = {
+        **info,
+        "fixture": FIXTURE,
+        "native": {"python": sys.version.split()[0], "platform": sys.platform, **expected},
+    }
+    (out / "build-info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

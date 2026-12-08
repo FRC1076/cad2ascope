@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cad2ascope check</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
   <header>
     <h1>Check an Onshape export</h1>
     <p class="sub">Builds the AdvantageScope model, preview images and report on this computer. Nothing is uploaded anywhere, and no robot code is written.</p>
+    <p class="sub" id="engine-note" hidden></p>
   </header>
 
   <main>
@@ -21,15 +22,21 @@
           <input type="radio" name="config" value="repo">
           <span><b>This robot repo's config</b><br><small id="repo-robot"></small></span>
         </label>
+        <label class="choice" id="choice-list" hidden>
+          <input type="radio" name="config" value="list">
+          <span><b>A robot from the list</b><br><small>its config comes from the robot repo on GitHub</small></span>
+        </label>
         <label class="choice">
           <input type="radio" name="config" value="text">
           <span><b>Upload a config file</b><br><small>a <code>cad/advantagescope.yaml</code> from a robot repo</small></span>
         </label>
         <label class="choice">
           <input type="radio" name="config" value="starter">
-          <span><b>Make a starter config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look</small></span>
+          <span><b>New robot: make a config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look, and a start for a new robot repo</small></span>
         </label>
       </div>
+      <select id="robot-list" aria-label="Robot" hidden></select>
+      <label class="field" id="robot-name-row" hidden>Robot name <input type="text" id="robot-name" maxlength="60" placeholder="the assembly's name" autocomplete="off"></label>
       <input type="file" id="config-file" accept=".yaml,.yml" hidden>
       <p class="picked" id="config-picked" hidden></p>
 
@@ -39,6 +46,7 @@
         <input type="file" id="zip-file" accept=".zip">
         <span id="drop-text">Choose the export zip, or drop it here</span>
       </label>
+      <p class="hint" id="sample-row" hidden>No export handy? <button type="button" class="link" id="sample">Try a small sample robot</button></p>
 
       <button id="check" disabled>Check the export</button>
     </section>
@@ -61,7 +69,14 @@
       <div class="card summary">
         <h2 id="result-title"></h2>
         <ul id="facts"></ul>
-        <div class="assets">
+        <div class="assets" id="download" hidden>
+          <p>To see it in AdvantageScope: download the zip and unzip it. Then <b>App &gt; Use Custom Assets Folder</b>, pick the <code>advantagescope</code> folder from the zip, and choose the robot in a 3D Field tab. The zip also holds the previews, the report, the sweep log and the config.</p>
+          <div class="path-row">
+            <button id="download-all" type="button">Download the model (zip)</button>
+            <span class="hint" id="download-status" role="status"></span>
+          </div>
+        </div>
+        <div class="assets" id="local-assets">
           <p>To see it in AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, then pick this folder and choose the robot in a 3D Field tab.</p>
           <div class="path-row">
             <code id="assets-path"></code>
@@ -69,8 +84,13 @@
             <button class="secondary" id="open-folder" hidden>Open folder</button>
           </div>
         </div>
+        <div class="assets" id="config-out" hidden>
+          <p id="config-out-text">This check made a config from the export. To start a robot repo with it, download it, edit its signals and ratios with the software lead, and commit it as <code>cad/advantagescope.yaml</code>.</p>
+          <div class="path-row"><a class="button secondary" id="config-link" download="advantagescope.yaml">Download the config</a></div>
+        </div>
         <div class="sweep" id="sweep" hidden>
-          <p>To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. P4 explains the rest.</p>
+          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. P4 explains the rest.</p>
+          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. P4 explains the rest.</p>
           <div class="position-row">
             <label>X (m) <input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
             <label>Y (m) <input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>
@@ -80,7 +100,7 @@
           <div class="path-row">
             <a class="button" id="sweep-link" download="sweep.wpilog">Download sweep log</a>
             <button id="drive" type="button">Drive</button>
-            <label class="check"><input type="checkbox" id="drive-record"> Record this drive</label>
+            <label class="check" id="drive-record-label"><input type="checkbox" id="drive-record"> Record this drive</label>
             <span class="hint" id="sweep-status" role="status"></span>
           </div>
           <p class="hint drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (P4).</p>
@@ -99,9 +119,9 @@
     </section>
   </main>
 
-  <footer>cad2ascope <span id="version"></span>. Runs only on this computer. Close this tab and stop the app in its window when you are done.</footer>
+  <footer>cad2ascope <span id="version"></span>. <span id="footer-text">Runs only on this computer. Close this tab and stop the app in its window when you are done.</span></footer>
 
-  <script src="/static/engine-local.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="static/engine-local.js"></script>
+  <script src="static/app.js"></script>
 </body>
 </html>

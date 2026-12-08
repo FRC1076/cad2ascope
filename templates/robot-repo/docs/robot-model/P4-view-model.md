@@ -11,6 +11,8 @@
 7. Optional: drag the robot pose on again as a **ghost**, and give it `RobotModel/Setpoint` as components to see where each mechanism is trying to go.
 8. Camera views: right-click the 3D field to look through a robot camera (see [Look through a robot camera](#look-through-a-robot-camera) below). Compare it with the PhotonVision stream to catch a wrong mount angle.
 
+To look at an export before it is merged, check it in the browser ([P6](P6-check-in-browser.md)), download its zip, and use the zip's `advantagescope` folder as the custom assets folder in step 2. Switch back to the repo's folder afterward, or AdvantageScope keeps showing the checked model.
+
 Save the layout so the next person can skip steps 4 to 7. Where the shared layout file lives is still being decided (decision #12).
 
 ## Watch the CAD move without robot code: the sweep log

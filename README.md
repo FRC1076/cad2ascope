@@ -42,7 +42,9 @@ In GitHub Actions, the [workflow template](templates/robot-repo/.github/workflow
 
 The tool can also export straight from Onshape with a read-only API key (`cad2ascope fetch`, and the workflow's Run workflow button). That route is built and tested against a fake server but set aside for now; it has not run against the real API in a robot repo.
 
-To just look at a CAD change in AdvantageScope, without writing any robot code, run the check page:
+To just look at a CAD change, with nothing to install, open the check page in a browser: **https://cad2ascope.pages.dev** (mirror: https://frc1076.github.io/cad2ascope). Pick the robot's config, or make one for a new robot, and choose the Onshape export zip. It builds the model, previews and report inside the browser tab; the export is never uploaded. **Download the model (zip)** gives a folder to point AdvantageScope at. The model is for viewing only. Students follow [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+
+The same page runs natively on a laptop, with no browser memory limit and a Drive button:
 ```
 uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope app
 ```

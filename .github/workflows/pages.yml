@@ -5,8 +5,7 @@ name: Publish web pages
 
 on:
   push:
-    # pyodide-test: only while the test page's pull request is open, so it can be tried before merging.
-    branches: [main, pyodide-test]
+    branches: [main]
     paths:
       - "web/**"
       - "src/**"

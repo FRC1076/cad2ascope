@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Generate synthetic URDF fixtures for cad2ascope tests.
 
 Each fixture is a folder with robot.urdf, meshes/*.glb (colored boxes), a team

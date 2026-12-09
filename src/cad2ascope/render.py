@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope render`: preview PNGs of a built robot (PLAN §6.2, §8.1 step 5, §10.3 item 2).
 
 Reads only the built folder (config.json, manifest.json, model*.glb), so the previews show exactly what was

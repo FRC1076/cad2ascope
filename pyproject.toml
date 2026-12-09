@@ -5,7 +5,7 @@ description = "A tool for creating AdvantageScope-compatible robot models from O
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
-authors = [{ name = "Pioneer Robotics: PiHi Samurai, FRC Team 1076" }]
+authors = [{ name = "The Pioneer Robotics Developers" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy>=2.1",

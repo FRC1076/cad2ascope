@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Download the WPILib, AdvantageKit and JUnit jars the generated-Java tests need, into a Maven-layout folder.
 
     python scripts/fetch-java-deps.py <folder>                  then   WPILIB_MAVEN=<folder> uv run pytest

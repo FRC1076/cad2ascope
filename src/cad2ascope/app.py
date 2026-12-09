@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope app`: a page on this computer for checking an Onshape export in AdvantageScope (docs/local-app-plan.md).
 
 The page picks an export zip and a config, then this server runs the same build() and render_folder() as the

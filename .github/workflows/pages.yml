@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 # Build the browser pages (docs/web-preview-plan.md): the check page at the site root and the test page in
 # pyodide-test/. Before publishing, run cad2ascope under Pyodide in Node against the built site and compare every file
 # with native Python (tests/test_web_pyodide.py). On a pull request it stops there; on main it publishes to Cloudflare

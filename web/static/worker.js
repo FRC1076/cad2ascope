@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // The browser page's worker: loads Pyodide and cad2ascope once, then runs checks with cad2ascope.web.
 // A module worker, because Pyodide 314 no longer runs in classic workers (docs/web-preview-plan.md, "Test page").
 //

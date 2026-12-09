@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope build`: URDF export + team config -> AdvantageScope robot folder (PLAN §6.4)."""
 
 from __future__ import annotations

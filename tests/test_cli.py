@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """The command line: inspect, init, build, and exit codes (errors 1, warnings 0)."""
 
 from __future__ import annotations

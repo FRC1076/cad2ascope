@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """cad2ascope.transforms against a port of AdvantageScope's own math (tests/ascope_reference.py).
 
 PHASE0-CHECKLIST section B: round-trip 1,000 random transforms within 1e-9, and reproduce the composition

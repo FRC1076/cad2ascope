@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Engine for `cad2ascope app`: does the work in native Python through the local server.
 // The page (app.js) only talks to window.cad2ascopeEngine, so a Pyodide engine can replace this file for the
 // browser version (docs/web-preview-plan.md) without changing the page.

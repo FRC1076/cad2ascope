@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 # setup-mac.sh: prepare a Mac for cad2ascope development (Phases 0 to 3, run locally).
 #
 #   scripts/setup-mac.sh               Install what can be installed without prompts, check the

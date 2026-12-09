@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Command-line entry point (PLAN §6.2). Errors exit 1, warnings exit 0, so CI can tell them apart (§6.6)."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 # onshape-env.sh: load the Onshape API key pair from the macOS Keychain into this terminal.
 #
 #   source scripts/onshape-env.sh

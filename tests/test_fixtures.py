@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Checks that the fixture oracle (tests/fixtures/*/expected.json) is in place and self-consistent.
 
 These tests do not exercise the converter yet. They pin down the oracle so that Phase 1 code is

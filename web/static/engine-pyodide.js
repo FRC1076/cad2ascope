@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Engine for the browser page: does the work in Pyodide, in a Web Worker (worker.js), on the student's computer.
 // It has the same interface as engine-local.js, so the page (app.js) is the same one `cad2ascope app` serves.
 // Nothing is uploaded: the export is read in the browser and the results stay there until downloaded.

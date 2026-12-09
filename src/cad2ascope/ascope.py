@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Write AdvantageScope's config.json and cad2ascope's manifest.json (PLAN §6.4 step 8).
 
 Numbers are rounded to 1e-9 (meters and degrees) so files are stable across runs and platforms; that is far below

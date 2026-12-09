@@ -10,7 +10,7 @@ By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/doc
 
  There's also an option that allows your team to [drive and operate the robot model](#drive-the-model-before-robot-code-exists) in AdvantageScope using a controller, which requires running a small Python script. This is an idealized simulation with no physics, but it can be useful for baseline tests of mechanisms.
 
-cad2ascope was built by [FRC Team 1076 PiHi Samurai](https://github.com/FRC1076) using [Claude Code](https://claude.com/claude-code). It is released under a [BSD 3-Clause license](LICENSE), and is free for any team to use. Please don't use cad2ascope if you're uncomfortable using tools built with AI assistance.
+cad2ascope was built by [FRC Team 1076 PiHi Samurai](https://github.com/FRC1076) using [Claude Code](https://claude.com/claude-code). It is released under a [BSD 3-Clause license](LICENSE) (copyright The Pioneer Robotics Developers; see [CONTRIBUTORS.md](CONTRIBUTORS.md)), and is free for any team to use. Please don't use cad2ascope if you're uncomfortable using tools built with AI assistance.
 
 ## Three ways to make a model
 

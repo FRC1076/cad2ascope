@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """report.md: the summary a person reads before merging a model update (PLAN §6.4 step 8, §7.3, §7.4, §10.3 item 7).
 
 Order matters. The first lines say whether robot code will stop compiling (a joint or signal was added or removed),

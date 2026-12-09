@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope drive` (docs/drive-plan.md): drive the robot model in AdvantageScope with a gamepad.
 
 The driving logic is tested with made-up input and no window, gamepad or network. The NetworkTables check starts the

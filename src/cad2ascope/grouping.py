@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Classify joints, group links into components, and place everything in robot frame (PLAN §6.4 steps 2 to 4, 6).
 
 - A joint listed under ``joints`` in the config is articulated and starts a component.

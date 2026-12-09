@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Minimal JUnit 5 runner, so generated tests can run without Gradle: java RunTests <fully.qualified.TestClass>
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 

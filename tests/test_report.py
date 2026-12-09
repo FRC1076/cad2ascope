@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """report.md: breaking-change line, camera movement since the last build, and the hand-typed baseline comparison."""
 
 from __future__ import annotations

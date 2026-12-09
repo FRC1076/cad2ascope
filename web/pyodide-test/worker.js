@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Runs the test in a Web Worker so the page stays responsive: load Pyodide, install cad2ascope, build and render
 // the test robot, and hash every file it wrote. Messages to the page: {type: "step" | "done" | "error", ...}.
 // A module worker: Pyodide 314 no longer runs in classic workers.

@@ -13,6 +13,9 @@ cad2ascope was built by [FRC Team 1076 PiHi Samurai](https://github.com/FRC1076)
 All three ways start from the same file: an Onshape export. To make one, right-click the assembly tab in Onshape, choose **Export**, and pick **URDF** with **GLTF** meshes at **Coarse** resolution. Onshape downloads a zip file.
 
 1. **In a web browser, with nothing to install.** Open **https://cad2ascope.pages.dev** (a copy is at https://frc1076.github.io/cad2ascope). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+
+   ![The result of a build on the cad2ascope page: the zero-pose check, the warnings, and the Download the model (zip) button.](templates/robot-repo/docs/robot-model/images/p6-result.jpg)
+
 2. **In a robot repo on GitHub.** This is the supported way to update the model that the robot code uses. A student drops the export zip into the repo's `cad/drops/` folder on a branch. A GitHub Actions workflow then builds the model, the Java code and the preview images, and commits them back to that branch. No API key is needed. Copy the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) into the robot repo, and give students procedure [P2](templates/robot-repo/docs/robot-model/P2-update-model.md).
 3. **On a laptop, from the command line.** The commands are in the quick start below. `cad2ascope app` opens the same page as the website, but it runs on the laptop. It has no browser memory limit, and it can drive the model with a gamepad.
 

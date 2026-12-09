@@ -34,9 +34,9 @@ MODES = ("repo", "text", "starter")
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 
 README = """\
-cad2ascope check of {robot}, made by cad2ascope {version}{where}.
+AdvantageScope model of {robot}, made by cad2ascope {version}{where}.
 
-This model is for viewing only. The model the robot code uses comes from the robot repo's workflow.
+This model is for viewing only. The robot code uses the model that the robot repo's workflow builds.
 
 To see it in AdvantageScope:
 1. Unzip this file.
@@ -45,8 +45,8 @@ To see it in AdvantageScope:
 
 previews/sweep.wpilog moves every mechanism through its range with no robot code: File > Open Log(s)...
 report.md is the report, and previews/ holds the preview images.
-advantagescope.yaml is the config this check used. If it was made from the export, edit its signals and ratios with
-the software lead and commit it to the robot repo as cad/advantagescope.yaml.
+advantagescope.yaml is the config used to build this model. If cad2ascope made it from the export, edit its signals
+and ratios with the software lead, and commit it to the robot repo as cad/advantagescope.yaml.
 """
 
 

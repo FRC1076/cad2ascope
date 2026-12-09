@@ -35,7 +35,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 - [ ] 10. Load the model in AdvantageScope on a team laptop and time it
 - [ ] 11. Have a new student follow P2 and P4 without help
 - [ ] 20. Drive the elevator robot with a gamepad in AdvantageScope (`cad2ascope drive`): Mac done 2026-12-02; a team Windows laptop left
-- [ ] 21. Pilot the browser check page (P6) on a district MacBook and a team Windows laptop on school Wi-Fi
+- [ ] 21. Pilot the cad2ascope page in the browser (P6) on a district MacBook and a team Windows laptop on school Wi-Fi
 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
@@ -149,9 +149,9 @@ With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built 
 
 **Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the v0.4.1 install command (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
 
-## 21. Pilot the browser check page
+## 21. Pilot the cad2ascope page in the browser
 
-**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac it checked the 2026 working copy at Coarse in 20 s and the 2025 robot at Fine (101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
+**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac, it built the model of the 2026 working copy (Coarse export) in 20 s and of the 2025 robot (Fine export, 101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
 
 **What is left:** a CAD student who didn't help build it follows [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) on a district MacBook with a real export, and then on a team Windows laptop on school Wi-Fi (the laptop has less memory, so note the time and whether it finished). Someone opens the downloaded zip in AdvantageScope on a team PC. Note where they get stuck.
 

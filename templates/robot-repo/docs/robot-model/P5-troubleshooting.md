@@ -1,6 +1,6 @@
 # P5. Troubleshooting
 
-Find the message, or the symptom, and do what the right column says. Errors stop the run; warnings let it finish but should be fixed. Every message names the mate or part involved.
+This page lists the messages and problems that you can see when cad2ascope builds a robot model. Find the message or the symptom, and do what the right column says. An error stops the build. A warning lets the build finish, but you should still fix it. Every message names the mate or part that has the problem.
 
 ## Messages from cad2ascope
 
@@ -22,9 +22,9 @@ Find the message, or the symptom, and do what the right column says. Errors stop
 | `Robot code changes needed` | A mechanism was added or removed | Do [P3](P3-add-mechanism.md) |
 | `probably a robot simulator, is already using port` | `cad2ascope drive` can't start, because another program, usually a robot simulator or another drive, already serves NetworkTables on this computer | Close that program (or the other drive window) and run the drive again |
 | `No gamepad found` | The drive didn't find a gamepad when it started, or it was unplugged | Plug the gamepad in; the drive picks it up without restarting. Or click the drive window and use the keyboard (P4) |
-| `The robot name is too long` | On the check page (P6), the name typed for a new robot is over 60 characters | Use a shorter name, like `2027 Robot` |
-| `The browser ran out of memory` | The check page (P6) used all the memory the browser gives a tab | Export again at **Coarse**, close other tabs, and check again. Or use `cad2ascope app` on a team laptop |
-| `needs the drive extra` | This install of cad2ascope doesn't have the gamepad and NetworkTables packages | Run the command it prints, which adds them. On the check page, a mentor starts the app with the install command the page shows |
+| `The robot name is too long` | On the cad2ascope page (P6), the name typed for a new robot is over 60 characters | Use a shorter name, like `2027 Robot` |
+| `The browser ran out of memory` | The cad2ascope page (P6) used all the memory that the browser gives a tab | Export again at **Coarse**, close other tabs, and build the model again. Or use `cad2ascope app` on a team laptop |
+| `needs the drive extra` | This install of cad2ascope doesn't have the gamepad and NetworkTables packages | Run the command it prints, which adds them. On the cad2ascope page, a mentor starts the app with the install command the page shows |
 
 ## Symptoms
 

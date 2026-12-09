@@ -1,89 +1,99 @@
 # cad2ascope
 
-Turn an Onshape robot assembly into an [AdvantageScope](https://github.com/Mechanical-Advantage/AdvantageScope) 3D robot model whose mechanisms move, plus generated WPILib Java that computes the component poses and camera transforms. Built by FRC Team 1076 Pi Hi Samurai; BSD 3-Clause, free for any team to use.
+cad2ascope is a tool for creating [AdvantageScope](https://github.com/Mechanical-Advantage/AdvantageScope)-compatible robot models from an Onshape robot assembly. The model shows your robot on AdvantageScope's 3D field, and its mechanisms move with the values that the robot code logs. cad2ascope also writes WPILib Java code that calculates where each mechanism and each camera is. FRC Team 1076, the Pi Hi Samurai, built it. Any team can use it for free under the BSD 3-Clause license.
 
-What it replaces is the manual workflow on the [AdvantageScope custom assets page](https://docs.advantagescope.org/more-features/custom-assets/): exporting each mechanism separately, converting files, and tuning `zeroedRotations` and `zeroedPosition` by trial and error. cad2ascope reads every number from the CAD instead.
+## Why use it
 
-## What you get
+AdvantageScope can show a custom robot model, but it is slow to make one by hand. The [AdvantageScope custom assets page](https://docs.advantagescope.org/more-features/custom-assets/) tells you to export each mechanism separately, convert the files, and find the `zeroedRotations` and `zeroedPosition` values by trial and error. cad2ascope reads all of these numbers from the CAD instead.
 
-From one Onshape URDF export and a short `cad/advantagescope.yaml`:
+## Three ways to make a model
 
-- `assets/advantagescope/Robot_<name>/`: `model.glb`, `model_0.glb` and on, and `config.json`. Every component lines up exactly at zero; meshes are reduced to fit a triangle budget (the 1076 pilots: about 300,000 triangles, 13 to 15 MB).
-- `RobotModel.java`: a `Signal` enum, `componentPoses(double[] signals)` that chains nested mechanisms (a hood on a turret), and `Cameras` / `Frames` transforms for PhotonVision, all from CAD. It depends only on WPILib geometry, not on a logging library.
-- `RobotModelTest.java`, so `./gradlew test` catches a stale or broken model.
-- `RobotVisualizer.java` and `SweepRobotModel.java` once, for your team to own.
-- `report.md` (camera movement, warnings, sizes) and preview PNGs, ready to be a pull request body.
+All three ways start from the same file: an Onshape export. To make one, right-click the assembly tab in Onshape, choose **Export**, and pick **URDF** with **GLTF** meshes at **Coarse** resolution. Onshape downloads a zip file.
 
-## Quick start
+1. **In a web browser, with nothing to install.** Open **https://cad2ascope.pages.dev** (a copy is at https://frc1076.github.io/cad2ascope). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+2. **In a robot repo on GitHub.** This is the supported way to update the model that the robot code uses. A student drops the export zip into the repo's `cad/drops/` folder on a branch. A GitHub Actions workflow then builds the model, the Java code and the preview images, and commits them back to that branch. No API key is needed. Copy the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) into the robot repo, and give students procedure [P2](templates/robot-repo/docs/robot-model/P2-update-model.md).
+3. **On a laptop, from the command line.** The commands are in the quick start below. `cad2ascope app` opens the same page as the website, but it runs on the laptop. It has no browser memory limit, and it can drive the model with a gamepad.
 
-Needs [uv](https://docs.astral.sh/uv/) (no admin rights). Run from the robot repo's root.
+## What cad2ascope makes
 
-On Windows, the setup script installs uv, Python and Git for your user only (no admin rights), fetches this release, checks for WPILib and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell:
+From one Onshape export and a short settings file, `cad/advantagescope.yaml`, cad2ascope makes these files:
+
+- `assets/advantagescope/Robot_<name>/`: the model files `model.glb`, `model_0.glb`, `model_1.glb` and so on, and `config.json`. AdvantageScope loads this folder. Each moving part is in the correct place when every mechanism is at zero. cad2ascope simplifies the 3D shapes so that the model loads quickly. On 1076's robots, a model has about 300,000 triangles and is 13 to 15 MB.
+- `RobotModel.java`: a `Signal` enum, a `componentPoses(double[] signals)` method, and `Cameras` and `Frames` transforms for PhotonVision. All of the numbers come from the CAD. The method handles a mechanism that rides on another mechanism, such as a hood on a turret. The code needs only WPILib geometry, not a logging library.
+- `RobotModelTest.java`, so that `./gradlew test` finds a model that is out of date or broken.
+- `RobotVisualizer.java` and `SweepRobotModel.java`. cad2ascope writes these once, and then your team owns them.
+- `report.md` and preview images. The report lists warnings, sizes, and how far each camera moved. It is ready to use as a pull request description.
+
+## Quick start on a laptop
+
+You need [uv](https://docs.astral.sh/uv/), which installs without admin rights. Run the commands from the root folder of the robot repo.
+
+On Windows, a setup script does the installation for you. It installs uv, Python and Git for your user only, with no admin rights. It also downloads this release, checks for WPILib and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell, run:
 ```
 irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.4.1/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
 powershell -ExecutionPolicy Bypass -File setup-windows.ps1
 ```
-Re-run it with `-Check` to check without installing, or with `-Dev` from a clone of this repo to also set up for working on cad2ascope. On a Mac, `scripts/setup-mac.sh` sets up for development.
+To check the computer without installing anything, run the script again with `-Check`. To also set up for work on cad2ascope itself, run it with `-Dev` from a clone of this repo. On a Mac, `scripts/setup-mac.sh` sets up for development.
 
-1. Prepare the assembly in Onshape. The rules are short: one Revolute or Slider mate per moving mechanism named `j_…` with limits, a mate connector `ascope_origin` on the drivetrain, `cam_<NAME>` connectors at camera lenses. See [P1 Season setup](templates/robot-repo/docs/robot-model/P1-season-setup.md).
-2. Export it: right-click the assembly tab, Export, URDF with GLTF meshes.
-3. Look at what was exported, and write a starter config:
+1. Prepare the assembly in Onshape. Each moving mechanism needs one Revolute or Slider mate, named `j_…`, with limits. The drivetrain needs a mate connector named `ascope_origin`. Each camera lens needs a mate connector named `cam_<NAME>`. Procedure [P1, Season setup](templates/robot-repo/docs/robot-model/P1-season-setup.md), gives the full list.
+2. Export the assembly from Onshape as a URDF zip, as described above.
+3. List what the export contains, and write a starter settings file:
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope inspect export.zip
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope init export.zip --name "1234 2027"
    ```
-4. Edit `cad/advantagescope.yaml` (signal names, ratios, directions), then build everything:
+4. Edit `cad/advantagescope.yaml`. Set the signal names, ratios and directions. Then build everything:
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope run --zip export.zip
    ```
-5. In AdvantageScope, choose App > Use Custom Assets Folder and pick `assets/advantagescope`.
+5. In AdvantageScope, choose **App > Use Custom Assets Folder** and pick `assets/advantagescope`.
 
-In GitHub Actions, the [workflow template](templates/robot-repo/.github/workflows/update-robot-model.yml) takes a hand-exported zip dropped into `cad/drops/` on a branch and commits the model, code and previews back to it. No API key is needed. This is the supported route: an export takes a student about a minute.
-
-The tool can also export straight from Onshape with a read-only API key (`cad2ascope fetch`, and the workflow's Run workflow button). That route is built and tested against a fake server but set aside for now; it has not run against the real API in a robot repo.
-
-To just look at a CAD change, with nothing to install, open the check page in a browser: **https://cad2ascope.pages.dev** (mirror: https://frc1076.github.io/cad2ascope). Pick the robot's config, or make one for a new robot, and choose the Onshape export zip. It builds the model, previews and report inside the browser tab; the export is never uploaded. **Download the model (zip)** gives a folder to point AdvantageScope at. The model is for viewing only. Students follow [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
-
-The same page runs natively on a laptop, with no browser memory limit and a Drive button:
+To open the cad2ascope page on the laptop, run:
 ```
 uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope app
 ```
-It opens in your browser, works only on your computer, and builds the same model the workflow would.
+The page opens in your browser, but only your computer can reach it. It builds the same model that the workflow builds.
 
-To drive the model around the field in AdvantageScope with a gamepad (or the keyboard), before any robot code exists, add the `drive` extra, which brings the NetworkTables and gamepad packages:
+## Drive the model before robot code exists
+
+You can drive the model around the field in AdvantageScope with a gamepad or the keyboard. This needs the `drive` extra, which adds the NetworkTables and gamepad packages:
 ```
 uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1" cad2ascope drive assets/advantagescope/Robot_1076_2027
 ```
-Then choose **File > Connect to Simulator** in AdvantageScope ([P4](templates/robot-repo/docs/robot-model/P4-view-model.md)). Starting the check page the same way, with `cad2ascope app` at the end, gives it a **Drive** button. On Linux the extra needs Ubuntu 22.04 or newer.
+Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
+
+## Exporting straight from Onshape (set aside)
+
+cad2ascope can also export the assembly straight from Onshape with a read-only API key (`cad2ascope fetch`, and the workflow's **Run workflow** button). This route is built and tested against a fake server. It is set aside for now and has not run against the real Onshape API in a robot repo.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `inspect <zip>` | Print the joints, limits and parts in an export, plus notes on grounded or unmated parts and cut loops |
-| `init <zip>` | Write a starter `cad/advantagescope.yaml` |
-| `build <zip>` | Build the AdvantageScope folder, `manifest.json` and `report.md`, plus the sweep log `cad/previews/sweep.wpilog` (`--sweep-log` moves it) |
-| `codegen <zip>` | Write `RobotModel.java` and its test |
-| `fetch` | Export through the Onshape API (keys from `ONSHAPE_ACCESS_KEY` / `ONSHAPE_SECRET_KEY`; set aside for now) |
-| `run` | `--zip` (or `fetch`), then `build` and `codegen` |
-| `render <folder>` | Preview PNGs and the zero-pose check |
-| `sweep-log <folder>` | Write the sweep log again without rebuilding, for example with `--position X Y HEADING` to put the robot somewhere else on the field. Open it in AdvantageScope to watch every mechanism move (P4) |
-| `drive <folder>` | Drive the built robot around the field live in AdvantageScope, with a gamepad or the keyboard, and move its mechanisms (`--position X Y HEADING` for the start, `--record FILE` to save a `.wpilog`). Needs the `drive` extra (above) |
-| `ci` | Everything the GitHub Actions workflow runs |
-| `app` | Open a page on this computer for checking an export: model, previews and report, ready for AdvantageScope. No robot code is written |
+| `inspect <zip>` | Lists the joints, limits and parts in an export. It also notes parts that are grounded or not mated, and closed loops that Onshape cut. |
+| `init <zip>` | Writes a starter `cad/advantagescope.yaml`. |
+| `build <zip>` | Builds the AdvantageScope folder, `manifest.json`, `report.md` and the sweep log `cad/previews/sweep.wpilog`. Use `--sweep-log` to write the sweep log somewhere else. |
+| `codegen <zip>` | Writes `RobotModel.java` and its test. |
+| `fetch` | Exports the assembly through the Onshape API, with keys from `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY`. This route is set aside for now. |
+| `run` | Reads the export from `--zip` (or from `fetch`), then does `build` and `codegen`. |
+| `render <folder>` | Makes the preview images and runs the zero-pose check, which makes sure that no part jumps when the robot code starts. |
+| `sweep-log <folder>` | Writes the sweep log again without a rebuild. Use `--position X Y HEADING` to put the robot somewhere else on the field. The sweep log moves every mechanism in AdvantageScope with no robot code (P4). |
+| `drive <folder>` | Lets you drive the model around the field in AdvantageScope and move its mechanisms, with a gamepad or the keyboard. Use `--position X Y HEADING` to set the start and `--record FILE` to save a `.wpilog`. It needs the `drive` extra. |
+| `ci` | Does everything that the GitHub Actions workflow runs. |
+| `app` | Opens the cad2ascope page on this computer. The page builds the model, preview images and report for AdvantageScope. It writes no robot code. |
 
-`cad2ascope <command> --help` lists the options. Errors exit 1 and say what to change in Onshape or in the config; warnings exit 0.
+To see the options of a command, run `cad2ascope <command> --help`. An error stops the command, exits with code 1, and says what to change in Onshape or in the config. A warning lets the command finish and exits with code 0.
 
 ## Documentation
 
-- [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P5) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html), meant to be copied into a robot repo's `docs/`.
-- [Implementation plan](docs/PLAN.md) and [decisions](docs/DECISIONS.md).
-- How it was verified: [Phase 0 findings](docs/phase0-findings.md) (Onshape export format, AdvantageScope's math, read from its source), [mesh reduction](docs/phase2-results.md), [API fetch](docs/phase4-notes.md), [generated code](docs/phase3-notes.md), [CI](docs/phase5-notes.md).
+- [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P6) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html). Teams copy these into the `docs/` folder of their robot repo.
+- The [implementation plan](docs/PLAN.md) and the [decisions](docs/DECISIONS.md) made so far.
+- How each part was tested: [what Onshape exports and how AdvantageScope places models](docs/phase0-findings.md), [mesh simplification](docs/phase2-results.md), [exporting through the API](docs/phase4-notes.md), [the generated code](docs/phase3-notes.md), and [the GitHub Actions workflow](docs/phase5-notes.md).
 - [Items that still need a person](docs/HUMAN-CHECKLIST.md).
 
 ## Status
 
-Phases 0 to 6 of the [plan](docs/PLAN.md) (code and documentation) are built and tested against synthetic robots and against real exports of 1076's 2025 and 2026 robots. The pilot runs on those robots (Phase 7) are next; what they wait on is in the [checklist of items that need a person](docs/HUMAN-CHECKLIST.md). Robot code on WPILib 2026 or 2027 is supported (`codegen.wpilib`). Until the first release tag, `main` may change; pin a commit or tag in robot repos.
+The code and documentation are built and tested. The tests use small made-up robots and real exports of 1076's 2025 and 2026 robots. The next step is to try cad2ascope on those robots with students. The [checklist of items that need a person](docs/HUMAN-CHECKLIST.md) lists what that step waits on. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`). Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time.
 
 ## Development
 
@@ -93,4 +103,4 @@ uv run pytest        # also compiles and runs the generated Java if WPILib is in
 uv run ruff check . && uv run ruff format --check .
 ```
 
-See [CLAUDE.md](CLAUDE.md) for how the code is laid out and the rules it follows.
+[CLAUDE.md](CLAUDE.md) describes how the code is laid out and the rules it follows.

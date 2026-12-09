@@ -104,7 +104,7 @@
     <li>Camera views: pick a <code>cam_</code> view in the 3D field's camera menu and compare with the PhotonVision stream.</li>
   </ol>
   <div class="box">No robot code? Open <code>cad/previews/sweep.wpilog</code> instead: drag <code>RobotPose</code> (under <b>NT</b> in the sidebar) onto the field, then <b>drag <code>ComponentPoses</code> onto the robot as a Component</b>. Skip that and the robot only spins.</div>
-  <div class="box">Drive it yourself: <code>cad2ascope drive</code> on the robot folder (or <b>Drive</b> on the check page), then <b>File &rarr; Connect to Simulator</b>, and set up the 3D Field as for the sweep log. Left stick drives, right stick turns, bumpers pick a mechanism, triggers move it. Keyboard: W A S D, Q E, 1 to 9, arrows.</div>
+  <div class="box">Drive it yourself: <code>cad2ascope drive</code> on the robot folder (or <b>Drive</b> on the cad2ascope page), then <b>File &rarr; Connect to Simulator</b>, and set up the 3D Field as for the sweep log. Left stick drives, right stick turns, bumpers pick a mechanism, triggers move it. Keyboard: W A S D, Q E, 1 to 9, arrows.</div>
   <div class="box">Save your layout so the next person skips steps 4 to 7.</div>
   <footer>Full version: docs/robot-model/P4-view-model.md</footer>
 </section>
@@ -130,8 +130,8 @@
       <tr><td>&hellip;probably a robot simulator, is already using port&hellip;</td><td>Close the simulator or the other drive; run the drive again</td></tr>
       <tr><td>No gamepad found&hellip;</td><td>Plug it in, or click the drive window and use the keyboard</td></tr>
       <tr><td>&hellip;needs the drive extra&hellip;</td><td>Run the command it prints</td></tr>
-      <tr><td>The robot name is too long&hellip;</td><td>Check page (P6): use a shorter name</td></tr>
-      <tr><td>The browser ran out of memory&hellip;</td><td>Check page (P6): export at Coarse, close other tabs; or use <code>cad2ascope app</code> on a laptop</td></tr>
+      <tr><td>The robot name is too long&hellip;</td><td>cad2ascope page (P6): use a shorter name</td></tr>
+      <tr><td>The browser ran out of memory&hellip;</td><td>cad2ascope page (P6): export at Coarse, close other tabs; or use <code>cad2ascope app</code> on a laptop</td></tr>
     </tbody>
   </table>
   <h2>Symptoms</h2>
@@ -146,12 +146,12 @@
 </section>
 
 <section class="sheet">
-  <header><h1>P6. Check an export in the browser</h1><span class="meta">Any student, any computer (district MacBooks too) &middot; ~1 minute</span></header>
-  <div class="box">Open <b>cad2ascope.pages.dev</b> in the browser. Nothing is uploaded: the check runs in the tab. The first check downloads Python (about 40 MB).</div>
+  <header><h1>P6. Build a model in the browser</h1><span class="meta">Any student, any computer (district MacBooks too) &middot; ~1 minute</span></header>
+  <div class="box">Open <b>cad2ascope.pages.dev</b> in a browser. The page builds the AdvantageScope model inside the browser tab. Nothing is uploaded. The first build downloads Python (about 40 MB).</div>
   <ol>
     <li>Export from Onshape as in P2: <code>AdvantageScope</code>, <code>ascope_zero</code>, URDF, GLTF, <b>Coarse</b>.</li>
     <li>Pick the config: <b>a robot from the list</b>, <b>upload</b> the repo's <code>cad/advantagescope.yaml</code>, or <b>New robot</b> (type its name).</li>
-    <li>Choose the zip, click <b>Check the export</b>, and keep the tab in front.</li>
+    <li>Choose the zip, click <b>Build the model</b>, and keep the tab in front.</li>
     <li>Read it like P2 step 4: previews, zero-pose check, warnings, report. A red box: look the message up in P5.</li>
     <li>On a computer with AdvantageScope: <b>Download the model (zip)</b>, unzip, <b>App &gt; Use Custom Assets Folder</b>, pick the zip's <code>advantagescope</code> folder.</li>
     <li>New robot: <b>Download the config</b> and give it to the software lead.</li>

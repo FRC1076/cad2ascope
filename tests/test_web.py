@@ -132,7 +132,7 @@ def test_read_stays_inside_the_check(work):
 
 
 def test_sweep_log_rewrite(work):
-    assert "Run a check first" in json.loads(web.sweep_log(1, 2, 3))["error"]
+    assert "Build a model first" in json.loads(web.sweep_log(1, 2, 3))["error"]
     job = json.loads(web.check(str(FIXTURES / "coupled.zip"), "text", config_text("coupled")))
     first = web.read(job["sweep_log"])
     res = json.loads(web.sweep_log(3, 2.5, 90))
@@ -142,7 +142,7 @@ def test_sweep_log_rewrite(work):
 
 
 def test_download_zip(work):
-    with pytest.raises(Exception, match="Run a check first"):
+    with pytest.raises(Exception, match="Build a model first"):
         web.download()
     json.loads(web.check(str(FIXTURES / "nested_chain.zip"), "starter", robot_name="Zip Bot"))
     name, data = web.download()
@@ -172,7 +172,7 @@ def test_next_check_replaces_the_last(work):
     assert not any("Robot_First" in n for n in names)
     out = json.loads(web.check(str(FIXTURES / "invalid_two_parents.zip"), "starter"))
     assert "error" in out
-    with pytest.raises(Exception, match="Run a check first"):
+    with pytest.raises(Exception, match="Build a model first"):
         web.download()
 
 

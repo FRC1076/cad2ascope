@@ -1,7 +1,7 @@
 [project]
 name = "cad2ascope"
 version = "0.4.1"
-description = "Turn an Onshape robot assembly into an articulated AdvantageScope robot asset and generated WPILib Java."
+description = "A tool for creating AdvantageScope-compatible robot models from Onshape, with generated WPILib Java."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]

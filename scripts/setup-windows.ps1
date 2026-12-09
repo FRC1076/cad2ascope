@@ -9,7 +9,7 @@
 # Installs for this Windows user only (everything under your user folder):
 #   uv (runs cad2ascope), Python 3.12 through uv, Git (MinGit, only if no git is found), and cad2ascope itself
 #   at the pinned release, with the gamepad drive extra. With -Dev, also the GitHub CLI.
-# Makes a desktop shortcut, "cad2ascope app", that opens the check page (P4 and docs/local-app-plan.md).
+# Makes a desktop shortcut, "cad2ascope app", that opens the cad2ascope page (P4 and docs/local-app-plan.md).
 # Checks and tells you what to do for: AdvantageScope, and WPILib (only a note when AdvantageScope is installed,
 # since checking models doesn't need it; with -Dev it is required). With -Dev: Claude Code, GitHub sign-in, and
 # that private/ is gitignored in this repo.
@@ -161,7 +161,7 @@ if ($Uvx -and (Have 'git')) {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Desktop shortcut for the check page
+# 4. Desktop shortcut for the cad2ascope page
 # ---------------------------------------------------------------------------
 $Launcher = Join-Path $AppHome 'cad2ascope-app.cmd'
 $Desktop = [Environment]::GetFolderPath('Desktop')
@@ -171,7 +171,7 @@ if (-not $NoShortcut) {
         New-Item -ItemType Directory -Force -Path $AppHome | Out-Null
         $cmd = @(
             '@echo off',
-            'rem Opens the cad2ascope check page in the browser. Made by setup-windows.ps1; re-run it to update.',
+            'rem Opens the cad2ascope page in the browser. Made by setup-windows.ps1; re-run it to update.',
             "`"$Uvx`" --from `"$Spec`" cad2ascope app",
             'if errorlevel 1 pause'
         )
@@ -180,7 +180,7 @@ if (-not $NoShortcut) {
         $lnk = $shell.CreateShortcut($Link)
         $lnk.TargetPath = $Launcher
         $lnk.WorkingDirectory = $env:USERPROFILE
-        $lnk.Description = 'Check an Onshape export in AdvantageScope (cad2ascope app)'
+        $lnk.Description = 'Build an AdvantageScope robot model from an Onshape export (cad2ascope app)'
         $lnk.Save()
     }
     if ((Test-Path $Launcher) -and (Test-Path $Link) -and (Select-String -Path $Launcher -SimpleMatch -Quiet $Spec)) {

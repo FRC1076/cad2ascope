@@ -24,7 +24,7 @@ VIEW_ONLY = (
 TOO_BIG = (
     "The browser ran out of memory building this export. Export again with Coarse chosen in Onshape's export "
     "dialog, close other tabs and "
-    "try again, or check it on a laptop with cad2ascope app."
+    "try again, or build it on a laptop with cad2ascope app."
 )
 
 _last: CheckResult | None = None
@@ -113,7 +113,7 @@ def read(rel: str) -> bytes:
 def sweep_log(x, y, heading) -> str:
     """Write the last check's sweep log again with the robot elsewhere. JSON: {position, warnings, notes} or error."""
     if _last is None:
-        return json.dumps({"error": "Run a check first."})
+        return json.dumps({"error": "Build a model first."})
     try:
         res = rewrite_sweep_log(_last.robot_folder, _out(), x, y, heading)
     except BaseException as e:  # noqa: BLE001
@@ -125,7 +125,7 @@ def sweep_log(x, y, heading) -> str:
 def download() -> tuple[str, bytes]:
     """The last check as one zip: (file name, bytes)."""
     if _last is None:
-        raise CadError("Run a check first.")
+        raise CadError("Build a model first.")
     return bundle(_out(), _last, where="in the browser")
 
 

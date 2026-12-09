@@ -299,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(run.public() if run else {"running": False, "job": "", "record": "", "error": ""})
         if path.startswith("/api/jobs/"):
             job = self.state.jobs.get(path[len("/api/jobs/") :])
-            return self._json(job.public()) if job else self._json({"error": "No such check."}, 404)
+            return self._json(job.public()) if job else self._json({"error": "No such model."}, 404)
         if path.startswith("/out/"):
             return self._serve_output(path[len("/out/") :])
         self._json({"error": "Not found."}, 404)
@@ -336,7 +336,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/open-folder":
             job = self.state.jobs.get(str(body.get("job", "")))
             if job is None or not job.assets:
-                return self._json({"error": "That check has no model folder yet."}, 404)
+                return self._json({"error": "That model has no folder yet."}, 404)
             self.state.opener(Path(job.assets))
             return self._json({"ok": True})
         if path == "/api/sweep-log":
@@ -427,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "Upload the export zip first."}, 400)
         if self.state.busy.locked():
             shutil.rmtree(zip_path.parent, ignore_errors=True)
-            return self._json({"error": "A check is already running. Wait for it to finish, then try again."}, 409)
+            return self._json({"error": "A model is already being built. Wait for it to finish, then try again."}, 409)
         self.state.prune()
         job_id = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         job = Job(job_id, self.state.work_dir / f"job-{job_id}")

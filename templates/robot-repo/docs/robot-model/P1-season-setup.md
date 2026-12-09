@@ -2,40 +2,46 @@
 
 **Who:** Design leads with a programmer. **When:** once per robot, early in the season. **Time:** about 1 hour.
 
-This teaches the main assembly a few habits so every later update is one export and one upload. Do it in the main assembly the whole team uses; nothing here changes how the robot looks in the normal design view.
+This procedure prepares the Onshape main assembly so that cad2ascope can build the robot's AdvantageScope model from it. After this setup, each model update is one export and one upload (P2). Do this setup in the main assembly that the whole team uses. Nothing here changes how the robot looks in the normal design view.
 
 ## A. In Onshape (Design leads)
 
-1. **Export configuration.** Add a configuration input named `Export` with the values `Full` and `AdvantageScope`. In `AdvantageScope`, **suppress** (do not just hide) game pieces, field elements, wiring, chain, belts, and cosmetic parts. Hidden parts still get exported.
-2. **Robot origin.** On the drivetrain, add a mate connector named `ascope_origin` at the center of the frame perimeter, on the floor plane (bottom of the wheels), with +X toward the robot front and +Z up. If the Z arrow comes out pointing down, that's fine; cad2ascope turns it over. The X arrow must point to the front.
-3. **One Fixed part.** Only one part on the drivetrain may be Fixed. Every other part must be mated to something; Fastened is fine.
-4. **Moving mates.** For each mechanism that should move in AdvantageScope, use one **Revolute** or **Slider** mate (not Planar, Cylindrical, Parallel, or Ball). Name it `j_` plus a lowercase name with underscores, like `j_elevator_stage1`, unique in the whole assembly. Give it mate limits.
-5. **No loops.** If a moving mechanism is a closed loop (a four-bar), fasten all but one of its joints in the `AdvantageScope` configuration.
-6. **Linked stages.** Where one motor drives several stages, link the stage Sliders with an Onshape linear relation.
-7. **Cameras and measured points.** At each camera's lens center, add a mate connector `cam_` plus its PhotonVision name (+X out of the lens, +Z up). At points the code measures from, add `frame_` plus a name, like `frame_turret_pivot`.
-8. **Zero pose.** Move every `j_` mate to the position the robot code calls zero. Save it as a Named Position `ascope_zero`.
+1. **Export configuration.** Add a configuration input named `Export` with the values `Full` and `AdvantageScope`. In `AdvantageScope`, **suppress** game pieces, field elements, wiring, chain, belts and cosmetic parts. Do not just hide them: Onshape exports hidden parts too.
+2. **Robot origin.** On the drivetrain, add a mate connector named `ascope_origin`. Put it at the center of the frame perimeter, on the floor plane (the bottom of the wheels), with +X toward the front of the robot and +Z up. AdvantageScope uses this connector to place the robot on the field. If the Z arrow points down, that is fine, because cad2ascope turns it over. The X arrow must point to the front.
+3. **One Fixed part.** Only one part on the drivetrain can be Fixed. Every other part must be mated to something. A Fastened mate is fine.
+4. **Moving mates.** Give each mechanism that moves in AdvantageScope one **Revolute** or **Slider** mate. Do not use Planar, Cylindrical, Parallel or Ball mates, because they cannot move in the model. Name the mate `j_` plus a lowercase name with underscores, such as `j_elevator_stage1`. Each name must be unique in the whole assembly. Give each mate limits.
+5. **No loops.** A closed loop is a linkage, such as a four-bar, whose parts connect back to each other. If a moving mechanism is a closed loop, fasten all but one of its joints in the `AdvantageScope` configuration.
+6. **Linked stages.** If one motor drives several stages, link the stage Sliders with an Onshape linear relation.
+7. **Cameras and measured points.** At the lens center of each camera, add a mate connector named `cam_` plus the camera's PhotonVision name. Point +X out of the lens and +Z up. At each point that the robot code measures from, add a mate connector named `frame_` plus a name, such as `frame_turret_pivot`.
+8. **Zero pose.** Move every `j_` mate to the position that the robot code calls zero. Save this position as a Named Position called `ascope_zero`.
 
 ## B. On a team laptop (programmer)
 
-Needs [uv](https://docs.astral.sh/uv/) (no admin rights) and the robot repo.
+You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, and a copy of the robot repo.
 
-1. In Onshape, with the `AdvantageScope` configuration selected, right-click the assembly tab, choose **Export**, pick **URDF**, geometry **GLTF**, resolution **Coarse**, leave "Export rigid subassemblies as a single link" **off**, and download the zip.
+1. In Onshape, select the `AdvantageScope` configuration. Right-click the assembly tab and choose **Export**. Pick **URDF**, geometry **GLTF** and resolution **Coarse**. Leave "Export rigid subassemblies as a single link" **off**. Download the zip.
 2. List what the export contains:
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope inspect export.zip
    ```
-   Every `j_` mate should show as "MOVES". The Notes at the end flag grounded or unmated parts and cut loops; fix those in Onshape (P5).
-3. Write a starter config:
+   Every `j_` mate must show as "MOVES". The notes at the end list parts that are grounded or not mated, and closed loops that Onshape cut. Fix these in Onshape (P5).
+3. Write a starter settings file:
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope init export.zip --name "1076 2027"
    ```
-   It writes `cad/advantagescope.yaml` with one signal per `j_` mate.
-4. Edit `cad/advantagescope.yaml` with the software lead: signal names that match the code, `ratio` (relative to the part it rides on), `direction: -1` where CAD and code disagree, and `zero_offset_deg` or `zero_offset_m` if needed. If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen` (2027 renamed WPILib's packages). For an FTC robot, add `ftc: true` under `robot`, so AdvantageScope lists it on FTC fields; skip `codegen` for now, because the generated Java needs WPILib (see `docs/ftc-plan.md` in cad2ascope).
-5. Build once locally to check: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope run --zip export.zip`. It writes the model, `RobotModel.java`, and, the first time only, `RobotVisualizer.java` and `SweepRobotModel.java`.
-6. Wire `RobotVisualizer` into `RobotContainer` and add `visualizer.set(Signal.X, position)` in each subsystem's `periodic()`. Run `./gradlew test`.
-7. **Repo settings (a mentor, once):**
+   This command writes `cad/advantagescope.yaml`, with one signal for each `j_` mate.
+4. Edit `cad/advantagescope.yaml` with the software lead:
+   - Make the signal names match the names in the robot code.
+   - Set each `ratio`. A ratio is measured against the part that the joint is mated to.
+   - Set `direction: -1` where the CAD and the code turn opposite ways.
+   - Set `zero_offset_deg` or `zero_offset_m` if the code's zero is not the CAD's zero.
+   - If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen`. WPILib 2027 renamed its packages.
+   - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/ftc-plan.md` in cad2ascope).
+5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.
+6. Connect `RobotVisualizer` in `RobotContainer`. In each subsystem's `periodic()`, add `visualizer.set(Signal.X, position)`. Then run `./gradlew test`.
+7. **Repo settings (a mentor does these once):**
    - Copy `update-robot-model.yml` into `.github/workflows/`.
-   - Under Settings > Actions > General, allow read and write permissions and allow Actions to create pull requests.
-   - Add an empty `cad/drops/.gitkeep`.
-   - Add the line `!cad/drops/*.zip` at the end of `.gitignore`. WPILib's `.gitignore` ignores every `.zip`, so without it a dropped export cannot be committed from a laptop.
-8. Commit everything, then do [P2](P2-update-model.md) once to confirm the workflow works.
+   - Under Settings > Actions > General, allow read and write permissions, and allow Actions to create pull requests.
+   - Add an empty file `cad/drops/.gitkeep`.
+   - Add the line `!cad/drops/*.zip` at the end of `.gitignore`. WPILib's `.gitignore` ignores every `.zip` file. Without this line, you cannot commit an export from a laptop.
+8. Commit everything. Then do [P2](P2-update-model.md) once to make sure that the workflow works.

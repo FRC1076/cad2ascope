@@ -1,6 +1,6 @@
 # CLAUDE.md: cad2ascope
 
-`cad2ascope` turns an Onshape robot assembly into an AdvantageScope robot asset with articulated components, plus generated Java that computes component poses and camera transforms. It is built for FRC Team 1076 Pi Hi Samurai and published publicly so other teams can use it.
+`cad2ascope` is a tool for creating AdvantageScope-compatible robot models from an Onshape robot assembly. The model's mechanisms move, and cad2ascope also generates Java that computes component poses and camera transforms. It is built for FRC Team 1076 PiHi Samurai and published publicly so other teams can use it. Describe it this way in user-facing text: as a tool that creates robot models, not as something that "checks an export".
 
 ## Status
 
@@ -58,7 +58,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 | `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
-| `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the check page in `app_static/`; builds and renders, never writes robot code (docs/local-app-plan.md) |
+| `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/local-app-plan.md) |
 | `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/web-preview-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.

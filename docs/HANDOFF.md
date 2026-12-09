@@ -2,7 +2,7 @@
 
 *Kept for history: this was the repo's README when the project was handed to Claude Code on 2026-11-25. The current README is the user-facing one at the repo root.*
 
-Starting materials for building `cad2ascope`, the Onshape to AdvantageScope pipeline for FRC Team 1076 Pi Hi Samurai. Prepared 2026-11-25 from the implementation plan doc.
+Starting materials for building `cad2ascope`, the Onshape to AdvantageScope pipeline for FRC Team 1076 PiHi Samurai. Prepared 2026-11-25 from the implementation plan doc.
 
 ## How to start
 

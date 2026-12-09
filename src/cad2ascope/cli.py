@@ -15,7 +15,7 @@ SWEEP_DEFAULT = "cad/previews/sweep.wpilog"  # sweep.DEFAULT_SWEEP_LOG; kept her
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cad2ascope",
-        description="Turn an Onshape robot assembly into an AdvantageScope robot asset.",
+        description="Create an AdvantageScope-compatible robot model from an Onshape robot assembly.",
     )
     parser.add_argument("--version", action="version", version=f"cad2ascope {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="command")
@@ -113,7 +113,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"where to write the sweep log for AdvantageScope (default {SWEEP_DEFAULT})",
     )
 
-    p = sub.add_parser("app", help="open a page on this computer for checking an export in AdvantageScope")
+    p = sub.add_parser(
+        "app", help="open the cad2ascope page on this computer, to build a model for AdvantageScope from an export"
+    )
     p.add_argument("-c", "--config", help=f"team config to offer (default {CONFIG_NAME} if it exists here)")
     p.add_argument("--repo-root", default=".", help="robot repo root, for relative paths in the config (default .)")
     p.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")

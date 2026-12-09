@@ -41,6 +41,11 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 4. Set up the 3D Field exactly as for the sweep log ([P7](P7-see-model-in-advantagescope.md), Part E): `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar under **NT**, with the same names as in the sweep log, so a tab you set up for the sweep log works for a drive too, and the other way round.
 5. Drive. The gamepad works even while AdvantageScope is in front; the keyboard works only while the drive window is in front, so click it first.
 
+   The drive window shows whether AdvantageScope is connected, which gamepad it found, the speed range, the picked mechanism and its value, and where the robot is. It also lists the controls.
+
+   ![The drive window for 2027 Robot. AdvantageScope is connected, no gamepad is plugged in so the keyboard is used, mechanism 1 of 2 (elevator) is picked, and the controls are listed for the gamepad and the keyboard.](images/p4-drive-window.png)
+
+
 | Action | Gamepad | Keyboard |
 | --- | --- | --- |
 | Drive across the field (field-relative, like swerve: up on the stick is always toward the red alliance) | Left stick | W A S D |

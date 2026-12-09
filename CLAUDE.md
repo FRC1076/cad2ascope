@@ -1,6 +1,6 @@
 # CLAUDE.md: cad2ascope
 
-`cad2ascope` is a tool for creating AdvantageScope-compatible robot models from an Onshape robot assembly. The model's mechanisms move, and cad2ascope also generates Java that computes component poses and camera transforms. It is built for FRC Team 1076 Pi Hi Samurai and published publicly so other teams can use it. Describe it this way in user-facing text: as a tool that creates robot models, not as something that "checks an export".
+`cad2ascope` is a tool for creating AdvantageScope-compatible robot models from an Onshape robot assembly. The model's mechanisms move, and cad2ascope also generates Java that computes component poses and camera transforms. It is built for FRC Team 1076 PiHi Samurai and published publicly so other teams can use it. Describe it this way in user-facing text: as a tool that creates robot models, not as something that "checks an export".
 
 ## Status
 

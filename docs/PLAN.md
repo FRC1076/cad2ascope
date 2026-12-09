@@ -1,6 +1,6 @@
 # Onshape to AdvantageScope Pipeline: Implementation Plan
 
-FRC Team 1076 Pi Hi Samurai · Pioneer High School, Ann Arbor · 2026-2027
+FRC Team 1076 PiHi Samurai · Pioneer High School, Ann Arbor · 2026-2027
 Exported from the plan doc on 2026-11-25. The doc is the living version; this copy is the Claude Code handoff snapshot.
 
 A student should be able to go from "the robot changed in Onshape" to "the new robot moves in AdvantageScope" in one click and about 15 minutes of waiting, with no hand-tuned numbers. This plan covers the CAD conventions, the converter software, the generated robot code, where it runs, and the student procedures. Items marked [CONFIRM] are decisions for Bill or the named owner (see `DECISIONS.md`).

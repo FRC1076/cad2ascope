@@ -1,10 +1,12 @@
 # cad2ascope
 
-cad2ascope is a tool for creating [AdvantageScope](https://github.com/Mechanical-Advantage/AdvantageScope)-compatible robot models from an Onshape robot assembly. The model shows your robot on AdvantageScope's 3D field, and its mechanisms move with the values that the robot code logs. cad2ascope also writes WPILib Java code that calculates where each mechanism and each camera is. FRC Team 1076, the Pi Hi Samurai, built it. Any team can use it for free under the BSD 3-Clause license.
+cad2ascope is a utility that makes it faster and easier to turn an [Onshape](https://www.onshape.com) robot assembly into an [AdvantageScope](https://github.com/Mechanical-Advantage/AdvantageScope) 3D robot model whose mechanisms move. It also produces generated [WPILib](https://docs.wpilib.org) Java that computes the component poses and camera transforms.
 
-## Why use it
+AdvantageScope is a great tool for visualization and simulation, but the manual workflow on the [AdvantageScope custom assets page](https://docs.advantagescope.org/more-features/custom-assets/) can be time-consuming and error prone: exporting each mechanism separately, converting files, and tuning `zeroedRotations` and `zeroedPosition` by trial and error. cad2ascope reads every number from the CAD instead.
 
-AdvantageScope can show a custom robot model, but it is slow to make one by hand. The [AdvantageScope custom assets page](https://docs.advantagescope.org/more-features/custom-assets/) tells you to export each mechanism separately, convert the files, and find the `zeroedRotations` and `zeroedPosition` values by trial and error. cad2ascope reads all of these numbers from the CAD instead.
+By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/docs/software/telemetry/datalog.html) that rotates the robot model 360 degrees, then runs each mechanism in the robot to its limits and back. This is useful for early validation of robot CAD ([how to open it in AdvantageScope](templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md)). There's also an option that allows your team to [drive and operate the robot model](#drive-the-model-before-robot-code-exists) in AdvantageScope using a controller, which requires running a small Python script. This is an idealized simulation with no physics, but it can be useful for baseline tests of mechanisms.
+
+cad2ascope was built by [FRC Team 1076 PiHi Samurai](https://github.com/FRC1076) using [Claude Code](https://claude.com/claude-code). It is released under a [BSD 3-Clause license](LICENSE), and is free for any team to use. Please don't use cad2ascope if you're uncomfortable using tools built with AI assistance.
 
 ## Three ways to make a model
 

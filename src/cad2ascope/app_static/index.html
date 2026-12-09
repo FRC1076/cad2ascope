@@ -17,21 +17,21 @@
       <h2><span class="num">1</span> Robot config</h2>
       <p class="hint">The config says which mates move and what the robot is called.</p>
       <div class="choices" role="radiogroup" aria-label="Robot config">
-        <label class="choice" id="choice-repo" hidden>
-          <input type="radio" name="config" value="repo">
-          <span><b>This robot repo's config</b><br><small id="repo-robot"></small></span>
+        <label class="choice">
+          <input type="radio" name="config" value="starter" checked>
+          <span><b>New robot: make a config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look, and a start for a new robot repo</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="config" value="text">
+          <span><b>Upload a robot config</b><br><small>a <code>cad/advantagescope.yaml</code> from a robot repo</small></span>
         </label>
         <label class="choice" id="choice-list" hidden>
           <input type="radio" name="config" value="list">
           <span><b>A robot from the list</b><br><small>its config comes from the robot repo on GitHub</small></span>
         </label>
-        <label class="choice">
-          <input type="radio" name="config" value="text">
-          <span><b>Upload a config file</b><br><small>a <code>cad/advantagescope.yaml</code> from a robot repo</small></span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="config" value="starter">
-          <span><b>New robot: make a config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look, and a start for a new robot repo</small></span>
+        <label class="choice" id="choice-repo" hidden>
+          <input type="radio" name="config" value="repo">
+          <span><b>This robot repo's config</b><br><small id="repo-robot"></small></span>
         </label>
       </div>
       <select id="robot-list" aria-label="Robot" hidden></select>
@@ -69,14 +69,14 @@
         <h2 id="result-title"></h2>
         <ul id="facts"></ul>
         <div class="assets" id="download" hidden>
-          <p>To see it in AdvantageScope: download the zip and unzip it. Then <b>App &gt; Use Custom Assets Folder</b>, pick the <code>advantagescope</code> folder from the zip, and choose the robot in a 3D Field tab. The zip also holds the previews, the report, the sweep log and the config.</p>
+          <p>To see it in AdvantageScope: download the zip and unzip it. Then <b>App &gt; Use Custom Assets Folder</b>, pick the <code>advantagescope</code> folder from the zip, and choose the robot in a 3D Field tab. The zip also holds the previews, the report, the sweep log and the config. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> gives every step.</p>
           <div class="path-row">
             <button id="download-all" type="button">Download the model (zip)</button>
             <span class="hint" id="download-status" role="status"></span>
           </div>
         </div>
         <div class="assets" id="local-assets">
-          <p>To see it in AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, then pick this folder and choose the robot in a 3D Field tab.</p>
+          <p>To see it in AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, then pick this folder and choose the robot in a 3D Field tab. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> gives every step.</p>
           <div class="path-row">
             <code id="assets-path"></code>
             <button class="secondary" id="copy-path">Copy</button>
@@ -88,8 +88,8 @@
           <div class="path-row"><a class="button secondary" id="config-link" download="advantagescope.yaml">Download the config</a></div>
         </div>
         <div class="sweep" id="sweep" hidden>
-          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a> explains the rest.</p>
-          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a> explains the rest.</p>
+          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> explains the rest.</p>
+          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> explains the rest.</p>
           <div class="position-row">
             <label>X (m) <input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
             <label>Y (m) <input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>

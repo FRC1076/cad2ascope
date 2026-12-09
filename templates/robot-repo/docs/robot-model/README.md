@@ -10,6 +10,7 @@ These pages explain how students make and use the robot's 3D model for Advantage
 | [P4. View the robot in AdvantageScope](P4-view-model.md) | anyone with AdvantageScope | any time | 5 minutes the first time |
 | [P5. Troubleshooting](P5-troubleshooting.md) | whoever has the problem | as needed | |
 | [P6. Build a model in the browser](P6-check-in-browser.md) | any student, on any computer | before P2, or any time | about a minute |
+| [P7. See the robot model in AdvantageScope](P7-see-model-in-advantagescope.md) | anyone with AdvantageScope | after P6, P2 or a build on a laptop | about 10 minutes the first time |
 
 These files and folders in the robot repo belong to the model:
 

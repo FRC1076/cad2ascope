@@ -46,7 +46,7 @@ To check the computer without installing anything, run the script again with `-C
    ```
    uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope run --zip export.zip
    ```
-5. In AdvantageScope, choose **App > Use Custom Assets Folder** and pick `assets/advantagescope`.
+5. In AdvantageScope, choose **App > Use Custom Assets Folder** and pick `assets/advantagescope`. Procedure [P7](templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md) gives every step to see the model move.
 
 To open the cad2ascope page on the laptop, run:
 ```
@@ -86,7 +86,7 @@ To see the options of a command, run `cad2ascope <command> --help`. An error sto
 
 ## Documentation
 
-- [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P6) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html). Teams copy these into the `docs/` folder of their robot repo.
+- [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P7) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html). Teams copy these into the `docs/` folder of their robot repo.
 - The [implementation plan](docs/PLAN.md) and the [decisions](docs/DECISIONS.md) made so far.
 - How each part was tested: [what Onshape exports and how AdvantageScope places models](docs/phase0-findings.md), [mesh simplification](docs/phase2-results.md), [exporting through the API](docs/phase4-notes.md), [the generated code](docs/phase3-notes.md), and [the GitHub Actions workflow](docs/phase5-notes.md).
 - [Items that still need a person](docs/HUMAN-CHECKLIST.md).

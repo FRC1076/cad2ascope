@@ -8,12 +8,12 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
 
 1. **Export from Onshape** as in P2, step 1: configuration `AdvantageScope`, Named Position `ascope_zero`, **URDF**, **GLTF**, **Coarse**. Keep the zip in your Downloads folder.
 2. **Pick the robot's config.** The config is the settings file that says which mates move and what the robot is called. Pick one of these:
-   - **A robot from the list**, if your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
-   - **Upload a config file**: the robot repo's `cad/advantagescope.yaml`.
-   - **New robot: make a config from the export**, for a robot that has no repo or config yet. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
+   - **New robot: make a config from the export.** This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
+   - **Upload a robot config**: the robot repo's `cad/advantagescope.yaml`.
+   - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
 3. **Choose the export zip**, or drag it onto the page. Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
 4. **Read the result** as P2, step 4, says. Look at the preview images, the zero-pose check (it must say pass), the warnings and the full report. If the build stops, a red box says what to fix. Look up the message in [P5](P5-troubleshooting.md), fix the problem in Onshape, export again, and build the model again.
-5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope (district MacBooks do not). Click **Download the model (zip)** and unzip it. In AdvantageScope, choose **App > Use Custom Assets Folder** and pick the `advantagescope` folder from the zip. Then follow P4 from step 3. The zip also has the sweep log, which moves every mechanism with no robot code (see "the sweep log" in P4).
+5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope (district MacBooks do not). Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
 6. **For a new robot**, click **Download the config** and give it to the software lead. The software lead edits its signals and ratios, and commits it to the robot repo as `cad/advantagescope.yaml` (P1).
 
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.

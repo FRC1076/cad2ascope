@@ -150,15 +150,32 @@
   <div class="box">Open <b>cad2ascope.pages.dev</b> in a browser. The page builds the AdvantageScope model inside the browser tab. Nothing is uploaded. The first build downloads Python (about 40 MB).</div>
   <ol>
     <li>Export from Onshape as in P2: <code>AdvantageScope</code>, <code>ascope_zero</code>, URDF, GLTF, <b>Coarse</b>.</li>
-    <li>Pick the config: <b>a robot from the list</b>, <b>upload</b> the repo's <code>cad/advantagescope.yaml</code>, or <b>New robot</b> (type its name).</li>
+    <li>Pick the config: <b>New robot</b> (the default; type its name), <b>upload</b> the repo's <code>cad/advantagescope.yaml</code>, or <b>a robot from the list</b>.</li>
     <li>Choose the zip, click <b>Build the model</b>, and keep the tab in front.</li>
     <li>Read it like P2 step 4: previews, zero-pose check, warnings, report. A red box: look the message up in P5.</li>
-    <li>On a computer with AdvantageScope: <b>Download the model (zip)</b>, unzip, <b>App &gt; Use Custom Assets Folder</b>, pick the zip's <code>advantagescope</code> folder.</li>
+    <li>On a computer with AdvantageScope: <b>Download the model (zip)</b>, then follow P7.</li>
     <li>New robot: <b>Download the config</b> and give it to the software lead.</li>
   </ol>
   <div class="box warn">For viewing only. The robot code uses the model from a merged pull request (P2).</div>
   <footer>Full version: docs/robot-model/P6-check-in-browser.md</footer>
 </section>
+
+<section class="sheet">
+  <header><h1>P7. See the robot model in AdvantageScope</h1><span class="meta">Anyone &middot; a computer with AdvantageScope (not district MacBooks) &middot; ~10 minutes the first time</span></header>
+  <div class="box">Works for a model from the web page (P6), from a laptop, or from the robot repo (P2). The sweep log moves every mechanism, so no robot code is needed.</div>
+  <ol>
+    <li><b>Get the model folder.</b> Web page: <b>Download the model (zip)</b> and unzip it. Laptop or robot repo: <code>assets/advantagescope</code>. The folder is always named <code>advantagescope</code>.</li>
+    <li>In AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, and select the <code>advantagescope</code> folder itself.</li>
+    <li><b>File &gt; Open Log(s)...</b> and select <code>sweep.wpilog</code> (in the zip's <code>previews</code> folder, or <code>cad/previews</code> in the repo).</li>
+    <li>Click <b>+</b> and add a <b>3D Field</b> tab. Pick this season's field.</li>
+    <li>In the sidebar, open <b>NT</b>. Drag <code>RobotPose</code> to <b>Poses</b>. Click its colored icon and choose the robot.</li>
+    <li><b>Do not skip:</b> drag <code>ComponentPoses</code> onto <code>RobotPose</code> and set its type to <b>Component</b>.</li>
+    <li>Play the log. Each mechanism moves from its lowest to its highest limit. A part that comes apart or moves the wrong way: look it up in P5.</li>
+  </ol>
+  <div class="box warn">Robot not in the list? Select the <code>advantagescope</code> folder itself, and use an FRC field for an FRC robot (FTC field for FTC).</div>
+  <footer>Full version: docs/robot-model/P7-see-model-in-advantagescope.md</footer>
+</section>
+
 
 </body>
 </html>

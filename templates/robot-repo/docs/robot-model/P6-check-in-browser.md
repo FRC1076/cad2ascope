@@ -13,13 +13,13 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
    - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
 3. **Choose the export zip**, or drag it onto the page. Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
 
-   ![The cad2ascope page before a build. New robot is selected, the robot name is 2027 Robot, and an export zip is chosen.](images/p6-before-build.jpg)
+   ![The cad2ascope page before a build. Upload a robot config is selected with an advantagescope.yaml file, and the export Main Assembly.zip (20.3 MB) is chosen.](images/p6-before-build.jpg)
 
 4. **Read the result** as P2, step 4, says. Look at the preview images, the zero-pose check (it must say pass), the warnings and the full report. If the build stops, a red box says what to fix. Look up the message in [P5](P5-troubleshooting.md), fix the problem in Onshape, export again, and build the model again.
 
-   ![The result of a build: the zero-pose check passed, there is one warning, and the Download the model (zip) button is under the summary.](images/p6-result.jpg)
+   ![The result of a build of Elevator Robot: built in 27 s, the zero-pose check passed, there are 4 warnings, and the Download the model (zip) button is under the summary.](images/p6-result.jpg)
 
-   ![The preview images: the robot with every mechanism at zero, then each mechanism at its lowest and highest limit.](images/p6-previews.jpg)
+   ![The preview images: the robot with every mechanism at zero, then the elevator at its lowest and highest limit, and the start of the full report.](images/p6-previews.jpg)
 
 5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope (district MacBooks do not). Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
 6. **For a new robot**, click **Download the config** and give it to the software lead. The software lead edits its signals and ratios, and commits it to the robot repo as `cad/advantagescope.yaml` (P1).

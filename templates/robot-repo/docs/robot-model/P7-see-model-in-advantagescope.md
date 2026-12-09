@@ -46,6 +46,11 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 
 1. Click the play button, or drag along the timeline at the top of the tab.
 2. The sweep log is about 20 seconds long. The robot turns once in place at the center of the field. Then each mechanism moves from its lowest limit to its highest limit, one at a time, and then all together.
+
+   ![The sweep of a robot with one elevator: the robot turns once, then the elevator carriage rises to the top of the mast and comes back down.](images/sweep-elevator-robot.gif)
+
+   This animation shows the same motion as the sweep log. cad2ascope's preview renderer drew it, so it looks simpler than AdvantageScope.
+
 3. Look for these problems:
    - A part that comes apart from its mechanism, or stays still when its mechanism moves.
    - A mechanism that moves the wrong way.

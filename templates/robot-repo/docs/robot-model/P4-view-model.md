@@ -43,7 +43,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 
    The drive window shows whether AdvantageScope is connected, which gamepad it found, the speed range, the picked mechanism and its value, and where the robot is. It also lists the controls.
 
-   ![The drive window for 2027 Robot. AdvantageScope is connected, no gamepad is plugged in so the keyboard is used, mechanism 1 of 2 (elevator) is picked, and the controls are listed for the gamepad and the keyboard.](images/p4-drive-window.png)
+   ![The drive window for Elevator Robot. AdvantageScope is connected, no gamepad is plugged in so the keyboard is used, the elevator is picked at 0.650 m, and the controls are listed for the gamepad and the keyboard.](images/p4-drive-window.png)
 
 
 | Action | Gamepad | Keyboard |

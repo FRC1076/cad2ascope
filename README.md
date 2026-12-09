@@ -4,7 +4,11 @@ cad2ascope is a utility that makes it faster and easier to turn an [Onshape](htt
 
 AdvantageScope is a great tool for visualization and simulation, but the manual workflow on the [AdvantageScope custom assets page](https://docs.advantagescope.org/more-features/custom-assets/) can be time-consuming and error prone: exporting each mechanism separately, converting files, and tuning `zeroedRotations` and `zeroedPosition` by trial and error. cad2ascope reads every number from the CAD instead.
 
-By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/docs/software/telemetry/datalog.html) that rotates the robot model 360 degrees, then runs each mechanism in the robot to its limits and back. This is useful for early validation of robot CAD ([how to open it in AdvantageScope](templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md)). There's also an option that allows your team to [drive and operate the robot model](#drive-the-model-before-robot-code-exists) in AdvantageScope using a controller, which requires running a small Python script. This is an idealized simulation with no physics, but it can be useful for baseline tests of mechanisms.
+By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/docs/software/telemetry/datalog.html) that rotates the robot model 360 degrees, then runs each mechanism in the robot to its limits and back. This is useful for early validation of robot CAD ([how to open it in AdvantageScope](templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md)).
+
+![The sweep of a robot with one elevator: the robot turns once, then the elevator carriage rises to the top of the mast and comes back down. Drawn by cad2ascope's preview renderer.](templates/robot-repo/docs/robot-model/images/sweep-elevator-robot.gif)
+
+ There's also an option that allows your team to [drive and operate the robot model](#drive-the-model-before-robot-code-exists) in AdvantageScope using a controller, which requires running a small Python script. This is an idealized simulation with no physics, but it can be useful for baseline tests of mechanisms.
 
 cad2ascope was built by [FRC Team 1076 PiHi Samurai](https://github.com/FRC1076) using [Claude Code](https://claude.com/claude-code). It is released under a [BSD 3-Clause license](LICENSE), and is free for any team to use. Please don't use cad2ascope if you're uncomfortable using tools built with AI assistance.
 

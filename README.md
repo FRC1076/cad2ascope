@@ -71,6 +71,10 @@ uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1
 ```
 Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
 
+The command opens a small drive window. It shows whether AdvantageScope is connected, which gamepad it found, the picked mechanism and where the robot is, and it lists the controls.
+
+![The drive window for Elevator Robot. AdvantageScope is connected, no gamepad is plugged in so the keyboard is used, the elevator is picked at 0.650 m, and the controls are listed for the gamepad and the keyboard.](templates/robot-repo/docs/robot-model/images/p4-drive-window.png)
+
 ## Exporting straight from Onshape (set aside)
 
 cad2ascope can also export the assembly straight from Onshape with a read-only API key (`cad2ascope fetch`, and the workflow's **Run workflow** button). This route is built and tested against a fake server. It is set aside for now and has not run against the real Onshape API in a robot repo.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """One check of an Onshape export: build the model, draw the previews, write the report and the sweep log.
 
 `cad2ascope app` (native Python, app.py) and the browser page (Pyodide, web/) both run this, so the two show the same

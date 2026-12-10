@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Every text file cad2ascope reads or writes says UTF-8, and every one it writes says "\\n" line endings.
 
 Without them Windows uses its code page (cp1252) and CRLF, so a Windows build writes different config.json, report.md

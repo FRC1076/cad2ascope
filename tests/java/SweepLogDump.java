@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Reads a .wpilog with WPILib's own DataLogReader and decodes it with WPILib's own Pose3d.struct, printing one
 // tab-separated line per record for tests/test_sweep.py to compare with the Python poses. The imports are filled in
 // per WPILib year by java_harness.run_sweep_log_dump (2026: edu.wpi.first.*, 2027: org.wpilib.*).

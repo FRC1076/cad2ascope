@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // The check page. It works with whichever engine is loaded as window.cad2ascopeEngine: engine-local.js for
 // `cad2ascope app`, engine-pyodide.js for the browser page (docs/web-preview-plan.md). The engine's info() says
 // what it can do, and the page shows only those parts.

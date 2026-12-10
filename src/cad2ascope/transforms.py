@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """4x4 transform math and AdvantageScope rotation sequences.
 
 AdvantageScope rule, confirmed in Phase 0 against the AdvantageScope source (docs/phase0-findings.md, B1 to B3):

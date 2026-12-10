@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Place each group's meshes in robot frame (PLAN §6.4 step 5) and write .glb files.
 
 Placement here; filtering, merging by color and decimation are in reduce.py. What the written files guarantee,

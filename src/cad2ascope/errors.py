@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Errors and warnings written for students.
 
 Every message names the mate, part, or link, says what is wrong, and says what to change in Onshape or in

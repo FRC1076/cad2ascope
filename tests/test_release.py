@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Robot repos pin a cad2ascope release tag (DECISIONS #15). Keep every pin equal to the package version, so a
 release cannot ship templates or instructions that install a different version than the one being tagged."""
 

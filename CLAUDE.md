@@ -36,7 +36,12 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 
 - Python 3.12, managed with `uv`. Dependencies pinned in `uv.lock`.
 - Libraries: numpy, scipy, trimesh, fast-simplification, pyyaml, jsonschema, requests, jinja2. Tests with pytest. Lint and format with ruff.
-- License: BSD 3-Clause, copyright Pioneer Robotics: PiHi Samurai, FRC Team 1076, matching the team's robot code.
+- License: BSD 3-Clause, copyright "The Pioneer Robotics Developers" (contributor-owned copyright: each contributor owns what they write; `CONTRIBUTORS.md` acknowledges people who choose to be listed, and git history is the official record). Every source file we write starts with this header, in the file's comment syntax and after any `#!` or `<!doctype html>` line:
+  ```
+  // SPDX-License-Identifier: BSD-3-Clause
+  // Copyright (c) 2026, The Pioneer Robotics Developers
+  ```
+  Do not put it on files that came from others (ask Keith), on golden files, or in the codegen templates: generated Java belongs to the robot repo that generates it.
 - Package layout under `src/cad2ascope/`, as built:
 
 | Module | Responsibility |

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Compile and run generated Java against real WPILib jars, without Gradle.
 
 Each WPILib year has its own jars and JDK:

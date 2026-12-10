@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Paste into the robot repo's build.gradle (or apply from a separate file).
 // Usage:
 //   ./gradlew updateRobotModel -Pzip=path.zip  (an Onshape URDF export downloaded by hand; the normal route)

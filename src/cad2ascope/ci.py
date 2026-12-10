@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope ci`: everything the robot repo's "Update robot model" workflow does, in one tested command (PLAN §8.1).
 
 1. Source: exactly one zip in cad/drops/ (manual export, no key needed), else the Onshape API (latest Version,

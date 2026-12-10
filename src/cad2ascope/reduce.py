@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Mesh reduction (PLAN §6.4 step 5, Phase 2): filter parts, cap heavy parts, merge by color.
 
 1. Filter whole parts (one URDF visual = one part):

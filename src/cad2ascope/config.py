@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Load and validate the team config file, cad/advantagescope.yaml (PLAN §6.3).
 
 The schema is spec/advantagescope.schema.json. A copy ships inside the package (data/) so an installed tool can

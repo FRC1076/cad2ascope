@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Run every test from its own empty folder, so nothing a test runs (like `cad2ascope run`, whose default
 --repo-root is the current folder, or `build`, which writes cad/previews/sweep.wpilog by default) can write into the
 cad2ascope repo itself. Module-scoped fixtures run before the per-test folder exists, so the whole session also

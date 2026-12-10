@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """The browser page's Python side (cad2ascope.web and cad2ascope.check), run natively.
 
 tests/test_web_pyodide.py runs the same calls under Pyodide in Node, against the built site.

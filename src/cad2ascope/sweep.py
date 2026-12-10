@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """The sweep log: a short .wpilog in which every mechanism moves through its range (docs/sweep-log-plan.md, PLAN §6.7).
 
 A student opens it in AdvantageScope's 3D Field with the robot model and watches the CAD move, with no robot code.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Keep the documentation honest: quoted messages exist, shown commands parse, links resolve, config keys exist."""
 
 from __future__ import annotations

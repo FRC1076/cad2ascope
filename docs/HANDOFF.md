@@ -32,7 +32,7 @@ Starting materials for building `cad2ascope`, the Onshape to AdvantageScope pipe
 | `prompts/KICKOFF.md` | The first prompt for Claude Code | Yes |
 | `scripts/setup-mac.sh` | Mac setup and check script; `--store-keys` mode for Bill only | Yes |
 | `scripts/onshape-env.sh` | Loads the Onshape keys from the Keychain into one terminal | Yes |
-| `LICENSE` | BSD 3-Clause, copyright Pioneer Robotics: PiHi Samurai, FRC Team 1076, same text as the 2026 robot code | Yes |
+| `LICENSE` | BSD 3-Clause, copyright The Pioneer Robotics Developers (each contributor owns their own work; see `CONTRIBUTORS.md`) | Yes |
 | `.gitignore` | Keeps `private/`, caches, and secrets out of git | Yes |
 
 ## Fixtures at a glance

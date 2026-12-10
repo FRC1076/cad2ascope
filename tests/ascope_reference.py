@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """A line-by-line port of the AdvantageScope math that places robot components, used as a test oracle.
 
 Ported from AdvantageScope commit ea60b46 (2026-11-25), https://github.com/Mechanical-Advantage/AdvantageScope:

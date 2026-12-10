@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope inspect` and `cad2ascope init`: read an export and help students write the team config (PLAN §6.2)."""
 
 from __future__ import annotations

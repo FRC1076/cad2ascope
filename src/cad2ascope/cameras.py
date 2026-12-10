@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Camera and measured-frame connectors (PLAN §4 C7, §6.4 step 7, §7.4).
 
 A ``cam_<NAME>`` connector is the camera's lens center in the WPILib camera frame (+X out of the lens, +Z up).

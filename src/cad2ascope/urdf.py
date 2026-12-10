@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Parse a URDF and check that it describes one tree (PLAN §6.4 step 1).
 
 This module knows only standard URDF. Anything specific to how Onshape writes its export (file layout, mesh paths,

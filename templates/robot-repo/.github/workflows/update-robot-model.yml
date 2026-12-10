@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 # Copy into the robot repo at .github/workflows/update-robot-model.yml (PLAN §8.1).
 # Repository setting it needs: "Allow GitHub Actions to create and approve pull requests"
 # (Settings > Actions > General > Workflow permissions).

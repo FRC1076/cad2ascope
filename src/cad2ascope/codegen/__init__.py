@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Generate RobotModel.java and RobotModelTest.java (PLAN §7, Phase 3).
 
 The generated class needs only WPILib geometry (edu.wpi.first.math), not AdvantageKit, so it works whatever the

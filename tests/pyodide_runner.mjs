@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, The Pioneer Robotics Developers
 // Runs cad2ascope.web under Pyodide in Node, the way the browser page's worker does (web/static/worker.js), using
 // the files of a built site (scripts/build-web.py). tests/test_web_pyodide.py starts it and compares the results
 // with the same calls in native Python.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Onshape API client for `cad2ascope fetch` (PLAN §5, Phase 4).
 
 Every call here was confirmed against the server's OpenAPI spec (Onshape 1.224) in Phase 0 (docs/phase0-findings.md,

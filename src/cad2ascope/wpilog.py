@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """A minimal WPILib data log (.wpilog) writer and reader, for the sweep log (docs/sweep-log-plan.md) and for
 `cad2ascope drive --record` (docs/drive-plan.md).
 

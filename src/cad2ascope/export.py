@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Read an Onshape URDF export (zip or folder) into a Robot plus a way to find its mesh files.
 
 EVERY ASSUMPTION ABOUT ONSHAPE'S EXPORT FORMAT LIVES IN THIS FILE (docs/phase0-findings.md, section A).

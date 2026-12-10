@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope build` on every fixture, checked against the independent oracle (expected.json) and golden files.
 
 Set CAD2ASCOPE_UPDATE_GOLDEN=1 to rewrite tests/golden/<fixture>/config.json after an intended change, then review

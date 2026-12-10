@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Phase 2 mesh reduction: filters, per-part cap, merge by color, NOSIMPLIFY, and the triangle budget."""
 
 from __future__ import annotations

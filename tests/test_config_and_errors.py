@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Team config loading, export reading, and the student-facing error messages (PLAN §6.6)."""
 
 from __future__ import annotations

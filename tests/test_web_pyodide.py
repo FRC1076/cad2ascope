@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """The browser page's Python side under Pyodide in Node, against a built site (docs/web-preview-plan.md, step 1).
 
 Set CAD2ASCOPE_PYODIDE_SITE to a site folder built by scripts/build-web.py, with its Pyodide copy. Without it, or

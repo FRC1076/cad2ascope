@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
 """Phase 5: `cad2ascope ci`, `cad2ascope render`, and the robot-repo workflow template."""
 
 from __future__ import annotations

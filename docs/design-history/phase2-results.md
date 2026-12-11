@@ -1,5 +1,7 @@
 # Phase 2 results: mesh reduction
 
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Measured 2026-11-25 on manual URDF + glTF exports of the 2025 and 2026 pilot robots (medium resolution, "rigid subassemblies as a single link" off). The robots' CAD has not yet had the PLAN §4 edits, so these builds use the URDF root as the origin and list at most one joint; the mesh numbers do not depend on that.
 
 ## What the reduction does

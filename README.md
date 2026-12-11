@@ -100,13 +100,14 @@ To see the options of a command, run `cad2ascope <command> --help`. An error sto
 ## Documentation
 
 - [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P7) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html). Teams copy these into the `docs/` folder of their robot repo.
-- The [implementation plan](docs/PLAN.md) and the [decisions](docs/DECISIONS.md) made so far.
-- How each part was tested: [what Onshape exports and how AdvantageScope places models](docs/phase0-findings.md), [mesh simplification](docs/phase2-results.md), [exporting through the API](docs/phase4-notes.md), [the generated code](docs/phase3-notes.md), and [the GitHub Actions workflow](docs/phase5-notes.md).
-- [Items that still need a person](docs/HUMAN-CHECKLIST.md).
+- [The robot config](docs/config.md): every setting in `cad/advantagescope.yaml`.
+- [Troubleshooting](templates/robot-repo/docs/robot-model/P5-troubleshooting.md): what each message means and how to fix it.
+
+[docs/README.md](docs/README.md) lists all the documentation. The plans and notes from when cad2ascope was built are kept in [docs/design-history](docs/design-history/README.md). They explain why the design is the way it is, but they may not match how cad2ascope works now.
 
 ## Status
 
-The code and documentation are built and tested. The tests use small made-up robots and real exports of 1076's 2025 and 2026 robots. The next step is to try cad2ascope on those robots with students. The [checklist of items that need a person](docs/HUMAN-CHECKLIST.md) lists what that step waits on. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`). Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time.
+cad2ascope is tested on small made-up robots and on real exports of FRC Team 1076's 2025 and 2026 robots. The next step is for Team 1076 to try it with students on those robots. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`), and FRC and FTC robots. Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time. To report a problem, open an issue on [GitHub](https://github.com/FRC1076/cad2ascope/issues).
 
 ## Development
 

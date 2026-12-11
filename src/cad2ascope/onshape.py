@@ -2,7 +2,7 @@
 # Copyright (c) 2026, The Pioneer Robotics Developers
 """Onshape API client for `cad2ascope fetch` (PLAN §5, Phase 4).
 
-Every call here was confirmed against the server's OpenAPI spec (Onshape 1.224) in Phase 0 (docs/phase0-findings.md,
+Every call here was confirmed against the server's OpenAPI spec (Onshape 1.224) in Phase 0 (docs/design-history/phase0-findings.md,
 A1, A2) and needs only the read scope, so a read-only API key is enough:
 
 - ``GET  /api/v10/documents/d/{did}/versions``                         list versions (paginated)

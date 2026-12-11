@@ -1,10 +1,12 @@
 # Phase 0 checklist: verification spike
 
-Phase 0 writes no product code. It answers the questions the design rests on, records the answers in `docs/phase0-findings.md`, and stops for Bill's review. Expect one to two working sessions.
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
+Phase 0 writes no product code. It answers the questions the design rests on, records the answers in `docs/design-history/phase0-findings.md`, and stops for Bill's review. Expect one to two working sessions.
 
 Inputs you need from Bill before starting:
 
-*Status 2026-11-25: answered except A6 and A7; see `docs/phase0-findings.md`.*
+*Status 2026-11-25: answered except A6 and A7; see `docs/design-history/phase0-findings.md`.*
 
 - [x] A copy of the 2026 Rebuilt main assembly document, shared with the API key owner. Bill makes the copy, never the original. (Copies of 2025 and 2026 made; URLs in `private/`.)
 - [x] `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` in your local environment (read-only key). (In the macOS Keychain; loaded with `scripts/onshape-env.sh`.)
@@ -47,7 +49,7 @@ Then write the Python helper that turns a 4x4 transform into the AdvantageScope 
 
 ## C. Decision gate
 
-Write a one-page summary at the top of `docs/phase0-findings.md`:
+Write a one-page summary at the top of `docs/design-history/phase0-findings.md`:
 
 1. Export route: native URDF or onshape-to-robot, and why.
 2. Changes needed to PLAN §4 (CAD conventions) and §6 (converter) given what the exporter really does.

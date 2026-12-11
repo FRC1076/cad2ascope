@@ -1,5 +1,7 @@
 # Phase 3 notes: generated robot code
 
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 `cad2ascope codegen <zip>` writes the robot-code side; `cad2ascope run` now fetches, builds, and generates code in one go. Code: `src/cad2ascope/codegen/`, `src/cad2ascope/report.py`.
 
 ## What gets written into the robot repo
@@ -70,5 +72,5 @@ A dry run of HUMAN-CHECKLIST items 6 and 7 before the CAD edits. It used a local
 
 ## Open points
 
-- **WPILib 2027:** checked against 2027 alpha-8 (2026-11-26, `docs/readiness-checks.md` §1). The packages moved from `edu.wpi.first` to `org.wpilib`, `TimedRobot.kDefaultPeriod` became `DEFAULT_PERIOD`, and Java 25 is required. With those renamed, every fixture's generated test passes. `codegen.wpilib: 2027` now writes the 2027 names, and CI tests both years.
+- **WPILib 2027:** checked against 2027 alpha-8 (2026-11-26, `docs/maintainers/readiness-checks.md` §1). The packages moved from `edu.wpi.first` to `org.wpilib`, `TimedRobot.kDefaultPeriod` became `DEFAULT_PERIOD`, and Java 25 is required. With those renamed, every fixture's generated test passes. `codegen.wpilib: 2027` now writes the 2027 names, and CI tests both years.
 - **Logging (DECISIONS #8):** only the two `recordOutput` lines in `RobotVisualizer` depend on AdvantageKit.

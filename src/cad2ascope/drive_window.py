@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""The window, gamepad and keyboard for `cad2ascope drive` (docs/drive-plan.md). Needs pygame-ce, from the `drive`
+"""The window, gamepad and keyboard for `cad2ascope drive` (docs/design-history/drive-plan.md). Needs pygame-ce, from the `drive`
 extra. It only turns input into drive.Inputs and draws drive.Driver.status(); the driving itself is in drive.py.
 
 Checked on 2026-12-02 against pygame-ce 2.5.8 (SDL 2.32.10), installed, and its docs (docs/.../sdl2_controller.rst):

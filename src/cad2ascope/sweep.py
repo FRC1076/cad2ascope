@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""The sweep log: a short .wpilog in which every mechanism moves through its range (docs/sweep-log-plan.md, PLAN §6.7).
+"""The sweep log: a short .wpilog in which every mechanism moves through its range (docs/design-history/sweep-log-plan.md, PLAN §6.7).
 
 A student opens it in AdvantageScope's 3D Field with the robot model and watches the CAD move, with no robot code.
 It is built from manifest.json alone, with the same kinematics as the previews and the generated RobotModel.java
@@ -58,7 +58,7 @@ FIELDS: dict[int, tuple[float, float, str]] = {
 # An FTC field's side in meters. Every FTC season field in AdvantageScope's assets (2024-25, 2025-26 and 2026-27, in
 # the default-assets-v2 release of Mechanical-Advantage/AdvantageScopeAssets, checked 2026-12-02) is 143.182 in square
 # with coordinateSystem "center-rotated", whose origin is the field center (geometry.ts convertFromCoordinateSystem in
-# AdvantageScope 75ff689). The built-in FTC fields are centered too ("center-red"). docs/ftc-plan.md, DECISIONS #20.
+# AdvantageScope 75ff689). The built-in FTC fields are centered too ("center-red"). docs/design-history/ftc-plan.md, DECISIONS #20.
 FTC_FIELD_M = 143.182 * 0.0254
 
 

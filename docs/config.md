@@ -1,0 +1,97 @@
+# The robot config: `cad/advantagescope.yaml`
+
+Each robot repo has one settings file, `cad/advantagescope.yaml`. It tells cad2ascope which mates move, which values the robot code sends for them, how detailed the model is, and where the cameras are. `cad2ascope init` writes a starter file from an export, and the cad2ascope page can make one for a new robot. You then edit it with the software lead.
+
+A full example is [spec/advantagescope.example.yaml](../spec/advantagescope.example.yaml). cad2ascope checks the file against [spec/advantagescope.schema.json](../spec/advantagescope.schema.json) and names any setting that is wrong.
+
+The file has seven sections. Only `robot`, `signals` and `joints` are required.
+
+## `robot`
+
+| Setting | Required | Default | What it does |
+| --- | --- | --- | --- |
+| `name` | yes | | The robot's name in AdvantageScope's robot list, for example `"1076 2027"`. It must be different from every other robot model on the computer. |
+| `folder` | yes | | The model's folder under `assets/advantagescope/`. It must start with `Robot_` and use only letters, digits, `_` and `-`, for example `Robot_1076_2027`. |
+| `origin_frame` | yes | `ascope_origin` | The mate connector that marks the robot's origin: on the drivetrain, at the center of the frame on the floor plane, with +X toward the front and +Z up. AdvantageScope places the robot on the field by this point. |
+| `ftc` | no | `false` | Set to `true` for an FTC robot. AdvantageScope then lists the robot on FTC fields, and the sweep log and the drive use the FTC field. |
+| `configuration` | no | | Only for exporting through the Onshape API, which is set aside for now. |
+| `version` | no | `latest` | Only for exporting through the Onshape API. |
+| `onshape_url` | no | | Only for exporting through the Onshape API. |
+
+## `signals`
+
+A signal is one value that the robot code sends for a mechanism, such as the elevator's height. Give each signal a lowercase name and its units: `m` for a part that slides, `rad` for a part that turns.
+
+```yaml
+signals:
+  elevator: {units: m}
+  wrist:    {units: rad}
+```
+
+The robot code sends each signal with `visualizer.set(Signal.ELEVATOR, value)`. Several joints can use the same signal, for example the stages of an elevator that one motor drives.
+
+## `joints`
+
+Each entry is a mate in Onshape whose name starts with `j_`. Only the mates listed here move in AdvantageScope. Every other mate is frozen where it was exported.
+
+| Setting | Required | Default | What it does |
+| --- | --- | --- | --- |
+| `signal` | yes | | The signal that moves this joint. A Slider needs a signal in `m`, and a Revolute needs a signal in `rad`. |
+| `ratio` | no | `1.0` | How far the joint moves for each unit of its signal. The ratio is measured against the part that the joint is mated to, not the drivetrain. In a two-stage elevator with the carriage mated to stage 1, both stages use `0.5`. |
+| `direction` | no | `1` | Set to `-1` when the CAD and the code move opposite ways. |
+| `zero_offset_deg` | no | | For a Revolute: the angle, in degrees, where the code's zero differs from the export pose. |
+| `zero_offset_m` | no | | For a Slider: the distance, in meters, where the code's zero differs from the export pose. |
+
+cad2ascope moves each joint by `direction × ratio × (signal − zero_offset)`.
+
+```yaml
+joints:
+  j_elevator_stage1:   {signal: elevator, ratio: 0.5}
+  j_elevator_carriage: {signal: elevator, ratio: 0.5}
+  j_wrist:             {signal: wrist, direction: -1}
+```
+
+## `mesh`
+
+These settings control how detailed the model is, so that it loads quickly in AdvantageScope.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `triangle_budget` | `300000` | The most triangles the whole model can have. cad2ascope simplifies the parts until the model fits. |
+| `exclude_names` | none | Parts to leave out, by name, with `*` as a wildcard, for example `"*screw*"`. Case does not matter. |
+| `min_part_size_mm` | `6` | Parts smaller than this, in millimeters, are left out. |
+| `keep_detail` | none | Parts that are never simplified and never left out for being small, by name with `*` wildcards, for example `"*bumper*"` to keep the bumper numbers readable. A part that matches `exclude_names` is still left out. |
+
+`manifest.json`, next to the model, lists the largest parts. Look there first if the model is over its budget.
+
+## `cameras`
+
+Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the lens center, with +X out of the lens and +Z up.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `frame_prefix` | `cam_` | The start of every camera connector's name. |
+| `photonvision_calibrations` | none | A folder of PhotonVision calibration files named `<NAME> Calibration.json`. cad2ascope reads each camera's resolution and field of view from its file. |
+| `fallback` | 1280 × 800, 70° | The resolution and horizontal field of view for a camera that has no calibration file, for example `{resolution: [1280, 800], fov_deg: 70}`. |
+| `baseline` | none | A file of the camera positions that are typed by hand in the robot code. The report then says how far CAD and code disagree. [spec/camera-baseline.example.yaml](../spec/camera-baseline.example.yaml) shows the format. Remove it once CAD and code agree. |
+
+## `frames`
+
+A frame is a point that the robot code measures from, such as a turret pivot. Mark it with a mate connector named `frame_` plus a name. Each one becomes a `Transform3d` in `RobotModel.Frames`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `frame_prefix` | `frame_` | The start of every frame connector's name. |
+
+## `codegen`
+
+These settings control the Java code that cad2ascope writes into the robot repo.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `java_package` | `frc.robot.generated` | The Java package of the generated code. |
+| `output` | `src/main/java/frc/robot/generated/RobotModel.java` | Where `RobotModel.java` goes. |
+| `test_output` | `src/test/java/frc/robot/generated/RobotModelTest.java` | Where its test goes. |
+| `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages. |
+
+The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.

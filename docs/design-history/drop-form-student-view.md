@@ -1,5 +1,7 @@
 # Updating the robot model with the Google Form: the student's view
 
+> **Historical record.** First written on 2026-11-29, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 *Proposal, 2026-11-29, to go with [drop-form-plan.md](drop-form-plan.md). This is what a CAD student would do and see if the form route is built. Once it is built, it becomes P2 in the robot repo's procedures.*
 
 **Who:** any CAD student. **When:** whenever the robot changes in Onshape and you want the change in AdvantageScope. **Time:** about 3 minutes of your time, then about 5 to 10 minutes of waiting for an email.
@@ -28,7 +30,7 @@ If you **added, removed or renamed** a `j_` mate, tell a programmer before you s
 5. Set:
    - Format: **URDF**;
    - Mesh format: **GLTF**;
-   - Resolution: **Coarse** (decided 2026-12-06; see `docs/phase0-findings.md` A2);
+   - Resolution: **Coarse** (decided 2026-12-06; see `docs/design-history/phase0-findings.md` A2);
    - "Export rigid subassemblies as a single link": **off**.
 6. Click **Export** and wait for the zip to download. It can take a minute or two for a big robot.
 

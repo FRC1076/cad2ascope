@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""The NetworkTables server for `cad2ascope drive` (docs/drive-plan.md). Needs pyntcore, from the `drive` extra.
+"""The NetworkTables server for `cad2ascope drive` (docs/design-history/drive-plan.md). Needs pyntcore, from the `drive` extra.
 
 Checked on 2026-12-02 against pyntcore 2026.2.2, installed:
 - NetworkTableInstance.startServer(persist_filename, listen_address, port3, port4). Listening on "127.0.0.1" keeps it

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""FTC robots (docs/ftc-plan.md items 1 and 2): robot.ftc writes isFTC, and the sweep log and drive use the FTC field."""
+"""FTC robots (docs/design-history/ftc-plan.md items 1 and 2): robot.ftc writes isFTC, and the sweep log and drive use the FTC field."""
 
 from __future__ import annotations
 

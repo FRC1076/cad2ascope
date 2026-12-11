@@ -1,5 +1,7 @@
 # Plan: a browser version that builds the model with no GitHub
 
+> **Historical record.** First written on 2026-11-29, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 *Proposal, 2026-11-29. Step 0 (the spike) is done; its results are in "Step 0 results" below. A test page for the district network checks is published (2026-12-06; see "Test page"). Bill approved building the real page on 2026-12-07 (decisions 1 and 3), and steps 1 to 3 are built; see "As built (2026-12-07)". Step 4, the pilot, needs students. It goes alongside [drop-form-plan.md](drop-form-plan.md), and does not replace it. See "Decisions for Bill" at the end.*
 
 ## Goal
@@ -67,7 +69,7 @@ There are two other ways in:
 **Hosting.** A static site on Cloudflare Pages (`cad2ascope.pages.dev`), built from the public cad2ascope repo, with a mirror on GitHub Pages (`frc1076.github.io/cad2ascope`) for other teams. *Changed 2026-12-07: the district filter blocks github.io but not pages.dev; see "On the district network". This plan first said GitHub Pages.*
 - It needs no server, keeps no data, and has no analytics.
 - Pyodide's files load from its CDN (jsDelivr), or from the site itself if the district blocks the CDN (step 0 checks this).
-- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; [cloudflare-secrets.md](cloudflare-secrets.md) says how to add them. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
+- The repo's Actions workflow builds the site, with free minutes on a public repo, and publishes it with wrangler. It needs two repo secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; [cloudflare-secrets.md](../maintainers/cloudflare-secrets.md) says how to add them. Cloudflare's free plan allows 25 MiB per file and 20,000 files; the largest file is scipy at about 14 MB.
 
 ## Step 0 results (2026-11-29)
 
@@ -95,7 +97,7 @@ Configs had no joints yet (the CAD edits are not done), so each run made one pre
 **Still open from step 0:**
 - timing and memory in Chrome on a team laptop (the 2025 robot's 2.3 GB is the one to watch);
 - whether the district network blocks jsDelivr;
-- what Coarse exports change (needs a person in Onshape). *Answered 2026-12-06: about half the zip size and half the source triangles, with the same built model; see `docs/phase0-findings.md`.*
+- what Coarse exports change (needs a person in Onshape). *Answered 2026-12-06: about half the zip size and half the source triangles, with the same built model; see `docs/design-history/phase0-findings.md`.*
 
 ## Test page (2026-12-06)
 
@@ -135,7 +137,7 @@ So **the real page goes on Cloudflare Pages (pages.dev)**, with github.io kept a
 
 ## As built (2026-12-07)
 
-The page is at **https://cad2ascope.pages.dev** (the main site; the district network allows it), mirrored at https://frc1076.github.io/cad2ascope. The test page moved under it, to `/pyodide-test/`. Students follow the new procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+The page is at **https://cad2ascope.pages.dev** (the main site; the district network allows it), mirrored at https://frc1076.github.io/cad2ascope. The test page moved under it, to `/pyodide-test/`. Students follow the new procedure [P6](../../templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
 
 **One page, two engines.** As [local-app-plan.md](local-app-plan.md) step 5 proposed, the browser page *is* the `cad2ascope app` page (`src/cad2ascope/app_static/`). `scripts/build-web.py` copies it and swaps `engine-local.js` for `web/static/engine-pyodide.js`, which runs Pyodide in a module worker (`web/static/worker.js`). The page asks the engine what it can do (`info()`), and shows only those parts: the browser has a Download button, a sample robot and a robot list, and no Open folder or Drive.
 
@@ -175,8 +177,8 @@ The 2025 Fine export fit in the browser's memory, so the 4 GB ceiling from step 
 1. **fast-simplification.** *Settled by step 0: (a) works, (b) is too coarse.* The plan was, in order of preference:
    - (a) compile it for Pyodide with Pyodide's build tools from its source release, and host the wheel on the site;
    - (b) if that fails, use the vertex-clustering fallback already in `reduce.py`. The browser model would then differ from the workflow's, and the page would label it "preview quality".
-2. **Memory.** *Step 0: 1.6 GB for 2026 and 2.3 GB for 2025, in WebAssembly memory, which is limited to 4 GB.* The 2026 export is 43 MB zipped and 212 MB unzipped, about 6.3 million triangles. The 2025 export is 101 MB zipped and 379 MB unzipped (`docs/phase0-findings.md`). The Pyodide docs checked do not state a memory limit, so this has to be measured (step 0). If the 2025 robot doesn't fit, a Coarse export may help. Otherwise the page says the export is too large and to use the form.
-3. **Speed.** *Step 0: about 1.6 to 1.9 times native.* Natively, the 2026 build takes about 20 s, and each preview about 12 s (`docs/phase5-notes.md`). WebAssembly will be slower. The work runs in a Web Worker with a progress bar, so the page stays responsive. Previews render at a smaller size, and a box can skip all but the zero preview. Step 0 measures it.
+2. **Memory.** *Step 0: 1.6 GB for 2026 and 2.3 GB for 2025, in WebAssembly memory, which is limited to 4 GB.* The 2026 export is 43 MB zipped and 212 MB unzipped, about 6.3 million triangles. The 2025 export is 101 MB zipped and 379 MB unzipped (`docs/design-history/phase0-findings.md`). The Pyodide docs checked do not state a memory limit, so this has to be measured (step 0). If the 2025 robot doesn't fit, a Coarse export may help. Otherwise the page says the export is too large and to use the form.
+3. **Speed.** *Step 0: about 1.6 to 1.9 times native.* Natively, the 2026 build takes about 20 s, and each preview about 12 s (`docs/design-history/phase5-notes.md`). WebAssembly will be slower. The work runs in a Web Worker with a progress bar, so the page stays responsive. Previews render at a smaller size, and a box can skip all but the zero preview. Step 0 measures it.
 4. **Same output.** *Step 0: the test robots match byte for byte once normals are rounded; the real robots are within 0.06% of the triangles.* The repo's rule is that output is identical byte for byte on every platform. Pyodide's numpy (2.4.6) differs from the pinned one (2.5.5), and WebAssembly math may differ in the last bits. Step 0 compares the browser build of each test fixture with the golden files:
    - **If they match:** the downloaded model is the same model the workflow would build.
    - **If not:** the page says its model is for viewing only, and the workflow's model is the one that counts. Its output never goes into the robot repo, so that's acceptable.

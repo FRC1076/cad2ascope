@@ -205,7 +205,7 @@ def _canonical(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
     """
     # Round so last-bit noise from the transforms (a 0 coming out as 1e-17) cannot change the order or the bytes:
     # positions to 1e-9 m like the JSON files, normals to 6 decimals (found running the build under Pyodide,
-    # docs/web-preview-plan.md). "+ 0.0" turns -0.0 into 0.0, which sorts as equal to it.
+    # docs/design-history/web-preview-plan.md). "+ 0.0" turns -0.0 into 0.0, which sorts as equal to it.
     normals = np.round(np.asarray(mesh.vertex_normals, dtype=np.float64), 6) + 0.0
     vertices = np.round(np.asarray(mesh.vertices, dtype=np.float64), 9) + 0.0
     faces = np.asarray(mesh.faces, dtype=np.int64)

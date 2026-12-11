@@ -37,7 +37,7 @@ WPILIB_YEAR="2026"
 LOCAL_BIN="$HOME/.local/bin"
 
 if [ "$(uname -s)" != "Darwin" ]; then
-  echo "This script is for macOS. On other systems, follow docs/PLAN.md §8 by hand."
+  echo "This script is for macOS. On other systems, follow docs/design-history/PLAN.md §8 by hand."
   exit 2
 fi
 

@@ -36,7 +36,7 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    - Set `direction: -1` where the CAD and the code turn opposite ways.
    - Set `zero_offset_deg` or `zero_offset_m` if the code's zero is not the CAD's zero.
    - If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen`. WPILib 2027 renamed its packages.
-   - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/ftc-plan.md` in cad2ascope).
+   - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/config.md` in cad2ascope).
 5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.
 6. Connect `RobotVisualizer` in `RobotContainer`. In each subsystem's `periodic()`, add `visualizer.set(Signal.X, position)`. Then run `./gradlew test`.
 7. **Repo settings (a mentor does these once):**

@@ -9,7 +9,7 @@
 # Installs for this Windows user only (everything under your user folder):
 #   uv (runs cad2ascope), Python 3.12 through uv, Git (MinGit, only if no git is found), and cad2ascope itself
 #   at the pinned release, with the gamepad drive extra. With -Dev, also the GitHub CLI.
-# Makes a desktop shortcut, "cad2ascope app", that opens the cad2ascope page (P4 and docs/local-app-plan.md).
+# Makes a desktop shortcut, "cad2ascope app", that opens the cad2ascope page (P4 and docs/design-history/local-app-plan.md).
 # Checks and tells you what to do for: AdvantageScope, and WPILib (only a note when AdvantageScope is installed,
 # since checking models doesn't need it; with -Dev it is required). With -Dev: Claude Code, GitHub sign-in, and
 # that private/ is gitignored in this repo.

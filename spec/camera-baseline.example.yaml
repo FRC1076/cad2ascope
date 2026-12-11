@@ -1,5 +1,5 @@
 # Example cameras.baseline file: the hand-typed camera transforms cad2ascope compares against in report.md
-# (PLAN §7.4, §10.3 item 7). Copy it into the robot repo (for example cad/camera-baseline.yaml) and point
+# (docs/config.md, cameras.baseline). Copy it into the robot repo (for example cad/camera-baseline.yaml) and point
 # cameras.baseline at it. Delete it once CAD and code agree; from then on CAD is the only source.
 #
 # Units match how the robot code types them: x, y, z in inches; roll, pitch, yaw in degrees, as passed to

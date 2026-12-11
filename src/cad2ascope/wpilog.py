@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""A minimal WPILib data log (.wpilog) writer and reader, for the sweep log (docs/sweep-log-plan.md) and for
-`cad2ascope drive --record` (docs/drive-plan.md).
+"""A minimal WPILib data log (.wpilog) writer and reader, for the sweep log (docs/design-history/sweep-log-plan.md) and for
+`cad2ascope drive --record` (docs/design-history/drive-plan.md).
 
 The format, confirmed against allwpilib v2026.2.1 on 2026-12-01:
 - wpiutil/doc/datalog.adoc: the header is "WPILOG", the version 0x0100 as 2 little-endian bytes, a 4-byte length and

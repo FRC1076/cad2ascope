@@ -4,25 +4,27 @@
 
 ## Status
 
-Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as of 2026-11-26); PLAN §11 has each phase's exit status. Everything that could be done without a person is done. Phase 7 (pilots) needs the student's Onshape edits and team decisions. `docs/HUMAN-CHECKLIST.md` lists those items and where to start.
+Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as of 2026-11-26); PLAN §11 has each phase's exit status. Everything that could be done without a person is done. Phase 7 (pilots) needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists those items and where to start.
 
 **The drop route is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route (`onshape.py`, `fetch`, the workflow's Run workflow button) stays in the code and its tests but is set aside: do not add features to it, and do not ask for the Onshape secrets, until Bill brings it back (PLAN §8.1, DECISIONS #17).
 
 ## Read first, in this order
 
-1. `docs/PLAN.md`: the full plan. Sections marked "As built in Phase N" or "Proposed after Phase 0" record what changed from the original plan.
-2. `docs/DECISIONS.md`: what is decided and what is still open.
-3. `docs/phase0-findings.md`: what the real Onshape export and AdvantageScope's source actually do. Most design choices rest on it.
-4. `docs/HUMAN-CHECKLIST.md`: what is blocked on a person.
+1. `docs/README.md`: how the docs are organized. User docs are in `docs/` and `templates/robot-repo/docs/robot-model/`, maintainer docs in `docs/maintainers/`, and the records of how cad2ascope was built in `docs/design-history/`.
+2. `docs/design-history/PLAN.md`: the original plan, frozen as a record. Sections marked "As built in Phase N" or "Proposed after Phase 0" record what changed from the original plan.
+3. `docs/maintainers/DECISIONS.md`: what is decided and what is still open.
+4. `docs/design-history/phase0-findings.md`: what the real Onshape export and AdvantageScope's source actually do. Most design choices rest on it.
+5. `docs/maintainers/HUMAN-CHECKLIST.md`: what is blocked on a person.
 5. `private/TEAM-CONTEXT.md`: facts about the team's robots, code, Onshape (including the URLs of the working copies), and machines. Not in git.
 6. `spec/`: the config example and JSON schema, the camera baseline example, and a summary of AdvantageScope's asset format.
 
 ## How we work
 
-- Work one phase at a time, in the order in PLAN §11. Each phase is a branch (`phase-0-spike`, `phase-1-core`, and so on) and ends in a pull request. Then **stop and wait for Bill's review**. Do not start the next phase on your own.
+- Each piece of work is a branch that ends in a pull request. Then **stop and wait for Bill's review**. Merge only when Bill says. (The original build went phase by phase, in the order in PLAN §11; that is now history.)
 - When a change touches only a few files, show each changed file to Bill one by one before producing a bundle or a large diff.
-- When something in the plan turns out wrong (very likely after Phase 0), say so, propose the change, and update `docs/PLAN.md` in the same pull request. Do not quietly work around the plan.
-- Open decisions in `docs/DECISIONS.md` are for their owners. If one blocks you, ask; do not decide it.
+- `docs/design-history/` is a record: do not rewrite it to match the current tool. A new feature's design goes in a new note there (for example `docs/design-history/<feature>-plan.md`), starting with the same "Historical record" line as the others; `tests/test_docs.py` checks for it. Update the user docs (`README.md`, `docs/config.md`, the student procedures) to match what is built.
+- When a decision in a design note turns out wrong, say so and propose the change. Do not quietly work around it.
+- Open decisions in `docs/maintainers/DECISIONS.md` are for their owners. If one blocks you, ask; do not decide it.
 
 ## Hard rules
 
@@ -63,8 +65,8 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 | `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
-| `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/local-app-plan.md) |
-| `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/web-preview-plan.md) |
+| `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/design-history/local-app-plan.md) |
+| `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/design-history/web-preview-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.
 - `web/`: the browser page's Pyodide engine and worker (`static/`), its robot list (`robots.json`), and the test page (`pyodide-test/`). `scripts/build-web.py` builds the site from them and `app_static/`; `.github/workflows/pages.yml` tests it under Pyodide in Node and publishes it to https://cad2ascope.pages.dev and GitHub Pages.
@@ -97,9 +99,9 @@ Robot repos and laptop shortcuts install a pinned release tag, never `main` (DEC
 3. Open a pull request, and merge it when Bill says.
 4. Only when Bill says, tag that merge commit (`git tag -a vX.Y.Z -m "cad2ascope X.Y.Z"`, then `git push origin vX.Y.Z`) and create a GitHub release with notes on what changed. Never move or delete a tag that has been pushed: robot repos depend on it.
 
-## Definition of done for a phase
+## Definition of done for a pull request
 
-1. The exit criterion in PLAN §11 is met and shown (test output, screenshots, or numbers).
+1. What the work set out to do is done and shown (test output, screenshots, or numbers).
 2. Tests pass and lint is clean.
-3. `docs/PLAN.md` and `docs/DECISIONS.md` reflect anything learned.
+3. `docs/maintainers/DECISIONS.md` and the user docs reflect anything learned, and a new design note records the reasons.
 4. The pull request description says what changed, what was verified and how, and what Bill needs to decide.

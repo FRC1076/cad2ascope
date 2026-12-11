@@ -1,5 +1,7 @@
 # Plan: a sweep log, so AdvantageScope can show the CAD moving without robot code
 
+> **Historical record.** First written on 2026-12-01, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Status: implemented 2026-12-02 on the `sweep-log` branch (PLAN §6.7). Proposed 2026-12-01; Bill made every decision on 2026-12-02 (listed at the end).
 
 ## Why

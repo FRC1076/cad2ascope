@@ -56,7 +56,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 
 ## 1. Share the CAD prep sheet with the student
 
-The general rules are in [P1, part A](../templates/robot-repo/docs/robot-model/P1-season-setup.md#a-in-onshape-design-leads). The robot-specific steps for the 2025 and 2026 copies name the team's Onshape documents and parts, so they are not in this public repo. Bill shares that sheet with the student directly. Steps marked "check this" in it were inferred from the exports, so the student should confirm them in Onshape and report anything that differs.
+The general rules are in [P1, part A](../../templates/robot-repo/docs/robot-model/P1-season-setup.md#a-in-onshape-design-leads). The robot-specific steps for the 2025 and 2026 copies name the team's Onshape documents and parts, so they are not in this public repo. Bill shares that sheet with the student directly. Steps marked "check this" in it were inferred from the exports, so the student should confirm them in Onshape and report anything that differs.
 
 ## 2. Make the Onshape edits on the 2026 copy
 
@@ -68,7 +68,7 @@ Work only in the copy in the Onshape folder `cad2ascope` (its URL is in `private
 - Add the `Export` configuration, then pose at `ascope_zero` and save that Named Position.
 - Export the URDF zip (P2 step 1) and send it to Bill or drop it in the test repo.
 
-This also answers Phase 0 A7 (relations), and checks A6 (mate connectors, already answered from another export on 2026-12-01) on the pilot robot. See [phase0-findings.md](phase0-findings.md).
+This also answers Phase 0 A7 (relations), and checks A6 (mate connectors, already answered from another export on 2026-12-01) on the pilot robot. See [phase0-findings.md](../design-history/phase0-findings.md).
 
 ## 3. Make the Onshape edits on the 2025 copy
 
@@ -81,11 +81,11 @@ The elevator stages in "Three Stage w Grabber Pivot" are Planar mates.
   - the camera connectors (the 2025 CAD has camera mounts but no camera bodies);
   - the export configuration.
 
-The mate table is in [phase0-findings.md](phase0-findings.md) under A4.
+The mate table is in [phase0-findings.md](../design-history/phase0-findings.md) under A4.
 
 ## 4. Approve the proposed CAD conventions
 
-[PLAN.md §4](PLAN.md) C1 to C4 carry changes marked "Proposed after Phase 0", learned from the real exports:
+[PLAN.md §4](../design-history/PLAN.md) C1 to C4 carry changes marked "Proposed after Phase 0", learned from the real exports:
 - suppress (not hide) what the model leaves out, including game pieces;
 - only the drivetrain is Fixed, and every part is mated;
 - Revolute or Slider mates only, always with limits;
@@ -97,15 +97,15 @@ Bill and the Design leads own these conventions (DECISIONS #3; open as #13). Onc
 
 This is the rest of Phase 5's exit check: PLAN §9 P2 working from a MacBook browser.
 
-**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. Those drops were pushed with git. See [phase5-notes.md](phase5-notes.md).
+**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. Those drops were pushed with git. See [phase5-notes.md](../design-history/phase5-notes.md).
 
-**What is left:** a student follows [P2](../templates/robot-repo/docs/robot-model/P2-update-model.md) on a district MacBook. They export the zip from Onshape, upload it to `cad/drops/` on a new branch in the GitHub web page, and open the pull request. Note anything they get stuck on. This works best after item 2, so the export has real joints.
+**What is left:** a student follows [P2](../../templates/robot-repo/docs/robot-model/P2-update-model.md) on a district MacBook. They export the zip from Onshape, upload it to `cad/drops/` on a new branch in the GitHub web page, and open the pull request. Note anything they get stuck on. This works best after item 2, so the export has real joints.
 
 ## 6. Wire the visualizer into a branch of the 2026 robot code
 
-**Already done (2026-11-25):** a trial with the hood alone, on a local branch of [FRC1076/2026-Competition](https://github.com/FRC1076/2026-Competition) that was not pushed. Its six lines of wiring and what to watch for are in [phase3-notes.md](phase3-notes.md), under "Trial on the 2026 robot code".
+**Already done (2026-11-25):** a trial with the hood alone, on a local branch of [FRC1076/2026-Competition](https://github.com/FRC1076/2026-Competition) that was not pushed. Its six lines of wiring and what to watch for are in [phase3-notes.md](../design-history/phase3-notes.md), under "Trial on the 2026 robot code".
 
-**After item 2**, on a branch of the 2026 code, run `cad2ascope run --zip export.zip` with the new export (or `./gradlew updateRobotModel -Pzip=export.zip`, from [updateRobotModel.gradle](../templates/robot-repo/updateRobotModel.gradle)). Then:
+**After item 2**, on a branch of the 2026 code, run `cad2ascope run --zip export.zip` with the new export (or `./gradlew updateRobotModel -Pzip=export.zip`, from [updateRobotModel.gradle](../../templates/robot-repo/updateRobotModel.gradle)). Then:
 - create the visualizer in `RobotContainer`;
 - add `visualizer.set(Signal.X, …)` in each subsystem's `periodic()`;
 - use `RobotModel.Cameras` in place of the hand-typed `PhotonConfig` transforms once item 9 agrees;
@@ -125,7 +125,7 @@ Using the branch from item 6 and AdvantageKit replay, replay real 2026 match log
 
 ## 9. Review the 2026 camera comparison with the vision lead
 
-Point `cameras.baseline` in the robot repo's config at a copy of [camera-baseline.example.yaml](../spec/camera-baseline.example.yaml), which holds the current `PhotonConfig` values. The next build's `report.md` then compares each CAD camera against them. Anything beyond 10 mm or 1° needs a reason, traced to either the CAD or the code (PLAN §10.3 item 7).
+Point `cameras.baseline` in the robot repo's config at a copy of [camera-baseline.example.yaml](../../spec/camera-baseline.example.yaml), which holds the current `PhotonConfig` values. The next build's `report.md` then compares each CAD camera against them. Anything beyond 10 mm or 1° needs a reason, traced to either the CAD or the code (PLAN §10.3 item 7).
 
 Watch in particular:
 - the non-mirrored yaws (50° vs −61°, −147° vs 140°);
@@ -137,11 +137,11 @@ This needs the `cam_…` connectors from item 2.
 
 **Already done (2026-11-26):** on an Apple M5 Mac, AdvantageScope v26.0.2's own model loader takes about 0.16 s per robot ([readiness-checks.md](readiness-checks.md) §4). So the 10-second draft target (DECISIONS #5, PLAN §1 criterion 4) looks comfortable.
 
-**Still needed:** a team Windows laptop, not a district MacBook. Point AdvantageScope's custom assets folder at the built model and time the load from opening the 3D tab to seeing the robot. Also check that the model looks right, including the transparent panels and bumper numbers. The built models are 13 to 15 MB ([phase2-results.md](phase2-results.md)).
+**Still needed:** a team Windows laptop, not a district MacBook. Point AdvantageScope's custom assets folder at the built model and time the load from opening the 3D tab to seeing the robot. Also check that the model looks right, including the transparent panels and bumper numbers. The built models are 13 to 15 MB ([phase2-results.md](../design-history/phase2-results.md)).
 
 ## 11. Have a new student follow P2 and P4 without help
 
-A student who did not help build the tool runs "Update the model" and "View the robot in AdvantageScope" from the printed [lab sheets](../templates/robot-repo/docs/robot-model/lab-sheets.html) (PLAN §10.3 item 6), after the sheets are copied into the robot repo. Note anything they get stuck on and fix the procedure.
+A student who did not help build the tool runs "Update the model" and "View the robot in AdvantageScope" from the printed [lab sheets](../../templates/robot-repo/docs/robot-model/lab-sheets.html) (PLAN §10.3 item 6), after the sheets are copied into the robot repo. Note anything they get stuck on and fix the procedure.
 
 ## 20. Drive the elevator robot with a gamepad
 
@@ -151,9 +151,9 @@ With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built 
 
 ## 21. Pilot the cad2ascope page in the browser
 
-**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac, it built the model of the 2026 working copy (Coarse export) in 20 s and of the 2025 robot (Fine export, 101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
+**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/design-history/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac, it built the model of the 2026 working copy (Coarse export) in 20 s and of the 2025 robot (Fine export, 101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
 
-**What is left:** a CAD student who didn't help build it follows [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) on a district MacBook with a real export, and then on a team Windows laptop on school Wi-Fi (the laptop has less memory, so note the time and whether it finished). Someone opens the downloaded zip in AdvantageScope on a team PC. Note where they get stuck.
+**What is left:** a CAD student who didn't help build it follows [P6](../../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) on a district MacBook with a real export, and then on a team Windows laptop on school Wi-Fi (the laptop has less memory, so note the time and whether it finished). Someone opens the downloaded zip in AdvantageScope on a team PC. Note where they get stuck.
 
 ## 22. Bill: robots in the browser page's list
 
@@ -170,7 +170,7 @@ From [DECISIONS.md](DECISIONS.md):
 
 ## 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 
-The [README](../README.md) leaves open whether the living Claude Doc plan or `docs/PLAN.md` is authoritative. `PLAN.md` has had many updates through 2026-11-26 since the snapshot. Either copy those changes back into the doc, or retire the doc.
+The [README](../../README.md) leaves open whether the living Claude Doc plan or `docs/design-history/PLAN.md` is authoritative. `PLAN.md` has had many updates through 2026-11-26 since the snapshot. Either copy those changes back into the doc, or retire the doc.
 
 ## 15. Bill: tag a cad2ascope release (decision #15)
 
@@ -178,7 +178,7 @@ Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a lat
 
 ## 16. Bill: the camera FOV rule (decision #14)
 
-AdvantageScope's docs describe a camera's `fov` as horizontal, but the renderer uses `fov / aspect` as the vertical FOV, so the view is narrower than documented. cad2ascope compensates (Phase 0 B5, in [phase0-findings.md](phase0-findings.md)).
+AdvantageScope's docs describe a camera's `fov` as horizontal, but the renderer uses `fov / aspect` as the vertical FOV, so the view is narrower than documented. cad2ascope compensates (Phase 0 B5, in [phase0-findings.md](../design-history/phase0-findings.md)).
 - **Still true** in AdvantageScope v26.0.2 and v27.0.0-beta-1.
 - **Not reported upstream:** no issue about it exists yet ([readiness-checks.md](readiness-checks.md) §2).
 
@@ -186,7 +186,7 @@ Reporting it to [Mechanical-Advantage/AdvantageScope](https://github.com/Mechani
 
 ## 17. Set up the 2027 robot repo with `wpilib: 2027`
 
-At kickoff, follow [P1-season-setup.md](../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so add `wpilib: 2027` under `codegen` in `cad/advantagescope.yaml`. Without it, the generated code will not compile.
+At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so add `wpilib: 2027` under `codegen` in `cad/advantagescope.yaml`. Without it, the generated code will not compile.
 
 ## 18. Ask for the WPILib 2027 pin to be updated
 

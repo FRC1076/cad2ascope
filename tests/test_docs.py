@@ -16,7 +16,12 @@ from cad2ascope.cli import build_parser
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCEDURES = ROOT / "templates" / "robot-repo" / "docs" / "robot-model"
-DOCS = [ROOT / "README.md", ROOT / "CLAUDE.md", *sorted((ROOT / "docs").glob("*.md")), *sorted(PROCEDURES.glob("*.md"))]
+DOCS = [
+    ROOT / "README.md",
+    ROOT / "CLAUDE.md",
+    *sorted((ROOT / "docs").rglob("*.md")),
+    *sorted(PROCEDURES.glob("*.md")),
+]
 SOURCE = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src" / "cad2ascope").rglob("*.py")))
 
 
@@ -116,3 +121,19 @@ def test_no_private_claude_links():
             if private.search(line):
                 found.append(f"{path.relative_to(ROOT)}:{n}")
     assert not found, f"links to private Claude documents: {found}"
+
+
+def test_design_history_is_marked_as_history():
+    """Every record in docs/design-history says, under its title, that it may not match the current tool."""
+    history = ROOT / "docs" / "design-history"
+    records = [p for p in sorted(history.glob("*.md")) if p.name != "README.md"]
+    assert records, "expected design history records"
+    for path in records:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        assert lines[0].startswith("# "), f"{path.name} should start with a title"
+        assert lines[2].startswith("> **Historical record.**"), (
+            f"{path.name}: put the 'Historical record' line right under the title, as in the other records"
+        )
+        assert path.name in (history / "README.md").read_text(encoding="utf-8"), (
+            f"{path.name} is not listed in docs/design-history/README.md"
+        )

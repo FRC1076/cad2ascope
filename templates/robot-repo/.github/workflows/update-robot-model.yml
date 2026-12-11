@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-# Copy into the robot repo at .github/workflows/update-robot-model.yml (PLAN §8.1).
+# Copy into the robot repo at .github/workflows/update-robot-model.yml (P1, step B7).
 # Repository setting it needs: "Allow GitHub Actions to create and approve pull requests"
 # (Settings > Actions > General > Workflow permissions).
 #
@@ -8,7 +8,7 @@
 # GitHub web UI works). The result is committed back onto that branch, so its pull request picks it up. A drop on
 # the default branch opens or updates the pull request robot-model/update instead.
 #
-# Set aside for now (PLAN §8.1): the Onshape API route, Actions > "Update robot model" > Run workflow. It needs the
+# Set aside for now: the Onshape API route, Actions > "Update robot model" > Run workflow. It needs the
 # secrets ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY (read-only key) and the variable ONSHAPE_BASE_URL
 # (https://aaps.onshape.com). Without them, Run workflow with no zip in cad/drops/ stops with an explanation.
 # Nothing merges automatically. Actions are pinned to full commit SHAs; the comment shows the release.
@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CAD2ASCOPE_REF: v0.4.1 # the cad2ascope release this repo uses (DECISIONS #15); change it to upgrade
+  CAD2ASCOPE_REF: v0.4.1 # the cad2ascope release this repo uses (always a release tag, never main); change it to upgrade
   ONSHAPE_BASE_URL: ${{ vars.ONSHAPE_BASE_URL }}
 
 jobs:
@@ -105,7 +105,7 @@ jobs:
         run: cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
       # A joint added or removed in CAD is supposed to break this until a programmer updates the subsystems
-      # (PLAN §9 P3), so a failure here still lets the pull request open, and the job fails at the end.
+      # (procedure P3), so a failure here still lets the pull request open, and the job fails at the end.
       - name: Compile and test the generated code
         id: gradle
         continue-on-error: true
@@ -148,7 +148,7 @@ jobs:
           BREAKING: ${{ steps.ci.outputs.breaking }}
         run: |
           if [ "$BREAKING" = "true" ]; then
-            echo "::error::A joint was added or removed in CAD. Update the subsystems' visualizer.set calls on this branch (PLAN §9 P3)."
+            echo "::error::A joint was added or removed in CAD. Update the subsystems' visualizer.set calls on this branch, as procedure P3 (docs/robot-model/P3-add-mechanism.md) says."
           else
             echo "::error::./gradlew test failed on the generated robot model. See the Gradle step above."
           fi

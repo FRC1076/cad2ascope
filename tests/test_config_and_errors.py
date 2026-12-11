@@ -265,7 +265,7 @@ def test_fallback_fov_means_true_horizontal(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------- Onshape export shape
-# Mirrors what the real 2025 and 2026 manual exports contain (docs/phase0-findings.md, section A).
+# Mirrors what the real 2025 and 2026 manual exports contain (docs/design-history/phase0-findings.md, section A).
 
 ONSHAPE_LIKE = """<robot name="pkg_bot">
   <link name="root"><visual><geometry><mesh filename="package://pkg_bot/meshes/a.gltf"/></geometry></visual></link>

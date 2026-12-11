@@ -1,0 +1,31 @@
+# Design history
+
+These files record how cad2ascope was designed and built, from November to December 2026. Each one describes the plan or the findings at the time it was written. Later work changed many details, so these files may not match how cad2ascope works now. They are kept because the code's comments point to them for the reasons behind a design choice.
+
+For current documentation, see [docs/README.md](../README.md).
+
+## The original plan and the build phases
+
+| File | What it records |
+| --- | --- |
+| [HANDOFF.md](HANDOFF.md) | The starting package: what was prepared before the build began. |
+| [KICKOFF.md](KICKOFF.md) | The first prompt given to Claude Code to start the build. |
+| [PLAN.md](PLAN.md) | The full implementation plan, with notes on what changed in each phase. It is frozen: new design work gets its own note in this folder. |
+| [PHASE0-CHECKLIST.md](PHASE0-CHECKLIST.md) | The questions the first phase had to answer before any code was written. |
+| [phase0-findings.md](phase0-findings.md) | What Onshape's URDF export and AdvantageScope's source code actually do. Most design choices rest on it. |
+| [phase2-results.md](phase2-results.md) | How the 3D meshes are simplified, with measurements on real robots. |
+| [phase3-notes.md](phase3-notes.md) | How the generated Java code was designed and tested. |
+| [phase4-notes.md](phase4-notes.md) | Exporting through the Onshape API. This route is set aside for now. |
+| [phase5-notes.md](phase5-notes.md) | The GitHub Actions workflow in the robot repo. |
+
+## Feature plans
+
+| File | What it records |
+| --- | --- |
+| [local-app-plan.md](local-app-plan.md) | `cad2ascope app`, the page that builds a model on a laptop. |
+| [drop-form-plan.md](drop-form-plan.md) and [drop-form-student-view.md](drop-form-student-view.md) | A Google Form for uploading exports. It was planned but not built. |
+| [web-preview-plan.md](web-preview-plan.md) | The browser version at cad2ascope.pages.dev. |
+| [origin-flip-plan.md](origin-flip-plan.md) | Turning an upside-down `ascope_origin` connector right side up. |
+| [sweep-log-plan.md](sweep-log-plan.md) | The sweep log, which moves every mechanism in AdvantageScope with no robot code. |
+| [drive-plan.md](drive-plan.md) | `cad2ascope drive`, which drives the model with a gamepad. |
+| [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""`cad2ascope app`: a page on this computer for checking an Onshape export in AdvantageScope (docs/local-app-plan.md).
+"""`cad2ascope app`: a page on this computer for checking an Onshape export in AdvantageScope (docs/design-history/local-app-plan.md).
 
 The page picks an export zip and a config, then this server runs the same build() and render_folder() as the
-workflow and shows the report and previews, with a link to the sweep log (docs/sweep-log-plan.md). The page's
+workflow and shows the report and previews, with a link to the sweep log (docs/design-history/sweep-log-plan.md). The page's
 position boxes rewrite that log for another spot on the field without rebuilding. Its Drive button starts
-`cad2ascope drive` on the checked model, from the same spot (docs/drive-plan.md §6). The model lands in a folder
+`cad2ascope drive` on the checked model, from the same spot (docs/design-history/drive-plan.md §6). The model lands in a folder
 AdvantageScope can use as its custom assets folder. It writes no robot code and never touches a robot repo checkout: the workflow or `cad2ascope run` does that.
 
 Security: the server listens only on 127.0.0.1, every API call must carry the random token from the opening URL,
@@ -352,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": "Not found."}, 404)
 
     def _drive(self, body: dict) -> None:
-        """Start `cad2ascope drive` on a check's model, at the position boxes' spot (docs/drive-plan.md §6)."""
+        """Start `cad2ascope drive` on a check's model, at the position boxes' spot (docs/design-history/drive-plan.md §6)."""
         if not self.state.drive_available():
             return self._json(
                 {"error": f"Driving needs the drive extra. A mentor starts the app with it once: {_drive_install()}"},

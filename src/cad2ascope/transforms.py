@@ -2,7 +2,7 @@
 # Copyright (c) 2026, The Pioneer Robotics Developers
 """4x4 transform math and AdvantageScope rotation sequences.
 
-AdvantageScope rule, confirmed in Phase 0 against the AdvantageScope source (docs/phase0-findings.md, B1 to B3):
+AdvantageScope rule, confirmed in Phase 0 against the AdvantageScope source (docs/design-history/phase0-findings.md, B1 to B3):
 
 - A ``rotations`` list is applied about the FIXED (extrinsic) axes, in list order. In
   ``src/shared/geometry.ts`` ``rotationSequenceToQuaternion`` premultiplies each step, so

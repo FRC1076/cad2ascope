@@ -14,7 +14,7 @@ Paraphrased from https://docs.advantagescope.org/more-features/custom-assets/ on
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | Display name. Must be unique among robot assets. |
-| `isFTC` | boolean | Which fields the robot can be used on: the 3D Field lists only robots whose `isFTC` matches the selected field's (`Field3dController.ts`). cad2ascope writes `robot.ftc` from the team config, false by default (docs/ftc-plan.md). |
+| `isFTC` | boolean | Which fields the robot can be used on: the 3D Field lists only robots whose `isFTC` matches the selected field's (`Field3dController.ts`). cad2ascope writes `robot.ftc` from the team config, false by default (docs/design-history/ftc-plan.md). |
 | `disableSimplification` | boolean | Turns off AdvantageScope's automatic model simplification for the whole robot. |
 | `rotations` | array of `{axis: "x" \| "y" \| "z", degrees: number}` | Robot-level rotation sequence. cad2ascope writes `[]` because geometry is already in robot frame. |
 | `position` | `[x, y, z]` meters | Robot-level offset, applied after rotation. cad2ascope writes `[0, 0, 0]`. |
@@ -28,9 +28,9 @@ Paraphrased from https://docs.advantagescope.org/more-features/custom-assets/ on
 - With component poses published, the zeroed rotations and position move each component to the robot origin, then the published pose places it. Example from the docs: an arm segment's zeroed transform puts its pivot at the origin pointing along +X, and the published pose sits at the joint pointing along the segment.
 - Mesh names containing `NOSIMPLIFY` are never removed by automatic simplification.
 
-## Confirmed in Phase 0 from the AdvantageScope source
+## Confirmed from the AdvantageScope source
 
-Details, with file and line references, are in `docs/phase0-findings.md` section B.
+Details, with file and line references, are in `docs/design-history/phase0-findings.md` section B.
 
 - A rotation sequence turns about **fixed** axes, in list order: `[r1, …, rn]` gives `Rn·…·R1`. `position` applies after rotation.
 - With component poses published: component world = robot pose · component pose · `zeroedPosition`/`zeroedRotations`. The component pose is robot-relative. The robot-level `rotations`/`position` are not applied to components.

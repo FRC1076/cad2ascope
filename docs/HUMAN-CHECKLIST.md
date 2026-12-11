@@ -56,7 +56,7 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 
 ## 1. Share the CAD prep sheet with the student
 
-The step-by-step sheet is [Onshape Prep for cad2ascope](https://claude.ai/artifact/VwTk4VQcTpsBsVr2LFaz5b). It is private until you share it from its Share menu. Steps marked "check this" were inferred from the exports, so the student should confirm them in Onshape and report anything that differs.
+The general rules are in [P1, part A](../templates/robot-repo/docs/robot-model/P1-season-setup.md#a-in-onshape-design-leads). The robot-specific steps for the 2025 and 2026 copies name the team's Onshape documents and parts, so they are not in this public repo. Bill shares that sheet with the student directly. Steps marked "check this" in it were inferred from the exports, so the student should confirm them in Onshape and report anything that differs.
 
 ## 2. Make the Onshape edits on the 2026 copy
 

@@ -99,3 +99,20 @@ def test_config_keys_in_docs_exist():
     joint_keys = props["joints"]["additionalProperties"]["properties"]
     for key in ("ratio", "direction", "zero_offset_deg", "zero_offset_m"):
         assert key in joint_keys
+
+
+def test_no_private_claude_links():
+    """Claude artifact and chat links open only for their owner, so a public repo must not link to them."""
+    private = re.compile(r"claude\.ai/(artifact|chat|project)s?/")
+    found = []
+    for path in sorted(ROOT.rglob("*")):
+        rel = path.relative_to(ROOT).parts
+        hidden = any(part.startswith(".") and part != ".github" for part in rel)  # .git, .venv, .claude worktrees
+        if not path.is_file() or hidden or rel[0] in ("_site", "private", "node_modules"):
+            continue
+        if path.suffix not in (".md", ".html", ".py", ".js", ".mjs", ".yml", ".yaml", ".sh", ".ps1", ".txt", ".toml"):
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if private.search(line):
+                found.append(f"{path.relative_to(ROOT)}:{n}")
+    assert not found, f"links to private Claude documents: {found}"

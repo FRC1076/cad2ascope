@@ -1,10 +1,10 @@
 # P1. Season setup
 
-**Who:** Design leads with a programmer. **When:** once per robot, early in the season. **Time:** about 1 hour.
+**Who:** CAD leads with a programmer. **When:** once per robot, early in the season. **Time:** about 1 hour.
 
 This procedure prepares the Onshape main assembly so that cad2ascope can build the robot's AdvantageScope model from it. After this setup, each model update is one export and one upload (P2). Do this setup in the main assembly that the whole team uses. Nothing here changes how the robot looks in the normal design view.
 
-## A. In Onshape (Design leads)
+## A. In Onshape (CAD leads)
 
 1. **Export configuration.** Add a configuration input named `Export` with the values `Full` and `AdvantageScope`. In `AdvantageScope`, **suppress** game pieces, field elements, wiring, chain, belts and cosmetic parts. Do not just hide them: Onshape exports hidden parts too.
 2. **Robot origin.** On the drivetrain, add a mate connector named `ascope_origin`. Put it at the center of the frame perimeter, on the floor plane (the bottom of the wheels), with +X toward the front of the robot and +Z up. AdvantageScope uses this connector to place the robot on the field. If the Z arrow points down, that is fine, because cad2ascope turns it over. The X arrow must point to the front.
@@ -27,10 +27,10 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    Every `j_` mate must show as "MOVES". The notes at the end list parts that are grounded or not mated, and closed loops that Onshape cut. Fix these in Onshape (P5).
 3. Write a starter settings file:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope init export.zip --name "1076 2027"
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.4.1 cad2ascope init export.zip --name "1234 2027"
    ```
    This command writes `cad/advantagescope.yaml`, with one signal for each `j_` mate.
-4. Edit `cad/advantagescope.yaml` with the software lead:
+4. Edit `cad/advantagescope.yaml` with whoever owns the robot code:
    - Make the signal names match the names in the robot code.
    - Set each `ratio`. A ratio is measured against the part that the joint is mated to.
    - Set `direction: -1` where the CAD and the code turn opposite ways.

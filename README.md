@@ -67,7 +67,7 @@ The page opens in your browser, but only your computer can reach it. It builds t
 
 You can drive the model around the field in AdvantageScope with a gamepad or the keyboard. This needs the `drive` extra, which adds the NetworkTables and gamepad packages:
 ```
-uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1" cad2ascope drive assets/advantagescope/Robot_1076_2027
+uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1" cad2ascope drive assets/advantagescope/Robot_1234_2027
 ```
 Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
 

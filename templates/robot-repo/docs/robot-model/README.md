@@ -4,7 +4,7 @@ These pages explain how students make and use the robot's 3D model for Advantage
 
 | Procedure | Who | How often | Time |
 | --- | --- | --- | --- |
-| [P1. Season setup](P1-season-setup.md) | Design leads with a programmer | once per robot | about 1 hour |
+| [P1. Season setup](P1-season-setup.md) | CAD leads with a programmer | once per robot | about 1 hour |
 | [P2. Update the model](P2-update-model.md) | any student | whenever the CAD changes | about 2 minutes of clicks |
 | [P3. Add or remove a mechanism](P3-add-mechanism.md) | a CAD student and a programmer together | when a moving part is added or removed | 15 minutes |
 | [P4. View the robot in AdvantageScope](P4-view-model.md) | anyone with AdvantageScope | any time | 5 minutes the first time |
@@ -18,4 +18,4 @@ These files and folders in the robot repo belong to the model:
 - `cad/drops/`: upload an Onshape export zip here to update the model (P2).
 - `assets/advantagescope/Robot_*/`: the model that AdvantageScope loads. cad2ascope writes it; do not edit it.
 - `src/main/java/frc/robot/generated/RobotModel.java` and its test: cad2ascope writes these; do not edit them.
-- `src/main/java/frc/robot/visualization/`: `RobotVisualizer` and `SweepRobotModel`. cad2ascope writes them once, and then the software subteam owns them.
+- `src/main/java/frc/robot/visualization/`: `RobotVisualizer` and `SweepRobotModel`. cad2ascope writes them once, and then your programmers own them.

@@ -1,6 +1,6 @@
 # P4. View the robot in AdvantageScope
 
-**Who:** anyone. **Where:** a team Windows PC, a personal device, or a mentor or faculty computer. District MacBooks do not have AdvantageScope. **Time:** 5 minutes the first time.
+**Who:** anyone. **Where:** any computer with AdvantageScope. AdvantageScope runs on Windows, macOS and Linux, and comes with the WPILib installer. School-managed laptops often can't install it. **Time:** 5 minutes the first time.
 
 This procedure shows the robot's cad2ascope model in AdvantageScope, with its mechanisms moving. The first part uses the robot code's logs. The later parts show the model moving with no robot code.
 
@@ -8,7 +8,7 @@ This procedure shows the robot's cad2ascope model in AdvantageScope, with its me
 2. In AdvantageScope, choose **App > Use Custom Assets Folder** and select the repo's `assets/advantagescope` folder. You only do this once per computer.
 3. Open a log file or connect to the robot or simulator.
 4. Add a **3D Field** tab. Choose this season's robot model from the robot list.
-5. Drag the robot's pose onto the field: the `Pose2d` or `Pose3d` the drive code logs (ask the software lead for its name).
+5. Drag the robot's pose onto the field: the `Pose2d` or `Pose3d` the drive code logs (ask whoever owns the robot code for its name).
 6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions.
 7. Optional: drag the robot pose on again as a **ghost**, and give it `RobotModel/Setpoint` as components to see where each mechanism is trying to go.
 8. Camera views: right-click the 3D field to look through a robot camera (see [Look through a robot camera](#look-through-a-robot-camera) below). Compare it with the PhotonVision stream to catch a wrong mount angle.
@@ -23,7 +23,7 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 
 [P7](P7-see-model-in-advantagescope.md) gives the steps to open the sweep log and set up the 3D Field, one click at a time.
 
-To put the robot somewhere else on the field, change the X, Y and heading boxes on the cad2ascope page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file. An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
+To put the robot somewhere else on the field, change the X, Y and heading boxes on the cad2ascope page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file. An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
 
 ## Drive the model with a gamepad
 
@@ -33,7 +33,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 
 1. Start it on the built robot folder, with your robot's folder name:
    ```
-   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1" cad2ascope drive assets/advantagescope/Robot_1076_2027
+   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.4.1" cad2ascope drive assets/advantagescope/Robot_1234_2027
    ```
    Or open the cad2ascope page on a laptop with the same command, but with `cad2ascope app` at the end, and click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.

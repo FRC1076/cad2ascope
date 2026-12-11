@@ -1,6 +1,6 @@
 # P7. See the robot model in AdvantageScope
 
-**Who:** anyone. **Where:** a computer that has AdvantageScope, such as a team Windows PC, a personal device, or a mentor or faculty computer. District MacBooks do not have AdvantageScope. **Time:** about 10 minutes the first time, and 2 minutes after that.
+**Who:** anyone. **Where:** any computer with AdvantageScope. AdvantageScope runs on Windows, macOS and Linux, and comes with the WPILib installer. School-managed laptops often can't install it. **Time:** about 10 minutes the first time, and 2 minutes after that.
 
 This procedure opens a robot model that cad2ascope built, and shows its mechanisms moving in AdvantageScope. It works for a model from the web page (P6), from a laptop (`cad2ascope run` or `cad2ascope app`), or from the robot repo (P2). You do not need robot code. A short log file, called the sweep log, moves every mechanism for you.
 
@@ -73,4 +73,4 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 ## Next steps
 
 - To see the mechanisms move with the real robot code, or to drive the model with a gamepad, see [P4](P4-view-model.md).
-- To put the robot somewhere else on the field in the sweep log, change the X, Y and heading boxes on the cad2ascope page. Or run `cad2ascope sweep-log assets/advantagescope/Robot_1076_2027 --position 2 4 90` with your robot's folder name. X and Y are in meters from the blue corner (from the center on an FTC field), and the heading is in degrees.
+- To put the robot somewhere else on the field in the sweep log, change the X, Y and heading boxes on the cad2ascope page. Or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name. X and Y are in meters from the blue corner (from the center on an FTC field), and the heading is in degrees.

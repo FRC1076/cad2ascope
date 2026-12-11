@@ -52,7 +52,7 @@ def test_camera_moved_since_last_build_is_reported(tmp_path):
     urdf.write_text(text.replace('xyz="0.236 0.328 0.233"', 'xyz="0.241 0.328 0.233"'), encoding="utf-8", newline="\n")
     result = build(export, cfg, tmp_path / "out", repo_root=tmp_path)
     report = (result.folder / "report.md").read_text(encoding="utf-8")
-    assert "| FRONT_LEFT | 5.0 mm | 0.00° | check with the vision lead before merging |" in report
+    assert "| FRONT_LEFT | 5.0 mm | 0.00° | check before merging: a camera moved |" in report
     assert "| TURRET | 0.0 mm | 0.00° |  |" in report
     assert "| TURRET_PIVOT | 0.0 mm | 0.00° |  |" in report
 

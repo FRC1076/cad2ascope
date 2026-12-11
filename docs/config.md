@@ -1,6 +1,6 @@
 # The robot config: `cad/advantagescope.yaml`
 
-Each robot repo has one settings file, `cad/advantagescope.yaml`. It tells cad2ascope which mates move, which values the robot code sends for them, how detailed the model is, and where the cameras are. `cad2ascope init` writes a starter file from an export, and the cad2ascope page can make one for a new robot. You then edit it with the software lead.
+Each robot repo has one settings file, `cad/advantagescope.yaml`. It tells cad2ascope which mates move, which values the robot code sends for them, how detailed the model is, and where the cameras are. `cad2ascope init` writes a starter file from an export, and the cad2ascope page can make one for a new robot. You then edit it so it matches the robot code.
 
 A full example is [spec/advantagescope.example.yaml](../spec/advantagescope.example.yaml). cad2ascope checks the file against [spec/advantagescope.schema.json](../spec/advantagescope.schema.json) and names any setting that is wrong.
 
@@ -10,8 +10,8 @@ The file has seven sections. Only `robot`, `signals` and `joints` are required.
 
 | Setting | Required | Default | What it does |
 | --- | --- | --- | --- |
-| `name` | yes | | The robot's name in AdvantageScope's robot list, for example `"1076 2027"`. It must be different from every other robot model on the computer. |
-| `folder` | yes | | The model's folder under `assets/advantagescope/`. It must start with `Robot_` and use only letters, digits, `_` and `-`, for example `Robot_1076_2027`. |
+| `name` | yes | | The robot's name in AdvantageScope's robot list, for example `"1234 2027"`. It must be different from every other robot model on the computer. |
+| `folder` | yes | | The model's folder under `assets/advantagescope/`. It must start with `Robot_` and use only letters, digits, `_` and `-`, for example `Robot_1234_2027`. |
 | `origin_frame` | yes | `ascope_origin` | The mate connector that marks the robot's origin: on the drivetrain, at the center of the frame on the floor plane, with +X toward the front and +Z up. AdvantageScope places the robot on the field by this point. |
 | `ftc` | no | `false` | Set to `true` for an FTC robot. AdvantageScope then lists the robot on FTC fields, and the sweep log and the drive use the FTC field. |
 | `configuration` | no | | Only for exporting through the Onshape API, which is set aside for now. |

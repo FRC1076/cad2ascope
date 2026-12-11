@@ -1,10 +1,10 @@
 # P6. Build a model in the browser
 
-**Who:** any student, including on a district MacBook. **When:** before you upload an export (P2), or any time you want a quick look at the CAD. **Time:** about a minute. The first time, the page also downloads Python, about 40 MB.
+**Who:** any student, on any computer with a web browser, including a school-managed laptop where you can't install software. **When:** before you upload an export (P2), or any time you want a quick look at the CAD. **Time:** about a minute. The first time, the page also downloads Python, about 40 MB.
 
 The cad2ascope page builds the robot's AdvantageScope model from an Onshape export, inside your web browser. It also makes preview images and a report. The export is never uploaded. You need no GitHub account, and you install nothing.
 
-Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy of the page is at https://frc1076.github.io/cad2ascope, but the district network blocks that address.
+Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy of the page is at https://frc1076.github.io/cad2ascope, in case your network blocks pages.dev. Some school networks block github.io.
 
 1. **Export from Onshape** as in P2, step 1: configuration `AdvantageScope`, Named Position `ascope_zero`, **URDF**, **GLTF**, **Coarse**. Keep the zip in your Downloads folder.
 2. **Pick the robot's config.** The config is the settings file that says which mates move and what the robot is called. Pick one of these:
@@ -21,8 +21,8 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
 
    ![The preview images: the robot with every mechanism at zero, then the elevator at its lowest and highest limit, and the start of the full report.](images/p6-previews.jpg)
 
-5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope (district MacBooks do not). Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
-6. **For a new robot**, click **Download the config** and give it to the software lead. The software lead edits its signals and ratios, and commits it to the robot repo as `cad/advantagescope.yaml` (P1).
+5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope installed. Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
+6. **For a new robot**, click **Download the config** and give it to whoever owns the robot code. They edit its signals and ratios, and commits it to the robot repo as `cad/advantagescope.yaml` (P1).
 
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 

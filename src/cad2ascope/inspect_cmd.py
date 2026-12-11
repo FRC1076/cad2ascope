@@ -119,7 +119,7 @@ def init_text(robot: Robot, name: str | None = None, folder: str | None = None, 
 
     out = [
         "# cad/advantagescope.yaml: made by 'cad2ascope init'. Edit signals, ratios and directions with the software lead.",
-        "# Reference: docs/PLAN.md §6.3 in the cad2ascope repo.",
+        "# Every setting is explained in docs/config.md in the cad2ascope repo.",
         "",
         "robot:",
         f"  name: {yaml.safe_dump(name, default_style=chr(34)).strip()}",

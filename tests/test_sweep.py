@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""The sweep log (docs/sweep-log-plan.md): a .wpilog in which every mechanism moves through its range.
+"""The sweep log (docs/design-history/sweep-log-plan.md): a .wpilog in which every mechanism moves through its range.
 
 The main check reads the file back with WPILib's own DataLogReader and Pose3d.struct (tests/java/SweepLogDump.java)
 and compares every pose to the Python kinematics (render.component_poses), so the file is tested against WPILib's

@@ -1,5 +1,7 @@
 # Phase 5 notes: CI in the robot repo
 
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Three pieces make PLAN §9 P2 ("Update the model", about two minutes of clicks) work from a browser:
 
 1. **`cad2ascope ci`** (`src/cad2ascope/ci.py`): the whole job in one tested command.

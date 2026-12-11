@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
 """`cad2ascope drive`: drive the robot model around the field with a gamepad, live in AdvantageScope
-(docs/drive-plan.md, PLAN §6.8).
+(docs/design-history/drive-plan.md, PLAN §6.8).
 
 AdvantageScope can't read a gamepad; it shows the poses something else sends it. This command is that something: it
 reads a gamepad (or the keyboard), moves the robot and its mechanisms, and serves the poses over NetworkTables on
@@ -48,7 +48,7 @@ from cad2ascope.wpilog import (
 
 PORT = 5810  # NT4_PORTS_DEFAULT in AdvantageScope's src/hub/dataSources/nt4/NT4.ts
 DRIVE_SPEED = 4.0  # m/s at full stick in the full speed range (Bill, 2026-12-02)
-FTC_DRIVE_SPEED = 1.5  # m/s for an FTC robot, on its 3.6 m field (Bill, 2026-12-02; docs/ftc-plan.md)
+FTC_DRIVE_SPEED = 1.5  # m/s for an FTC robot, on its 3.6 m field (Bill, 2026-12-02; docs/design-history/ftc-plan.md)
 TURN_SPEED = 2 * math.pi  # rad/s (360°/s) at full stick in the full speed range
 SPEED_RANGES = ((1.0, "Full"), (0.5, "1/2"), (0.25, "1/4"), (0.125, "1/8"))
 DEADBAND = 0.08  # stick and trigger values smaller than this count as zero

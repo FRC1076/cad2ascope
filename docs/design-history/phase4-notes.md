@@ -1,5 +1,7 @@
 # Phase 4 notes: Onshape API fetch
 
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 *Set aside 2026-11-29 (DECISIONS #17):* a hand export dropped in `cad/drops/` is the supported route. Everything below stays true and tested, but the API route gets no new work, and its open checks (the Version route, secrets in a robot repo) are deferred.
 
 `cad2ascope fetch` exports the main assembly through the Onshape API and caches the zip. `cad2ascope run` fetches, then builds; `run --zip <file>` builds from a hand-exported zip with no key (PLAN §5 no-key fallback, §8.1 zip drops). Code: `src/cad2ascope/onshape.py`.

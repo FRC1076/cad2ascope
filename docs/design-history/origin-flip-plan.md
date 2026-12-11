@@ -1,5 +1,7 @@
 # Plan: turn an upside-down `ascope_origin` right side up
 
+> **Historical record.** First written on 2026-12-01, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Status: approved by Bill and implemented on 2026-12-01 (branch `origin-flip`). As built, `build_model` takes the heights as a function it calls after its own joint and origin checks, so a config mistake is still reported before any mesh is read.
 
 ## Why

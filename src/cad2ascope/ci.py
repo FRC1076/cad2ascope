@@ -120,7 +120,7 @@ def run_ci(
 
 
 def sweep_markdown(sweep: SweepLog | None, link_base: str) -> str:
-    """The report's link to sweep.wpilog, which sits next to the previews (docs/sweep-log-plan.md)."""
+    """The report's link to sweep.wpilog, which sits next to the previews (docs/design-history/sweep-log-plan.md)."""
     base = link_base.rstrip("/") + "/" if link_base else ""
     lines = [
         "## Sweep log",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-# Compile fast-simplification for Pyodide (WebAssembly), for the browser page (docs/web-preview-plan.md).
+# Compile fast-simplification for Pyodide (WebAssembly), for the browser page (docs/design-history/web-preview-plan.md).
 # PyPI has no WebAssembly wheel for it. pyodide-build downloads Pyodide's cross-build files and Emscripten itself
 # the first time (a few minutes; cached after that). Needs uv, git and a C++ compiler toolchain; no admin rights.
 #

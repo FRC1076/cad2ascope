@@ -1,6 +1,8 @@
 # FTC robots in AdvantageScope
 
-Status: items 1 and 2 are built on the `ftc-support` branch, and `codegen` warns for an FTC robot. Items 3 to 5 wait for the 2027-28 FTC control system (DECISIONS #22). Bill decided #19 to #22 in `docs/DECISIONS.md` on 2026-12-02.
+> **Historical record.** First written on 2026-12-02, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
+Status: items 1 and 2 are built on the `ftc-support` branch, and `codegen` warns for an FTC robot. Items 3 to 5 wait for the 2027-28 FTC control system (DECISIONS #22). Bill decided #19 to #22 in `docs/maintainers/DECISIONS.md` on 2026-12-02.
 
 ## The question
 

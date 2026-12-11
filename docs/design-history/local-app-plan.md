@@ -1,5 +1,7 @@
 # Plan: a local app started with `uv`
 
+> **Historical record.** First written on 2026-11-29, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 *Proposal, 2026-11-29. Bill chose this approach for laptops and approved step 1 (2026-11-29); step 1 is pull request #16. It goes with [web-preview-plan.md](web-preview-plan.md), whose interface it shares, and [drop-form-plan.md](drop-form-plan.md).*
 
 ## Decided (Bill, 2026-11-29)

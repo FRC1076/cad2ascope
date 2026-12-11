@@ -1,5 +1,7 @@
 # Phase 0 findings
 
+> **Historical record.** First written on 2026-11-25, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Status on 2026-11-25: **section B (AdvantageScope) is done. Section A (Onshape export) is done except A6 and A7**, which need edits to the copies (mate connectors, a renamed mate, a relation). Manual UI exports of both robots and one API export of the 2026 copy are in hand. What Bill needs to provide is listed at the end.
 
 ## Decision gate (summary for Bill)
@@ -19,7 +21,7 @@ Status on 2026-11-25: **section B (AdvantageScope) is done. Section A (Onshape e
 
 ## Section B: AdvantageScope semantics
 
-Source: https://github.com/Mechanical-Advantage/AdvantageScope at commit `ea60b46` (2026-11-25). Rechecked 2026-11-26: every rule below also holds in release `v26.0.2` and in `v27.0.0-beta-1`, with line numbers moved (`docs/readiness-checks.md` §2). Paths below are relative to that repo. Each rule is also encoded in `tests/ascope_reference.py`, a port of this code that `tests/test_transforms.py` checks `cad2ascope.transforms` against.
+Source: https://github.com/Mechanical-Advantage/AdvantageScope at commit `ea60b46` (2026-11-25). Rechecked 2026-11-26: every rule below also holds in release `v26.0.2` and in `v27.0.0-beta-1`, with line numbers moved (`docs/maintainers/readiness-checks.md` §2). Paths below are relative to that repo. Each rule is also encoded in `tests/ascope_reference.py`, a port of this code that `tests/test_transforms.py` checks `cad2ascope.transforms` against.
 
 ### B1. Rotation sequences use fixed (extrinsic) axes, applied in list order
 
@@ -172,7 +174,7 @@ Bill exported the elevator test robot at Coarse; it was compared with its Medium
 - Round parts lose the most: each Kraken X60 back cap went from about 90,000 to 31,000 triangles (0.34). Flat plates and tubes went to about 0.53.
 - The built model keeps the same triangle budget (300,000), because mesh reduction already cuts every part far below Onshape's Medium detail. Coarse only removes detail that reduction would have discarded. The zero-pose previews show no visible faceting on wheels or motors at preview size; nobody has compared close-ups in AdvantageScope.
 - Decided by Bill on 2026-12-06: the procedures (P1, P2, the lab sheets, the app's hint) say **Coarse**. The Onshape API route (`onshape.py`, set aside, DECISIONS #17) still asks for `medium`.
-- Not measured: the 2026 and 2025 robots at Coarse. At the elevator robot's ratio (0.58), the 2026 export (43 MB at Medium, A10) would be about 25 MB, right at GitHub's 25 MiB browser-upload limit, and the 2025 export (101 MB) about 59 MB, still over it (`docs/drop-form-plan.md`).
+- Not measured: the 2026 and 2025 robots at Coarse. At the elevator robot's ratio (0.58), the 2026 export (43 MB at Medium, A10) would be about 25 MB, right at GitHub's 25 MiB browser-upload limit, and the 2025 export (101 MB) about 59 MB, still over it (`docs/design-history/drop-form-plan.md`).
 
 ### A3: zip structure and link granularity (manual exports, "rigid subassemblies as a single link" off)
 
@@ -231,7 +233,7 @@ This is what `export.py` assumed, and what the fixtures model (they name the joi
 
 Two more findings from the same export:
 
-- **The connector's +Z pointed down** (`rpy="3.14159 -0 0"`: +X right, +Z flipped), because a mate connector's Z follows the face it snaps to. The robot built without a complaint and rendered upside down. Bill decided cad2ascope should turn the frame over itself (DECISIONS #18, PLAN §4 C2, `docs/origin-flip-plan.md`).
+- **The connector's +Z pointed down** (`rpy="3.14159 -0 0"`: +X right, +Z flipped), because a mate connector's Z follows the face it snaps to. The robot built without a complaint and rendered upside down. Bill decided cad2ascope should turn the frame over itself (DECISIONS #18, PLAN §4 C2, `docs/design-history/origin-flip-plan.md`).
 - **"Export rigid subassemblies as a single link" drops connectors.** With it on, a connector inside a rigid subassembly is lost with the rest of the subassembly's structure. The "is not in the export" error now says to turn the option off.
 
 ### A7: not yet tested

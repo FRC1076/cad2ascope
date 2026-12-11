@@ -34,7 +34,7 @@ class BuildResult:
     mesh: MeshStats | None = None
     source_name: str = ""
     source_sha256: str = ""
-    sweep_log: Path | None = None  # where the sweep log went (docs/sweep-log-plan.md)
+    sweep_log: Path | None = None  # where the sweep log went (docs/design-history/sweep-log-plan.md)
     sweep: SweepLog | None = None
 
     @property

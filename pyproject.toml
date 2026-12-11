@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# `cad2ascope drive` (docs/drive-plan.md): a NetworkTables server for AdvantageScope and a gamepad window.
+# `cad2ascope drive` (docs/design-history/drive-plan.md): a NetworkTables server for AdvantageScope and a gamepad window.
 # Kept out of the normal install because these packages are much bigger than everything else.
 drive = ["pyntcore==2026.*", "pygame-ce>=2.5"]
 

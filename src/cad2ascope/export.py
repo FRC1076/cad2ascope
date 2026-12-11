@@ -2,7 +2,7 @@
 # Copyright (c) 2026, The Pioneer Robotics Developers
 """Read an Onshape URDF export (zip or folder) into a Robot plus a way to find its mesh files.
 
-EVERY ASSUMPTION ABOUT ONSHAPE'S EXPORT FORMAT LIVES IN THIS FILE (docs/phase0-findings.md, section A).
+EVERY ASSUMPTION ABOUT ONSHAPE'S EXPORT FORMAT LIVES IN THIS FILE (docs/design-history/phase0-findings.md, section A).
 
 Confirmed on manual UI exports of the 2025 and 2026 robots (Onshape 1.224, 2026-11-25):
 

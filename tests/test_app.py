@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""`cad2ascope app`: the local check page's server (docs/local-app-plan.md, step 1).
+"""`cad2ascope app`: the local check page's server (docs/design-history/local-app-plan.md, step 1).
 
 Each test starts the real server on a free port on 127.0.0.1 and talks to it over HTTP, the way the page does.
 """

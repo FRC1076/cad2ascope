@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""What the browser page's worker calls under Pyodide (web/static/worker.js, docs/web-preview-plan.md).
+"""What the browser page's worker calls under Pyodide (web/static/worker.js, docs/design-history/web-preview-plan.md).
 
 Each call takes and returns plain values (JSON text and bytes), so JavaScript never touches Python objects. The page
 keeps one check at a time, in ``WORK``; a new check clears the last one. Everything runs in Pyodide's in-memory file

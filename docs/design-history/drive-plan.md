@@ -1,5 +1,7 @@
 # Plan: drive the robot model in AdvantageScope with a gamepad
 
+> **Historical record.** First written on 2026-12-02, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
+
 Status: proposed 2026-12-02. Bill made every decision the same day (listed at the end). Built on the `drive` branch the same day; PLAN §6.8 records it as built. The preferred publishing route (raw topics with `struct:` type strings and `addSchema`) works, so the fallback wasn't needed. The manual check with a gamepad is HUMAN-CHECKLIST item 20.
 
 ## Why

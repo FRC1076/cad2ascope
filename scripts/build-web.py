@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026, The Pioneer Robotics Developers
-"""Assemble the browser pages into a static site folder (docs/web-preview-plan.md).
+"""Assemble the browser pages into a static site folder (docs/design-history/web-preview-plan.md).
 
 The site holds everything the pages need, so it works from any static host (Cloudflare Pages, GitHub Pages):
 

@@ -35,7 +35,7 @@ SAMPLE_FRACTIONS = (0.25, 0.6, 0.9)
 
 
 # WPILib classes the generated code and templates use, by WPILib year. 2027 moved everything from edu.wpi.first to
-# org.wpilib (checked against 2027.0.0-alpha-8; docs/readiness-checks.md section 1).
+# org.wpilib (checked against 2027.0.0-alpha-8; docs/maintainers/readiness-checks.md section 1).
 _GEOMETRY = ("Pose3d", "Quaternion", "Rotation3d", "Transform3d", "Translation3d")
 WPILIB_CLASSES = {
     2026: {
@@ -268,7 +268,7 @@ def _expect(t: np.ndarray) -> dict:
 
 
 # Written when robot.ftc is true (DECISIONS #21: warn, don't refuse). FTC robot code has no WPILib, so the Java can't
-# compile there yet; docs/ftc-plan.md item 3 is the work that would change that.
+# compile there yet; docs/design-history/ftc-plan.md item 3 is the work that would change that.
 FTC_WARNING = (
     "This robot is marked as an FTC robot (ftc: true in the config), but the generated RobotModel.java and its test "
     "use WPILib, which FTC robot code does not have, so they will not compile in an FTC project. The model in "

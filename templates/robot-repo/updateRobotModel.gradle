@@ -7,7 +7,7 @@
 //                                               ONSHAPE_SECRET_KEY in the environment)
 // Requires uv (https://docs.astral.sh/uv/). No admin rights needed to install it.
 
-def cad2ascopeRef = 'v0.4.1'   // the cad2ascope release this repo uses (DECISIONS #15); change it to upgrade
+def cad2ascopeRef = 'v0.4.1'   // the cad2ascope release this repo uses (always a release tag, never main); change it to upgrade
 
 tasks.register('updateRobotModel', Exec) {
     group = 'cad2ascope'

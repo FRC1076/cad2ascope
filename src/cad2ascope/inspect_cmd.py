@@ -118,7 +118,7 @@ def init_text(robot: Robot, name: str | None = None, folder: str | None = None, 
         joints_lines.append(f"  {j.name}: {{signal: {sig}{extra}}}{note}")
 
     out = [
-        "# cad/advantagescope.yaml: made by 'cad2ascope init'. Edit signals, ratios and directions with the software lead.",
+        "# cad/advantagescope.yaml: made by 'cad2ascope init'. Edit signals, ratios and directions to match the robot code.",
         "# Every setting is explained in docs/config.md in the cad2ascope repo.",
         "",
         "robot:",

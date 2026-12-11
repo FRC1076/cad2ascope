@@ -48,7 +48,7 @@ To see it in AdvantageScope:
 previews/sweep.wpilog moves every mechanism through its range with no robot code: File > Open Log(s)...
 report.md is the report, and previews/ holds the preview images.
 advantagescope.yaml is the config used to build this model. If cad2ascope made it from the export, edit its signals
-and ratios with the software lead, and commit it to the robot repo as cad/advantagescope.yaml.
+and ratios to match the robot code, and commit it to the robot repo as cad/advantagescope.yaml.
 """
 
 

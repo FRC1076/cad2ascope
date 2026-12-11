@@ -130,7 +130,7 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
                     lines.append(f"| {name} | removed | | |")
                 else:
                     d, a = _delta(_matrix(old[name]["T"]), _matrix(new[name]["T"]))
-                    flag = "check with the vision lead before merging" if d > 1.0 or a > 0.1 else ""
+                    flag = "check before merging: a camera moved" if d > 1.0 or a > 0.1 else ""
                     lines.append(f"| {name} | {d:.1f} mm | {a:.2f}° | {flag} |")
             lines.append("")
 

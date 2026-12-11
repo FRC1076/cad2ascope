@@ -12,10 +12,10 @@ This procedure updates the robot's AdvantageScope model in the robot repo. You e
    - If the first line says **Robot code changes needed**, a mechanism was added or removed. Do [P3](P3-add-mechanism.md).
    - Look at the preview images. Every mechanism must be attached and in the right place.
    - Make sure that the **zero-pose check** says Pass. This check makes sure that no part jumps when the robot code starts.
-   - Read the camera table. If a camera moved, ask the vision lead to look at it.
+   - Read the camera table. If a camera moved, ask whoever owns the cameras to look at it.
    - Read the warnings.
    - If the report says that the Z axis of `ascope_origin` pointed down, that is fine, because cad2ascope turned it over. The X arrow must still point to the front.
-5. **Open a pull request** from your branch. Ask the software lead or a mentor to review it and merge it. Nothing merges by itself.
+5. **Open a pull request** from your branch. Ask whoever owns the robot code or a mentor to review it and merge it. Nothing merges by itself.
 
 If the run fails, open it under **Actions** and find the step with a red X. Then look up its message in [P5](P5-troubleshooting.md).
 

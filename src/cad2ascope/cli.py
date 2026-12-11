@@ -51,11 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--repo-root", default=".", help="robot repo root; codegen paths are relative to it (default .)")
 
     p = sub.add_parser("render", help="write preview PNGs of a built robot folder")
-    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
+    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1234_2027")
     p.add_argument("-o", "--out", default="cad/previews", help="where to write the PNGs (default cad/previews)")
 
     p = sub.add_parser("sweep-log", help="write the sweep log again, for a different spot on the field")
-    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
+    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1234_2027")
     p.add_argument("-o", "--out", default=SWEEP_DEFAULT, help=f"where to write it (default {SWEEP_DEFAULT})")
     p.add_argument(
         "--position",
@@ -66,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     p = sub.add_parser("drive", help="drive the robot model around the field in AdvantageScope with a gamepad")
-    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1076_2027")
+    p.add_argument("folder", help="the built robot folder, e.g. assets/advantagescope/Robot_1234_2027")
     p.add_argument(
         "--position",
         nargs=3,

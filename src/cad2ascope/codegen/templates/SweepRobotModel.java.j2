@@ -1,4 +1,4 @@
-// Written once by cad2ascope. The software subteam owns this file after that; cad2ascope never overwrites it.
+// Written once by cad2ascope. Your team owns this file after that; cad2ascope never overwrites it.
 
 package {{ visualizer_package }};
 
@@ -9,7 +9,7 @@ import {{ package }}.RobotModel.Signal;
 /**
  * Moves each mechanism from its lowest to its highest CAD limit and back, one at a time, while every other mechanism
  * stays at zero. Run it in simulation and watch the replay in AdvantageScope: every part should stay attached at its
- * joint through the whole sweep (PLAN §10.3 item 3). It only changes what is drawn, never what the robot does.
+ * joint through the whole sweep. It only changes what is drawn, never what the robot does.
  *
  * <p>Time advances one robot loop (20 ms) per call, not by the clock, so the slow first loops right after the
  * simulator starts cannot skip part of the sweep.

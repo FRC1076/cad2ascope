@@ -29,3 +29,4 @@ For current documentation, see [docs/README.md](../README.md).
 | [sweep-log-plan.md](sweep-log-plan.md) | The sweep log, which moves every mechanism in AdvantageScope with no robot code. |
 | [drive-plan.md](drive-plan.md) | `cad2ascope drive`, which drives the model with a gamepad. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |
+| [maplesim-plan.md](maplesim-plan.md) | Measuring the numbers maple-sim needs from the export. Proposed, not built. |

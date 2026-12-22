@@ -64,6 +64,24 @@ These settings control how detailed the model is, so that it loads quickly in Ad
 
 `manifest.json`, next to the model, lists the largest parts. Look there first if the model is over its budget.
 
+## Mass in `manifest.json`
+
+AdvantageScope does not use mass, so none of this changes the model. It is there for tools that simulate the robot. The `base` and each entry in `components` have a `mass` block:
+
+| Field | What it is |
+| --- | --- |
+| `mass_kg` | Mass in kilograms. |
+| `center_of_mass` | `[x, y, z]` in meters, in robot frame at the export pose, like the rest of the file. |
+| `inertia` | 3x3 matrix in kg·m², about the center of mass, along the robot frame's axes. |
+| `parts` | Number of parts in the group. |
+| `parts_without_mass` | Parts the export gives no usable mass for. They are not in `mass_kg`. |
+| `parts_without_material` | Parts that weigh almost nothing for their size, so they probably have no material in Onshape. |
+| `volume_without_material_m3` | The volume of those parts, in cubic meters. |
+
+`center_of_mass` and `inertia` are `null` when nothing in the group has mass. Parts left out of the picture by `exclude_names` or `min_part_size_mm` still count. The `mass` block at the end of the file has the totals for the whole robot.
+
+**Check the total before you trust it.** Onshape exports a part with no material at almost no mass, so a battery can weigh 2 grams. `report.md` lists the largest ones. To fix a part, right-click it in its Part Studio, choose **Assign material**, and export again.
+
 ## `cameras`
 
 Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the lens center, with +X out of the lens and +Z up.

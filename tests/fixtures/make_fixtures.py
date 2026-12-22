@@ -13,6 +13,7 @@ converter, so it works as a test oracle:
   - zeroed transform = inverse(T0)
   - camera and frame transforms in robot frame
   - frozen joints (movable but not listed in the config)
+  - mass, center of mass and inertia of the base and each component
   - whether the origin connector is upside down (origin_flipped): then robot
     frame is the connector frame turned 180 degrees about its +X axis
 
@@ -78,6 +79,8 @@ class Link:
     box: tuple[float, float, float] | None = None  # size in meters, None = no visual
     box_xyz: tuple[float, float, float] = (0, 0, 0)  # visual origin in link frame
     color: tuple[int, int, int, int] = (128, 128, 128, 255)
+    density: float = 300.0  # kg/m^3 of the box; about 1 is what Onshape writes for a part with no material
+    inertial_rpy: tuple[float, float, float] = (0.3, -0.5, 0.8)  # Onshape sometimes turns the inertia's axes
 
 
 @dataclass
@@ -119,6 +122,26 @@ class Fixture:
 # ---------------------------------------------------------------- writers
 
 
+def box_inertial(ln: Link) -> tuple[float, np.ndarray]:
+    """Mass of a solid box, and its inertia about its center along the turned axes of ``inertial_rpy``."""
+    x, y, z = ln.box
+    m = ln.density * x * y * z
+    own = np.diag([y * y + z * z, x * x + z * z, x * x + y * y]) * m / 12
+    r = rpy_matrix(*ln.inertial_rpy)
+    return m, r.T @ own @ r
+
+
+def inertial_lines(m: float, xyz, rpy, i: np.ndarray) -> list[str]:
+    names = {"ixx": i[0, 0], "ixy": i[0, 1], "ixz": i[0, 2], "iyy": i[1, 1], "iyz": i[1, 2], "izz": i[2, 2]}
+    return [
+        "    <inertial>",
+        f'      <mass value="{num(m)}"/>',
+        f'      <origin xyz="{fmt(xyz)}" rpy="{fmt(rpy)}"/>',
+        "      <inertia " + " ".join(f'{k}="{num(v)}"' for k, v in names.items()) + "/>",
+        "    </inertial>",
+    ]
+
+
 def write_urdf(fx: Fixture, out: Path) -> None:
     lines = ['<?xml version="1.0"?>', f'<robot name="{fx.name}">']
     for ln in fx.links:
@@ -130,6 +153,10 @@ def write_urdf(fx: Fixture, out: Path) -> None:
                 f'      <geometry><mesh filename="meshes/{ln.name}.glb"/></geometry>',
                 "    </visual>",
             ]
+            m, i = box_inertial(ln)
+            lines += inertial_lines(m, ln.box_xyz, ln.inertial_rpy, i)
+        else:  # what Onshape writes for a mate connector (Phase 0 A6)
+            lines += inertial_lines(1e-9, (0, 0, 0), (0, 0, 0), np.eye(3) * 4e-14)
         lines.append("  </link>")
     for j in fx.joints:
         lines.append(f'  <joint name="{j.name}" type="{j.kind}">')
@@ -205,6 +232,44 @@ def expected(fx: Fixture) -> dict:
     def in_robot(name: str) -> list[list[float]]:
         return np.round(robot_from_world @ world[name], 9).tolist()
 
+    # Mass oracle: replace each solid box by 8 equal point masses at +-size/(2 sqrt 3), which have exactly the box's
+    # mass, center and inertia, and sum over points. No inertia tensor is rotated and no parallel axis theorem used,
+    # so it shares no formula with the converter (nor with box_inertial, which writes the URDF).
+    group_of = {root: -1}
+
+    def assign(link: str) -> None:
+        for j in sorted(children.get(link, []), key=lambda jj: jj.name):
+            group_of[j.child] = order.index(j.name) if j.name in articulated else group_of[link]
+            assign(j.child)
+
+    assign(root)
+
+    def group_mass(g: int) -> dict:
+        pts, ms, light = [], [], 0
+        for ln in fx.links:
+            if group_of[ln.name] != g or not ln.box:
+                continue
+            light += ln.density < 5
+            corners = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]) * ln.box
+            local = corners / (2 * math.sqrt(3)) + np.array(ln.box_xyz)
+            pts.append((np.hstack([local, np.ones((8, 1))]) @ (robot_from_world @ world[ln.name]).T)[:, :3])
+            ms.append(np.full(8, ln.density * math.prod(ln.box) / 8))
+        p, m = np.vstack(pts), np.concatenate(ms)
+        com = m @ p / m.sum()
+        x, y, z = (p - com).T
+        i = [
+            [m @ (y * y + z * z), -m @ (x * y), -m @ (x * z)],
+            [-m @ (x * y), m @ (x * x + z * z), -m @ (y * z)],
+            [-m @ (x * z), -m @ (y * z), m @ (x * x + y * y)],
+        ]
+        return {
+            "mass_kg": round(float(m.sum()), 9),
+            "center_of_mass": np.round(com, 9).tolist(),
+            "inertia": np.round(i, 9).tolist(),
+            "parts": len(ms),
+            "parts_without_material": light,
+        }
+
     movable = {j.name for j in fx.joints if j.kind != "fixed"}
     joint_by_name = {j.name: j for j in fx.joints}
     comps = []
@@ -220,6 +285,7 @@ def expected(fx: Fixture) -> dict:
                 "T0": np.round(t0, 9).tolist(),
                 "zeroed": np.round(np.linalg.inv(t0), 9).tolist(),
                 "axis_in_child_frame": list(j.axis),
+                "mass": group_mass(i),
             }
         )
     cam_prefix = cfg.get("cameras", {}).get("frame_prefix", "cam_")
@@ -228,6 +294,7 @@ def expected(fx: Fixture) -> dict:
         "root_link": root,
         "origin_flipped": fx.expect_flip,
         "origin_too_close_to_call": bool(close),
+        "base_mass": group_mass(-1),
         "components": comps,
         "frozen_joints": sorted(movable - articulated),
         "cameras": {ln.name[len(cam_prefix) :]: in_robot(ln.name) for ln in fx.links if ln.name.startswith(cam_prefix)},
@@ -345,7 +412,7 @@ def coupled() -> Fixture:
         (0.0, 0.7),
         mimic=("j_elevator_stage1", 1.0, 0.0),
     )
-    fx.link("wrist", box=(0.3, 0.1, 0.05), box_xyz=(0.15, 0, 0), color=(220, 120, 0, 255))
+    fx.link("wrist", box=(0.3, 0.1, 0.05), box_xyz=(0.15, 0, 0), color=(220, 120, 0, 255), density=1.0)  # no material
     fx.joint("j_wrist", "revolute", "carriage", "wrist", (0.05, 0, 0.05), (0, 0, 0), (0, 1, 0), (-1.5, 1.5))
     fx.config = (
         BASE_CFG.format(name=fx.name)

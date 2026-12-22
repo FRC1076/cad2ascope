@@ -5,20 +5,40 @@
       <origin xyz="0.0 0.0 0.05" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/drivetrain.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="14.700000000000001"/>
+      <origin xyz="0.0 0.0 0.05" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.7476511220747669" ixy="0.07310947372300552" ixz="0.236343053280268" iyy="0.6520482854008265" iyz="0.12784885525293505" izz="1.0258005925244065"/>
+    </inertial>
   </link>
   <link name="ascope_origin">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="intake">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/intake.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="2.7"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.06201123351611223" ixy="-0.0191202948345663" ixz="0.028353014480034622" iyy="0.06356545551734534" iyz="0.022591002535532718" izz="0.07804831096654243"/>
+    </inertial>
   </link>
   <link name="flap">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/flap.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="0.12"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.00030716960951339964" ixy="-9.457317508584388e-05" ixz="0.0001395236214711808" iyy="0.00031504350082776824" iyz="0.00011129475853882707" izz="0.0003857868896588324"/>
+    </inertial>
   </link>
   <joint name="ascope_origin_frame" type="fixed">
     <parent link="drivetrain"/>

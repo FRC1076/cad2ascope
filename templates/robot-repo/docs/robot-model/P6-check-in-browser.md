@@ -31,6 +31,7 @@ For a new robot, the page lists the robot's mechanisms under **Review what moves
 - **Compare it with the CAD.** The row says whether the mechanism slides, turns or spins freely, and how far. Open it to see what it rides on and how many parts move with it. If something is wrong, fix it in Onshape and export again.
 - **Look at the rows marked Check the CAD.** They have a problem to fix in Onshape, such as a mate with no limits.
 - **Answer the rows marked Question.** One motor often drives several copies, such as the wheels of an intake. Click **Yes, move them together** if it does. They get one signal in the config, so the robot code sets one value for all of them. Click **No, each has its own motor** for copies such as the steering of four swerve modules. If you don't answer, each one moves on its own.
+- **For an elevator with stages**, the question is whether one motor moves them all at the same time. If it does, click **Yes, move them together**. They get one signal, which is how far the whole elevator moves, and the page divides it between the stages. If they move one after another, click **No, set each one**.
 - **To link other mates**, open the row and pick the mate to follow under **Moves with**. You can link a mate that turns only to another mate that turns, and a mate that slides only to another mate that slides.
 - **If a part moves the wrong way**, tick **Reverse** for it. This sets `direction: -1` in the config.
 
@@ -38,7 +39,7 @@ Under the list, the page names the mates that will stay still because their name
 
 ![Review what moves, with the grabber wheels open. One motor drives all 6, so j_grabber_wheel_1 to j_grabber_wheel_5 move with j_grabber_wheel. Reverse is ticked for j_grabber_wheel_3.](images/p6-moving-parts.jpg)
 
-Linked mates move by the same amount. If they should move by different amounts, set each mate's `ratio` in the config that you download. If you skip this step, you can still make the same changes in the config later.
+Linked mates move by the same amount. If one should move further, such as a roller that turns twice as fast, type **2** in the **times as far** box next to it. This sets its `ratio` in the config. If you skip this step, you can still make the same changes in the config later.
 
 If you export the same robot again, the page keeps your choices. If you choose another robot's export, they start over. To change something after a build, click **Change the settings**. **Back to the result** returns to the last build until you start a new one.
 

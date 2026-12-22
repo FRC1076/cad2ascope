@@ -17,7 +17,7 @@ The page also has to work for robots with any number of mechanisms of any kind. 
 - **Copies are a question.** "Does one motor drive all 6?" replaces the **Link** button. Copies are still never linked unless the student says so.
 - **Problems are marked** in the same cases where the build warns: no limits, limits the wrong way round, and a mate exported outside its limits. Nothing stops the build.
 - **Mates that stay still are named**, so a student sees a missing `j_` before the build.
-- **Still no ratios on the page.** The config is the place for them. Bill may add them later (2026-12-22).
+- **Still no ratios on the page.** The config is the place for them. Bill asked for them the same day: see [page-ratios-plan.md](page-ratios-plan.md).
 - **Another robot starts over** (Bill, 2026-12-22). A new export of the same robot keeps the choices. It is the same robot if the assembly has the same name and at least half of the moving mates are the same. The name alone is not enough, because many assemblies are called "Main Assembly".
 - **The last result stays within reach** (Bill, 2026-12-22). **Change the settings** shows the steps, and **Back to the result** returns to the downloads until the next build starts.
 

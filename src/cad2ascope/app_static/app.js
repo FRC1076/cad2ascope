@@ -77,7 +77,7 @@
   // ---------------------------------------------------------------------------------------------- moving parts
   // For a new robot, the page lists the export's mechanisms (mechanisms.js), so the student can compare them with the CAD
   // and link the mates that move together before the config is made (docs/design-history/new-look-plan.md).
-  const list = window.cad2Mechanisms($("mechanisms"));
+  const list = window.cad2Mechanisms($("mechanisms"), { ratios: true });
   let listedZip = null; // the export whose mechanisms are listed, or being listed
   let listed = false; // whether they are on the page
   let listProblem = "";

@@ -30,6 +30,7 @@ For current documentation, see [docs/README.md](../README.md).
 | [drive-plan.md](drive-plan.md) | `cad2ascope drive`, which drives the model with a gamepad. |
 | [link-mechanisms-plan.md](link-mechanisms-plan.md) | Linking mates that move together on the page, before it makes a config. |
 | [new-look-plan.md](new-look-plan.md) | The look the cad2 tools share, and the page's list of mechanisms. |
+| [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

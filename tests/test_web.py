@@ -191,6 +191,8 @@ def test_a_relation_can_be_unlinked():
     ("links", "words"),
     [
         ({"j_wheel": {"with": "j_gone"}}, ["no moving mate named j_gone"]),
+        ({"j_hook": {"ratio": 0}}, ["j_hook has the ratio 0", "above 0", "Reverse"]),
+        ({"j_hook": {"ratio": "2"}}, ["must be a number"]),
         ({"j_hook": {"with": "j_arm"}}, ["j_hook cannot move with j_arm", "slides", "turns"]),
         ({"j_wheel_1": {"with": "j_wheel"}, "j_wheel": {"with": "j_arm"}}, ["Set j_wheel_1 to move with j_arm"]),
     ],

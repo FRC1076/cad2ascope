@@ -15,6 +15,7 @@ from cad2ascope.config import Config, load_config
 from cad2ascope.errors import CadError
 from cad2ascope.export import load_export
 from cad2ascope.grouping import Model, build_model
+from cad2ascope.mass import group_masses
 from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
 from cad2ascope.reduce import MeshStats, reduce_groups
 from cad2ascope.report import load_baseline
@@ -75,6 +76,7 @@ def build(
         frames = find_frames(model)
         step("Placing the parts")
         groups = place_groups(model, export)
+        masses = group_masses(model, export)
         step("Reducing the meshes")
         reduced, stats = reduce_groups(groups, config.mesh, model.warnings)
         step("Writing the model files")
@@ -105,7 +107,9 @@ def build(
         (folder / name).write_bytes(data)
     sizes = {name: len(data) for name, data in blobs.items()}
     write_json(folder / "config.json", config_json(model, cameras))
-    manifest = manifest_json(model, cameras, frames, reduced, sizes, export_path.name, sha, stats, onshape_source)
+    manifest = manifest_json(
+        model, cameras, frames, reduced, sizes, masses, export_path.name, sha, stats, onshape_source
+    )
     write_json(folder / "manifest.json", manifest)
     # Render from the JSON round trip, so the report reads exactly what the next run will read back.
     (folder / "report.md").write_text(

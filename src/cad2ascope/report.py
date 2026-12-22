@@ -19,6 +19,7 @@ from cad2ascope.errors import CadError
 TOLERANCE_MM = 10.0  # PLAN §10.3 item 7
 TOLERANCE_DEG = 1.0
 INCH = 0.0254
+POUND = 0.45359237  # kg
 
 
 def _matrix(m) -> np.ndarray:
@@ -68,6 +69,34 @@ def load_baseline(path: Path) -> dict[str, np.ndarray]:
 
 def _signals(manifest: dict) -> list[str]:
     return list(manifest.get("signals") or [])
+
+
+def _mass_section(manifest: dict) -> list[str]:
+    """Mass for people who use the robot in a physics simulator. Not a warning: AdvantageScope does not use mass."""
+    mass = manifest.get("mass")
+    if not mass or not mass["parts"]:
+        return []
+    lines = ["## Mass", ""]
+    lines.append("Only a physics simulator uses these numbers. AdvantageScope does not.")
+    lines.append("")
+    if mass["total_kg"]:
+        lines.append(f"Total mass in the CAD: {mass['total_kg']:.1f} kg ({mass['total_kg'] / POUND:.1f} lb).")
+    else:
+        lines.append("The export has no mass in it.")
+    light, missing = mass["parts_without_material"], mass["parts_without_mass"]
+    if light:
+        names = ", ".join(f"`{p['part']}`" for p in mass["largest_without_material"][:5])
+        lines.append("")
+        lines.append(
+            f"{light} of {mass['parts']} parts weigh almost nothing for their size, so they probably have no material in "
+            f"Onshape. The robot's real mass is higher than this total. The largest: {names}. To fix a part, "
+            "right-click it in its Part Studio, choose Assign material, and export again."
+        )
+    if missing and mass["total_kg"]:
+        lines.append("")
+        lines.append(f"{missing} of {mass['parts']} parts have no mass in the export, so they are not in the total.")
+    lines.append("")
+    return lines
 
 
 def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray] | None = None) -> str:
@@ -182,7 +211,10 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
     )
     lines.append("")
 
-    # 4. Warnings
+    # 4. Mass (absent from a manifest written by an older version)
+    lines += _mass_section(manifest)
+
+    # 5. Warnings
     warnings = manifest.get("warnings", [])
     lines.append(f"## Warnings ({len(warnings)})")
     lines.append("")

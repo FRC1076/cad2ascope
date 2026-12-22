@@ -5,14 +5,29 @@
       <origin xyz="0.0 0.0 0.05" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/drivetrain.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="14.700000000000001"/>
+      <origin xyz="0.0 0.0 0.05" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.7476511220747669" ixy="0.07310947372300552" ixz="0.236343053280268" iyy="0.6520482854008265" iyz="0.12784885525293505" izz="1.0258005925244065"/>
+    </inertial>
   </link>
   <link name="ascope_origin">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="carriage">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/carriage.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="1.8"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.013061922816673444" ixy="-0.0021032241138496475" ixz="0.004332172869923333" iyy="0.012917331397125729" iyz="0.003238972017945444" izz="0.01602074578620083"/>
+    </inertial>
   </link>
   <joint name="ascope_origin_frame" type="fixed">
     <parent link="drivetrain"/>

@@ -91,6 +91,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 - `tests/ascope_reference.py` ports AdvantageScope's own placement math; transform tests check against it, not an assumed version.
 - Generated Java is compiled with `-Werror` against real WPILib jars and its JUnit test is run (`tests/java_harness.py`). Locally it uses the WPILib installer's Maven folder (`~/wpilib/<year>/maven`); CI downloads the pinned jars with `scripts/fetch-java-deps.py` and sets `CAD2ASCOPE_REQUIRE_JAVA=1` so a missing JDK fails instead of skipping. The same tests also run against WPILib 2027 (`codegen.wpilib: 2027`, JDK 25): set `WPILIB_MAVEN_2027` and `JAVA_HOME_2027` locally, and CI sets `CAD2ASCOPE_REQUIRE_JAVA_2027=1`.
 - The Onshape client is tested against a fake server (`tests/test_onshape.py`); never call the real API from tests.
+- The page's list of mechanisms is clicked in Node (`tests/test_mechanisms_page.py`), which needs `node` on the PATH.
 - The browser page's Python is tested natively (`tests/test_web.py`) and under Pyodide in Node (`tests/test_web_pyodide.py`), which needs a site built by `scripts/build-web.py`: set `CAD2ASCOPE_PYODIDE_SITE` to it. The Pages workflow builds one and sets `CAD2ASCOPE_REQUIRE_PYODIDE=1`. Building the site needs the fast-simplification wheel from `scripts/build-pyodide-wheel.sh`.
 
 ## Releasing

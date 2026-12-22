@@ -125,13 +125,53 @@ def _from_cad(robot: Robot, listed: list[Joint]) -> dict[str, dict]:
         parts[here] = parts.get(here, 0) + len(robot.links[j.child].visuals)
         if j.child in moving:
             has_limits = j.type != "continuous" and j.lower is not None and j.upper is not None
+            before = out.get(j.mimic.joint, {}).get("ratio") if j.mimic else None  # a relation can follow another
             out[j.name] = {
                 "limits": [j.lower, j.upper] if has_limits else None,
                 "endless": j.type == "continuous",
                 "rides_on": above,
-                "ratio": j.mimic.multiplier if j.mimic else None,
+                "ratio": j.mimic.multiplier * (before or 1) if j.mimic else None,
             }
     return {name: {**facts, "parts": parts[name]} for name, facts in out.items()}
+
+
+def _stages(robot: Robot, listed: list[Joint], copies: set[str]) -> list[dict]:
+    """Slides that ride on each other in one line, like the stages of an elevator: {name, joints, opposite}.
+
+    ``opposite`` are the joints whose positive direction is against the first one's. A joint in ``copies`` already has a
+    question on the page, so its stages are left out. So are stages that a relation ties to a mate outside them.
+    """
+    world = robot.world_poses()
+    axis = {}
+    for j in listed:
+        if j.type == "prismatic":
+            v = world[j.child][:3, :3] @ j.axis
+            axis[j.name] = v / math.hypot(*v)
+    rides_on = {name: facts["rides_on"] for name, facts in _from_cad(robot, listed).items()}
+    riders: dict[str, list[str]] = {}
+    for name in axis:
+        below = rides_on[name]
+        if below in axis and abs(float(axis[name] @ axis[below])) > 0.999:
+            riders.setdefault(below, []).append(name)
+    related = _relation_leaders(listed)
+    stacked = {name for names in riders.values() for name in names}
+    found = []
+    for first in axis:
+        if first in stacked or first not in riders:
+            continue
+        joints = [first]
+        while len(riders.get(joints[-1], [])) == 1:
+            joints += riders[joints[-1]]
+        if len(joints) < 2 or copies & set(joints) or any(related.get(n, first) != first for n in joints):
+            continue
+        words = [n.split("_") for n in joints]
+        same = 0
+        while same < min(map(len, words)) and len({w[same] for w in words}) == 1:
+            same += 1
+        name = "_".join(words[0][:same]) if same > 1 else first
+        opposite = [n for n in joints if float(axis[n] @ axis[first]) < 0]
+        found.append({"name": name, "joints": joints, "opposite": opposite})
+    return found
 
 
 def mechanisms(robot: Robot) -> dict:
@@ -144,8 +184,8 @@ def mechanisms(robot: Robot) -> dict:
     Onshape relation's, or None. ``parts`` counts the meshes that move with it and with no listed mate further out.
     ``still``: the mates that can move in Onshape but stay still, because their names do not start with j_.
     ``suggestions``: groups that look like copies of one mechanism, as {name, joints}. Onshape
-    numbers copies j_wheel, j_wheel_1, j_wheel_2. A group in which one part rides on another is left out: those are
-    stages, which usually need ratios.
+    numbers copies j_wheel, j_wheel_1, j_wheel_2. A group in which one part rides on another is left out.
+    ``stages``: slides that ride on each other, as {name, joints, opposite} (docs/design-history/page-ratios-plan.md).
     """
     listed = _listed(robot)
     related = _relation_leaders(listed)
@@ -159,12 +199,14 @@ def mechanisms(robot: Robot) -> dict:
             members = sorted(members, key=lambda j: j.name != base)  # the unnumbered one leads and names the signal
             suggestions.append({"name": base, "joints": [j.name for j in members]})
     facts = _from_cad(robot, listed)
+    copies = {name for s in suggestions for name in s["joints"]}
     return {
         "robot": robot.name,
         "mates": [
             {"joint": j.name, "units": _units(j), "with": related.get(j.name, ""), **facts[j.name]} for j in listed
         ],
         "suggestions": suggestions,
+        "stages": _stages(robot, listed, copies),
         "still": [j.name for j in robot.walk() if j.movable and j.name not in facts],
     }
 
@@ -184,6 +226,12 @@ def _check_links(listed: list[Joint], links: dict) -> tuple[dict[str, str], set[
                 )
         if link.get("reverse"):
             reverse.add(name)
+        ratio = link.get("ratio")
+        if ratio is not None and not (type(ratio) in (int, float) and 0 < ratio < math.inf):
+            raise CadError(
+                f"{name} has the ratio {ratio!r}, but a ratio must be a number above 0. "
+                "Enter how many times as far it moves. To make it move the other way, use Reverse."
+            )
         leader.pop(name, None)
         if other and other != name:
             leader[name] = other
@@ -201,6 +249,11 @@ def _check_links(listed: list[Joint], links: dict) -> tuple[dict[str, str], set[
     return leader, reverse
 
 
+def _yaml_number(value: float) -> str:
+    text = f"{value:.12g}"
+    return text.replace("e", ".0e") if "e" in text and "." not in text else text  # YAML reads 1e-05 as text
+
+
 def init_text(
     robot: Robot,
     name: str | None = None,
@@ -210,8 +263,8 @@ def init_text(
 ) -> str:
     """A starter cad/advantagescope.yaml with one entry per movable j_ mate. Validates against the schema.
 
-    ``links`` holds the page's choices, {joint: {"with": another joint or "", "reverse": bool}}. Linked joints share
-    the other joint's signal. A joint it leaves out keeps what the export says.
+    ``links`` holds the page's choices, {joint: {"with": another joint or "", "reverse": bool, "ratio": number}}. Linked
+    joints share the other joint's signal. A joint it leaves out keeps what the export says, and so does a ratio.
     """
     name = name or robot.name
     folder = folder or "Robot_" + (re.sub(r"[^A-Za-z0-9_\-]", "_", name).strip("_") or "robot")
@@ -219,12 +272,20 @@ def init_text(
     others = [j for j in robot.walk() if j.movable and j not in listed]
     leader, reverse = _check_links(listed, links or {})
 
+    ratios = {name: link["ratio"] for name, link in (links or {}).items() if link.get("ratio") is not None}
+    # Stages that split one distance get the name of the whole: elevator, not elevator_stage1.
+    whole = {
+        s["joints"][0]: s["name"]
+        for s in (_stages(robot, listed, set()) if ratios else [])
+        if s["joints"][0] in ratios and all(leader.get(n) == s["joints"][0] for n in s["joints"][1:])
+    }
+
     signal_of: dict[str, str] = {}
     signals: dict[str, str] = {}
     for j in listed:
         if j.name in leader:
             continue
-        sig = _signal_name(j.name)
+        sig = _signal_name(whole.get(j.name, j.name))
         if sig in signals:
             sig = f"{sig}_{len(signals)}"
         signals[sig] = _units(j)
@@ -233,9 +294,14 @@ def init_text(
     for j in listed:
         sig = signal_of[leader.get(j.name, j.name)]
         extra, note = "", ""
+        if j.name in ratios:
+            if ratios[j.name] != 1:
+                extra = f", ratio: {_yaml_number(ratios[j.name])}"
         # A relation's ratio still holds when both of its joints ended up on one signal.
-        if j.mimic and j.name in leader and leader[j.name] == leader.get(j.mimic.joint, j.mimic.joint):
-            extra = f", ratio: {j.mimic.multiplier:g}"
+        elif j.mimic and j.name in leader and leader[j.name] == leader.get(j.mimic.joint, j.mimic.joint):
+            # The other joint can have a ratio too, when it follows a third one.
+            ratios[j.name] = j.mimic.multiplier * ratios.get(j.mimic.joint, 1)
+            extra = f", ratio: {ratios[j.name]:g}"
             note = f"  # from the Onshape relation with {j.mimic.joint}; each ratio is against the part this joint is mated to"
         if j.name in reverse:
             extra += ", direction: -1"

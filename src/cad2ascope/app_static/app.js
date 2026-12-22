@@ -26,10 +26,12 @@
     $("config-picked").hidden = mode !== "text" || !configText;
     $("robot-list").hidden = mode !== "list";
     $("robot-name-row").hidden = mode !== "starter";
+    $("config-repo").hidden = mode !== "repo";
     if (mode === "starter" && zipFile && listedZip !== zipFile) listMechanisms();
-    $("mechanisms").hidden = mode !== "starter" || !zipFile;
+    showMechanisms();
     const ready = zipFile && mode && (mode !== "text" || configText) && (mode !== "list" || $("robot-list").value !== "");
     $("check").disabled = !ready;
+    $("check-hint").textContent = !zipFile ? "Choose an export zip first." : mode === "list" ? "Choose the robot in step 1 first." : "Choose the config file in step 1 first.";
   }
 
   document.querySelectorAll('input[name="config"]').forEach((r) => r.addEventListener("change", updateButton));
@@ -62,7 +64,7 @@
   function setZip(f) {
     if (!f) return;
     zipFile = f;
-    $("drop-text").textContent = `${f.name} (${(f.size / 1e6).toFixed(1)} MB)`;
+    $("drop-text").textContent = `${f.name}, ${Math.max(0.1, f.size / 1e6).toFixed(1)} MB`;
     $("drop").classList.add("has-file");
     updateButton();
   }
@@ -73,108 +75,63 @@
   drop.addEventListener("drop", (e) => { e.preventDefault(); setZip(e.dataTransfer.files[0]); });
 
   // ---------------------------------------------------------------------------------------------- moving parts
-  // For a new robot, the page lists the export's j_ mates, so the student can link the ones that move together before
-  // the config is made (docs/design-history/link-mechanisms-plan.md).
-  let listedZip = null; // the export whose mates are listed, or being listed
-  let mates = []; // [{ joint, units, with }]: `with` is the mate it moves with, or ""
-  let reversed = new Set();
-  let suggestions = [];
+  // For a new robot, the page lists the export's mechanisms (mechanisms.js), so the student can compare them with the CAD
+  // and link the mates that move together before the config is made (docs/design-history/new-look-plan.md).
+  const list = window.cad2Mechanisms($("mechanisms"));
+  let listedZip = null; // the export whose mechanisms are listed, or being listed
+  let listed = false; // whether they are on the page
+  let listProblem = "";
 
   async function listMechanisms() {
     const zip = zipFile;
     listedZip = zip;
-    // A new export of the same robot keeps the choices made for mates that are still there.
-    const before = new Map(mates.map((m) => [m.joint, m]));
-    $("mech-choices").hidden = true;
-    $("mech-status").hidden = false;
-    $("mech-status").textContent = "Reading the moving parts from the export. You can build without waiting.";
+    listed = false;
+    listProblem = "";
     try {
       const found = await engine.mechanisms(zip);
       if (listedZip !== zip) return; // another export was chosen meanwhile
-      const units = new Map(found.mates.map((m) => [m.joint, m.units]));
-      mates = found.mates.map((m) => {
-        const old = before.get(m.joint);
-        return old && old.units === m.units && (!old.with || units.get(old.with) === m.units) ? { ...m, with: old.with } : m;
-      });
-      reversed = new Set([...reversed].filter((j) => units.has(j)));
-      suggestions = found.suggestions;
-      $("mech-status").textContent = mates.length ? "" : "No mates move. Name a mate j_ and the mechanism, for example j_arm, to make it move.";
-      $("mech-status").hidden = mates.length > 0;
-      $("mech-choices").hidden = !mates.length;
-      showMates();
+      list.show(found);
+      listed = true;
     } catch (e) {
       if (listedZip !== zip) return;
-      mates = [];
-      suggestions = [];
-      $("mech-status").textContent = e.message;
+      listProblem = e.message;
     }
+    showMechanisms();
   }
 
-  const mate = (joint) => mates.find((m) => m.joint === joint);
-
-  function moveWith(joint, other) {
-    mate(joint).with = other;
-    // The mates that moved with this one now move with the mate it joined, so nothing follows a follower.
-    if (other) mates.forEach((m) => { if (m.with === joint) m.with = other; });
+  function showMechanisms() {
+    const starter = configMode() === "starter";
+    const show = starter && !!zipFile && listed;
+    $("mechanisms").hidden = !show;
+    $("mech-hint").hidden = !starter;
+    $("mech-status").hidden = show;
+    if (!starter) $("mech-status").textContent = "The robot's config already says how each mechanism moves, so there is nothing to set here.";
+    else if (!zipFile) $("mech-status").textContent = "Your robot's mechanisms will be listed here.";
+    else $("mech-status").textContent = listProblem || "Reading the mechanisms from the export. You can build without waiting.";
   }
 
-  function showMates() {
-    $("mech-suggestions").replaceChildren(...suggestions.map((s) => {
-      const [first, ...rest] = s.joints;
-      const linked = rest.every((j) => mate(j).with === first);
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "secondary";
-      b.textContent = `${linked ? "Unlink" : "Link"} the ${s.joints.length} ${s.name} mates`;
-      b.addEventListener("click", () => {
-        moveWith(first, "");
-        rest.forEach((j) => moveWith(j, linked ? "" : first));
-        showMates();
-        const again = $("mech-suggestions").children[suggestions.indexOf(s)];
-        if (again) again.focus();
-      });
-      return b;
-    }));
-    $("mech-rows").replaceChildren(...mates.map((m) => {
-      const row = document.createElement("tr");
-      const cell = (child) => { const td = document.createElement("td"); td.append(child); row.append(td); };
-      const name = document.createElement("code");
-      name.textContent = m.joint;
-      cell(name);
-      cell(m.units === "m" ? "slides" : "turns");
-      const pick = document.createElement("select");
-      pick.setAttribute("aria-label", `${m.joint} moves with`);
-      const leaders = mates.filter((o) => o !== m && !o.with && o.units === m.units);
-      pick.replaceChildren(new Option("On its own", ""), ...leaders.map((o) => new Option(o.joint, o.joint)));
-      pick.value = m.with;
-      pick.addEventListener("change", () => {
-        moveWith(m.joint, pick.value);
-        showMates();
-        document.querySelector(`#mech-rows select[aria-label="${m.joint} moves with"]`).focus();
-      });
-      cell(pick);
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = reversed.has(m.joint);
-      box.setAttribute("aria-label", `Reverse ${m.joint}`);
-      box.addEventListener("change", () => (box.checked ? reversed.add(m.joint) : reversed.delete(m.joint)));
-      cell(box);
-      return row;
-    }));
-  }
-
-  // The choices as the engine takes them, or null if the mates are not listed (then the export decides).
+  // The choices as the engine takes them, or null if the mechanisms are not listed (then the export decides).
   function chosenLinks() {
-    if (configMode() !== "starter" || listedZip !== zipFile || $("mech-choices").hidden) return null;
-    return Object.fromEntries(mates.map((m) => [m.joint, { with: m.with, reverse: reversed.has(m.joint) }]));
+    return configMode() === "starter" && listedZip === zipFile && listed ? list.links() : null;
   }
+
+  // The page shows either the steps or the finished robot. Going back keeps every choice.
+  function show(what) {
+    const done = what === "result";
+    $("result").hidden = !done;
+    $("inputs").hidden = $("cover").hidden = $("check").hidden = done;
+    window.scrollTo(0, 0);
+  }
+  $("again").addEventListener("click", () => show("inputs"));
 
   // ---------------------------------------------------------------------------------------------- check
   $("check").addEventListener("click", async () => {
     $("check").disabled = true;
     $("error").hidden = true;
-    $("result").hidden = true;
+    $("check").hidden = true;
+    $("inputs").inert = true;
     $("progress").hidden = false;
+    $("progress").scrollIntoView({ behavior: "smooth", block: "nearest" });
     try {
       const mode = configMode();
       const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), robot: robots[Number($("robot-list").value)] };
@@ -185,11 +142,13 @@
       checkedMode = mode;
       showResult(job);
     } catch (err) {
+      $("check").hidden = false;
       $("error-text").textContent = err.message;
       $("error").hidden = false;
       $("error").scrollIntoView({ behavior: "smooth", block: "start" });
     } finally {
       $("progress").hidden = true;
+      $("inputs").inert = false;
       updateButton();
     }
   });
@@ -197,11 +156,11 @@
   function showResult(job) {
     lastJob = job;
     const pass = job.zero_check_pixels === 0;
-    $("result-title").textContent = `${job.robot_name}: built in ${Math.round(job.seconds)} s`;
+    $("result-title").textContent = `${job.robot_name} is ready`;
     const facts = [
+      ["info", `Built in ${Math.round(job.seconds)} s`],
       [pass ? "ok" : "bad", pass ? "Zero-pose check: pass" : `Zero-pose check: ${job.zero_check_pixels} pixels differ (see the report)`],
-      [job.warnings ? "warn" : "ok", job.warnings ? `${job.warnings} warning(s): read them in the report below` : "No warnings"],
-      ["info", `${job.previews.length} preview image(s)`],
+      [job.warnings ? "warn" : "ok", job.warnings ? `${job.warnings} ${job.warnings === 1 ? "warning" : "warnings"} to read in the report below` : "No warnings"],
       ...(job.notes || []).map((n) => ["info", n]),
     ];
     $("facts").replaceChildren(...facts.map(([kind, text]) => {
@@ -212,15 +171,16 @@
     }));
     $("local-assets").hidden = !job.assets;
     $("assets-path").textContent = job.assets || "";
-    $("download").hidden = !(info.capabilities && info.capabilities.download);
+    $("download").hidden = $("download-all").hidden = !(info.capabilities && info.capabilities.download);
+    $("picture").src = job.url(job.picture);
+    $("picture").alt = `${job.robot_name} on a turntable, with every mechanism at zero`;
     $("download-status").textContent = "";
     const madeConfig = checkedMode === "starter" && job.config_file;
-    $("config-out").hidden = !madeConfig;
+    $("config-out").hidden = $("config-link").hidden = !madeConfig;
     if (madeConfig) $("config-link").href = job.url(job.config_file);
     showSweep(job);
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
-      fig.className = "card";
       const img = document.createElement("img");
       img.src = job.url(p.file);
       img.alt = p.caption;
@@ -232,8 +192,8 @@
     }));
     // The previews are already shown above, so the page shows the report without its Previews section.
     $("report").innerHTML = markdown(job.report.split("\n## Previews")[0], job.url);
-    $("result").hidden = false;
-    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    show("result");
+    $("result-title").focus({ preventScroll: true });
   }
 
   // ---------------------------------------------------------------------------------------------- sweep log

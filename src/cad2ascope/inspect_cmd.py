@@ -113,11 +113,36 @@ def _relation_leaders(listed: list[Joint]) -> dict[str, str]:
     return leader
 
 
-def mechanisms(robot: Robot) -> dict:
-    """What the page's "Moving parts" step shows (docs/design-history/link-mechanisms-plan.md).
+def _from_cad(robot: Robot, listed: list[Joint]) -> dict[str, dict]:
+    """What the CAD says about each listed mate, for the page to show next to it."""
+    moving = {j.child: j.name for j in listed}
+    carrier = {robot.root: ""}  # link -> the listed mate that moves it, or "" for the drivetrain
+    parts: dict[str, int] = {}
+    out: dict[str, dict] = {}
+    for j in robot.walk():
+        above = carrier[j.parent]
+        carrier[j.child] = here = moving.get(j.child, above)
+        parts[here] = parts.get(here, 0) + len(robot.links[j.child].visuals)
+        if j.child in moving:
+            has_limits = j.type != "continuous" and j.lower is not None and j.upper is not None
+            out[j.name] = {
+                "limits": [j.lower, j.upper] if has_limits else None,
+                "endless": j.type == "continuous",
+                "rides_on": above,
+                "ratio": j.mimic.multiplier if j.mimic else None,
+            }
+    return {name: {**facts, "parts": parts[name]} for name, facts in out.items()}
 
-    ``mates``: each j_ mate that can move, as {joint, units, with}, where ``with`` is the joint an Onshape relation
-    links it to, or "". ``suggestions``: groups that look like copies of one mechanism, as {name, joints}. Onshape
+
+def mechanisms(robot: Robot) -> dict:
+    """What a page's list of mechanisms shows (docs/design-history/new-look-plan.md, link-mechanisms-plan.md).
+
+    ``mates``: each j_ mate that can move, as {joint, units, with} and what the CAD says about it. ``with`` is the joint
+    an Onshape relation links it to, or "". ``limits`` is [lowest, highest] in meters or radians, or None. ``endless`` is
+    a mate that turns without limits on purpose. ``rides_on`` is the listed mate that carries it, or "". ``ratio`` is the
+    Onshape relation's, or None. ``parts`` counts the meshes that move with it and with no listed mate further out.
+    ``still``: the mates that can move in Onshape but stay still, because their names do not start with j_.
+    ``suggestions``: groups that look like copies of one mechanism, as {name, joints}. Onshape
     numbers copies j_wheel, j_wheel_1, j_wheel_2. A group in which one part rides on another is left out: those are
     stages, which usually need ratios.
     """
@@ -132,9 +157,13 @@ def mechanisms(robot: Robot) -> dict:
         if len(members) > 1 and not stacked and not any(j.name in related for j in members):
             members = sorted(members, key=lambda j: j.name != base)  # the unnumbered one leads and names the signal
             suggestions.append({"name": base, "joints": [j.name for j in members]})
+    facts = _from_cad(robot, listed)
     return {
-        "mates": [{"joint": j.name, "units": _units(j), "with": related.get(j.name, "")} for j in listed],
+        "mates": [
+            {"joint": j.name, "units": _units(j), "with": related.get(j.name, ""), **facts[j.name]} for j in listed
+        ],
         "suggestions": suggestions,
+        "still": [j.name for j in robot.walk() if j.movable and j.name not in facts],
     }
 
 

@@ -199,8 +199,11 @@ def check_page(site: Path, info: dict) -> None:
     (site / "index.html").write_text(html, encoding="utf-8", newline="\n")
     static = site / "static"
     static.mkdir()
-    for name in ("app.js", "style.css"):
-        shutil.copy(APP_STATIC / name, static / name)
+    for f in sorted(APP_STATIC.iterdir()):
+        if f.is_dir():
+            shutil.copytree(f, static / f.name)
+        elif f.name not in ("index.html", "engine-local.js"):
+            shutil.copy(f, static / f.name)
     for f in sorted(WEB_STATIC.iterdir()):
         shutil.copy(f, static / f.name)
     shutil.copy(ROOT / "web" / "robots.json", site / "robots.json")

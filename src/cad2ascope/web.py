@@ -101,6 +101,7 @@ def check(
             "sweep_log": result.sweep_log,
             "position": result.position,
             "config_file": result.config_file,
+            "picture": result.picture,
             "starter": mode == "starter",
         }
     )

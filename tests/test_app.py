@@ -87,7 +87,7 @@ def test_page_needs_the_token(app):
     status, _, _ = app.request("/", token=False)
     assert status == 403
     status, body, headers = app.request(f"/?t={app.state.token}", token=False)
-    assert status == 200 and b"<h1>cad2ascope</h1>" in body
+    assert status == 200 and b"<title>cad2ascope: " in body
     assert headers["Content-Type"].startswith("text/html")
 
 
@@ -108,9 +108,13 @@ def test_wrong_host_is_refused(app):
 
 def test_static_files_and_listen_address(app):
     assert app.server.server_address[0] == "127.0.0.1"
-    for name in ("app.js", "engine-local.js", "style.css"):
+    static = Path(__file__).resolve().parent.parent / "src" / "cad2ascope" / "app_static"
+    names = [p.relative_to(static).as_posix() for p in static.rglob("*") if p.is_file()]
+    for name in names:
+        if name == "index.html" or name.endswith(".txt"):  # the page itself, and the fonts' licenses
+            continue
         status, body, _ = app.request(f"/static/{name}", token=False)
-        assert status == 200 and body
+        assert status == 200 and body == (static / name).read_bytes(), name
     status, _, _ = app.request("/static/../app.py", token=False)
     assert status in (403, 404)
 

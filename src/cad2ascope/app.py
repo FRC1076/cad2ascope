@@ -44,7 +44,24 @@ from cad2ascope.errors import CadError
 
 KEEP_JOBS = 10  # older result folders are deleted when a new check starts
 MAX_UPLOAD = 1024**3  # 1 GiB; the largest real export so far is 101 MB
-STATIC = {"app.js": "text/javascript", "engine-local.js": "text/javascript", "style.css": "text/css"}
+STATIC = {
+    "app.js": "text/javascript",
+    "mechanisms.js": "text/javascript",
+    "engine-local.js": "text/javascript",
+    "theme.css": "text/css",
+    "style.css": "text/css",
+    "cover.svg": "image/svg+xml",
+    **{
+        f"fonts/{name}-normal.woff2": "font/woff2"
+        for name in (
+            "lexend-latin-300",
+            "lexend-latin-400",
+            "lexend-latin-600",
+            "prompt-latin-500",
+            "prompt-latin-600",
+        )
+    },
+}
 CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
 DRIVE_RECORD = "previews/drive.wpilog"  # "Record this drive" saves here, in the job folder
 DRIVE_LOG = "drive.log"  # what the drive printed, so the page can show its error
@@ -86,6 +103,7 @@ class Job:
     notes: list[str] = field(default_factory=list)  # things the page should mention, like a skipped baseline
     robot_folder: str = ""  # the built robot folder inside assets, which the sweep log is made from
     sweep_log: str = ""  # the sweep log, relative to the job folder
+    picture: str = ""  # the robot on a turntable, relative to the job folder
     position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
     config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
@@ -234,6 +252,7 @@ def run_job(
             job.notes += result.notes
             job.warnings = result.warnings
             job.config_file = result.config_file
+            job.picture = result.picture
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"
@@ -298,7 +317,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, _static("index.html"), "text/html; charset=utf-8")
         if path.startswith("/static/") and path[len("/static/") :] in STATIC:
             name = path[len("/static/") :]
-            return self._send(200, _static(name), STATIC[name] + "; charset=utf-8")
+            return self._send(
+                200, _static(name), STATIC[name] + ("; charset=utf-8" if STATIC[name].startswith("text/") else "")
+            )
         if not self._token_ok(query):
             return self._refuse()
         if path == "/api/info":

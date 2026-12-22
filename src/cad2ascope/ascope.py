@@ -20,6 +20,8 @@ from cad2ascope.reduce import MeshStats, ReducedGroup
 from cad2ascope.transforms import to_config, zeroed_config
 
 DIGITS = 9
+# kg m^2. A thin shaft can have an inertia near 1e-9, and rounding there can make its matrix impossible.
+INERTIA_DIGITS = 12
 
 
 def _num(x: float) -> float:
@@ -40,7 +42,9 @@ def _mass(group: GroupMass) -> dict:
     return {
         "mass_kg": _num(group.mass),
         "center_of_mass": None if group.center is None else [_num(v) for v in group.center],  # robot frame, m
-        "inertia": None if group.inertia is None else _matrix(group.inertia),  # kg m^2, about center_of_mass
+        "inertia": None  # kg m^2, about center_of_mass
+        if group.inertia is None
+        else [[round(float(v), INERTIA_DIGITS) + 0.0 for v in row] for row in group.inertia],
         "parts": group.parts,
         "parts_without_mass": len(group.no_mass),
         "parts_without_material": len(group.no_material),

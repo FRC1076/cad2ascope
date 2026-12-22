@@ -80,17 +80,16 @@ def group_masses(model: Model, export: Export) -> list[GroupMass]:
         bodies = []
         for name in links:
             link = model.robot.links[name]
-            inertial = link.inertial
-            if inertial is not None and inertial.mass > 0:
-                pose = model.link_pose(name) @ inertial.origin
-                r = pose[:3, :3]
-                bodies.append((inertial.mass, pose[:3, 3], r @ inertial.inertia @ r.T))
             if not link.visuals:
-                continue  # a mate connector; Onshape gives it a mass of 1e-9 kg, too little to matter
+                continue  # a mate connector: Onshape gives it 1e-9 kg, which would hide that a group has no mass
             group.parts += 1
+            inertial = link.inertial
             if inertial is None or inertial.mass <= 0:
                 group.no_mass.append(name)
                 continue
+            pose = model.link_pose(name) @ inertial.origin
+            r = pose[:3, :3]
+            bodies.append((inertial.mass, pose[:3, 3], r @ inertial.inertia @ r.T))
             volume = _volume(link, export)
             if inertial.mass < NO_MATERIAL_DENSITY * volume:
                 group.no_material.append((name, volume))

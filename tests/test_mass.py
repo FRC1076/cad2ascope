@@ -78,13 +78,33 @@ def test_parts_left_out_of_the_picture_still_have_mass(tmp_path):
     assert hidden["mass"] == full["mass"]
 
 
-def test_export_without_mass_still_builds(tmp_path):
-    manifest, report = _build(tmp_path, "coupled", lambda t: re.sub(r"<inertial>.*?</inertial>", "", t, flags=re.S))
+# Every <inertial>, or only the ones on visible parts, which leaves the 1e-9 kg Onshape gives a mate connector.
+@pytest.mark.parametrize("pattern", [r"<inertial>.*?</inertial>", r"(?<=</visual>\n)\s*<inertial>.*?</inertial>"])
+def test_export_without_mass_still_builds(tmp_path, pattern):
+    manifest, report = _build(tmp_path, "coupled", lambda t: re.sub(pattern, "", t, flags=re.S))
     assert manifest["base"]["mass"]["center_of_mass"] is None
     assert manifest["base"]["mass"]["inertia"] is None
     assert manifest["mass"]["total_kg"] == 0
     assert manifest["mass"]["parts_without_mass"] == 4
     assert "The export has no mass in it." in report
+
+
+def test_inertia_of_a_thin_tilted_shaft_stays_possible(tmp_path):
+    """Rounded to 1e-9, this one got a negative principal inertia, which physics engines refuse."""
+    m, length, side = 0.0216e-3, 0.6, 0.006
+    thin, wide = m * side**2 / 6, m * (side**2 + length**2) / 12
+    shaft = (
+        f'<inertial><mass value="{m}"/><origin xyz="0 0 0" rpy="0 0.2 0"/>'
+        f'<inertia ixx="{thin}" iyy="{wide}" izz="{wide}" ixy="0" ixz="0" iyz="0"/></inertial>'
+    )
+
+    def edit(text):
+        head, wrist = text.split('<link name="wrist">')
+        return head + '<link name="wrist">' + re.sub(r"<inertial>.*?</inertial>", shaft, wrist, count=1, flags=re.S)
+
+    manifest, _ = _build(tmp_path, "coupled", edit)
+    principal = np.linalg.eigvalsh(manifest["components"][2]["mass"]["inertia"])
+    assert principal[0] == pytest.approx(thin, rel=0.02)
 
 
 GOOD = '<mass value="2"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/>'

@@ -71,7 +71,7 @@ def test_part_without_material_is_reported(tmp_path):
     manifest, report = _build(tmp_path, "coupled")
     assert manifest["mass"]["largest_without_material"] == [{"part": "wrist", "volume_m3": 0.0015}]
     assert manifest["components"][2]["mass"]["volume_without_material_m3"] == 0.0015
-    assert "1 of 4 parts weigh almost nothing for their size" in report
+    assert "1 of 6 parts weigh almost nothing for their size" in report
     assert "The largest: `wrist`." in report
     assert '`"my_motor*": 1.2 lb`' in report  # what to add to the config
     assert not any("material" in w for w in manifest["warnings"])  # AdvantageScope users need not act on it
@@ -91,7 +91,7 @@ def test_export_without_mass_still_builds(tmp_path, pattern):
     assert manifest["base"]["mass"]["center_of_mass"] is None
     assert manifest["base"]["mass"]["inertia"] is None
     assert manifest["mass"]["total_kg"] == 0
-    assert manifest["mass"]["parts_without_mass"] == 4
+    assert manifest["mass"]["parts_without_mass"] == 6
     assert "The export has no mass in it." in report
 
 

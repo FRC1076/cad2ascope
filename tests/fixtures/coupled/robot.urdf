@@ -18,6 +18,28 @@
       <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
     </inertial>
   </link>
+  <link name="upright_left">
+    <visual>
+      <origin xyz="0.0 0.0 0.45" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/upright_left.glb"/></geometry>
+    </visual>
+    <inertial>
+      <mass value="0.27"/>
+      <origin xyz="0.0 0.0 0.45" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.014076659860940161" ixy="-0.002242251553941264" ixz="-0.007318717049157684" iyy="0.017027015852189346" iyz="-0.003964673166281666" izz="0.005476824286870498"/>
+    </inertial>
+  </link>
+  <link name="upright_right">
+    <visual>
+      <origin xyz="0.0 0.0 0.45" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/upright_right.glb"/></geometry>
+    </visual>
+    <inertial>
+      <mass value="0.27"/>
+      <origin xyz="0.0 0.0 0.45" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.014076659860940161" ixy="-0.002242251553941264" ixz="-0.007318717049157684" iyy="0.017027015852189346" iyz="-0.003964673166281666" izz="0.005476824286870498"/>
+    </inertial>
+  </link>
   <link name="stage1">
     <visual>
       <origin xyz="0.0 0.0 0.45" rpy="0 0 0"/>
@@ -55,6 +77,16 @@
     <parent link="drivetrain"/>
     <child link="ascope_origin"/>
     <origin xyz="0.05 -0.02 -0.1" rpy="0.0 0.0 1.5707963267948966"/>
+  </joint>
+  <joint name="upright_left_fixed" type="fixed">
+    <parent link="drivetrain"/>
+    <child link="upright_left"/>
+    <origin xyz="0.05 0.337 0.1" rpy="0.0 0.0 0.0"/>
+  </joint>
+  <joint name="upright_right_fixed" type="fixed">
+    <parent link="drivetrain"/>
+    <child link="upright_right"/>
+    <origin xyz="0.05 -0.083 0.1" rpy="0.0 0.0 0.0"/>
   </joint>
   <joint name="j_elevator_stage1" type="prismatic">
     <parent link="drivetrain"/>

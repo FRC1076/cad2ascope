@@ -206,6 +206,41 @@ def test_zero_check_catches_a_wrong_zeroed_transform(tmp_path):
     assert render_folder(result.folder, tmp_path / "bad", 160, 120).zero_check_pixels > 0
 
 
+def test_zero_check_ignores_rounding(tmp_path, monkeypatch):
+    """Where a moving part's surface lies on a fixed part's, a 1e-9 shift changes which one is drawn. Not a jump."""
+    import cad2ascope.render as r
+    from cad2ascope.build import build
+
+    result = build(
+        FIXTURES / "single_revolute.zip",
+        FIXTURES / "single_revolute" / "advantagescope.yaml",
+        tmp_path,
+        repo_root=FIXTURES,
+    )
+    load = r.load_glb
+
+    def same_place(path):  # the moving part fills exactly the space the base does, in red
+        red = np.array([1.0, 0.0, 0.0, 1.0])
+        base = load(result.folder / "model.glb")
+        return base if path.name == "model.glb" else [Mesh(m.vertices, m.faces, red) for m in base]
+
+    monkeypatch.setattr(r, "load_glb", same_place)
+    cfg_path = result.folder / "config.json"
+    original = json.loads(cfg_path.read_text(encoding="utf-8"))
+
+    def pixels(shift):
+        cfg = json.loads(json.dumps(original))
+        for i in range(3):
+            cfg["components"][0]["zeroedPosition"][i] += shift
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8", newline="\n")
+        return render_folder(result.folder, tmp_path / "png", 160, 120).zero_check_pixels
+
+    assert pixels(1e-9) == pixels(-1e-9) == 0
+    assert pixels(1e-3) + pixels(-1e-3) > 0  # a millimeter is still caught
+    monkeypatch.setattr(r, "ZERO_TOLERANCE_M", 0.0)
+    assert pixels(1e-9) + pixels(-1e-9) > 0  # what the tolerance is for
+
+
 def test_zero_check_allows_a_configured_zero_offset(tmp_path):
     """coupled's wrist has zero_offset_deg 10: at code zero it sits 10 degrees from its export pose on purpose."""
     from cad2ascope.build import build

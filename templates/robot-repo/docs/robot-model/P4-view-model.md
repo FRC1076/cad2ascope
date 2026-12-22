@@ -19,7 +19,7 @@ Save the layout so the next person can skip steps 4 to 7. Where the shared layou
 
 ## Watch the CAD move without robot code: the sweep log
 
-Every model update comes with `cad/previews/sweep.wpilog`, next to the preview images. It is a short log (about 20 seconds) in which the robot spins once in place at the center of the field, then each mechanism moves from its lowest to its highest limit, one at a time and then all together. It is the quickest way to look at a new model. If a part comes apart or moves the wrong way in the sweep log, it will do the same with the real robot code. The cad2ascope page (P6, or `cad2ascope app` on a laptop) has a **Download sweep log** link for the same file.
+Every model update comes with `cad/previews/sweep.wpilog`, next to the preview images. It is a short log in which the robot spins once in place at the center of the field, then each mechanism moves from its lowest to its highest limit, one at a time. It lasts 10 seconds, plus 4 seconds for each signal in the config. It is the quickest way to look at a new model. If a part comes apart or moves the wrong way in the sweep log, it will do the same with the real robot code. The cad2ascope page (P6, or `cad2ascope app` on a laptop) has a **Download sweep log** link for the same file.
 
 [P7](P7-see-model-in-advantagescope.md) gives the steps to open the sweep log and set up the 3D Field, one click at a time.
 

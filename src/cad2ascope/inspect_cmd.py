@@ -239,7 +239,7 @@ def init_text(
         "",
         "mesh:",
         "  triangle_budget: 300000",
-        '  exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "*rivet*", "*bhcs*", "*shcs*", "*fhcs*"]',
+        '  exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "rivet*", "*[!d]rivet*", "*bhcs*", "*shcs*", "*fhcs*"]',
         "  min_part_size_mm: 6",
         '  keep_detail: ["*bumper*"]           # never simplified, e.g. bumper numbers',
         "",

@@ -4,15 +4,21 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import trimesh
+import yaml
 
 from cad2ascope.config import MeshConfig
 from cad2ascope.errors import Warnings
+from cad2ascope.export import load_export
+from cad2ascope.inspect_cmd import init_text
 from cad2ascope.meshes import GroupMesh, Part, glb_bytes
 from cad2ascope.reduce import _cluster, _find_cap, reduce_groups
 
+ROOT = Path(__file__).resolve().parent.parent
 RED = (200, 30, 30, 255)
 GREY = (128, 128, 128, 255)
 
@@ -73,6 +79,21 @@ def test_identical_parts_are_reduced_once(monkeypatch):
     out, stats, _ = run(groups, triangle_budget=2000, min_part_size_mm=0)
     assert len(calls) == 1  # five instances of one mesh file, reduced once
     assert stats.output_triangles <= 2000 * 1.05
+
+
+@pytest.mark.parametrize("source", ["starter", "example"])
+def test_default_exclusions_drop_rivets_but_not_the_drivetrain(source):
+    if source == "starter":
+        with load_export(ROOT / "tests" / "fixtures" / "coupled.zip") as export:
+            text = init_text(export.robot)
+    else:
+        text = (ROOT / "spec" / "advantagescope.example.yaml").read_text(encoding="utf-8")
+    patterns = tuple(yaml.safe_load(text)["mesh"]["exclude_names"])
+    kept = ["drivetrain", "Drivetrain_Plate_2", "left_drivetrain"]
+    dropped = ["rivet_2", "pop_rivet_3", "Aluminum_Rivet", "10_32_screw"]
+    parts = [part(name, plate(), at=(i, 0, 0)) for i, name in enumerate(kept + dropped)]
+    _, stats, _ = run([GroupMesh("model.glb", kept + dropped, parts)], exclude_names=patterns)
+    assert sorted(name for name, _ in stats.largest_parts) == sorted(kept)
 
 
 def test_excluded_and_small_parts_are_dropped():

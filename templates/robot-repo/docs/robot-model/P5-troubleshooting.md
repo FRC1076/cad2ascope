@@ -16,6 +16,7 @@ This page lists the messages and problems that you can see when cad2ascope build
 | `Did you mean` | A joint name in the config does not match any mate | Fix the spelling in `cad/advantagescope.yaml` or in Onshape |
 | `turns, so its signal must be in rad` | A joint and its signal disagree on units | Use `rad` for Revolutes and `m` for Sliders under `signals` |
 | `has no mate limits` | A `j_` mate has no limits | Set limits on the mate in Onshape |
+| `leave no range in which` | Mates that share a signal have limits that do not overlap, often because one of them moves the opposite way | Tick or untick **Reverse** for one of them (P6), or change its `direction` in the config. Otherwise fix the mate limits in Onshape |
 | `was exported outside its own mate limits` | The robot was not at `ascope_zero` when it was exported | Pose at `ascope_zero` and export again |
 | `Drop one Onshape export at a time` | More than one zip is in `cad/drops/` | Delete the extra zips on your branch and push |
 | `over mesh.triangle_budget` | The model is too detailed to load fast | Add patterns to `mesh.exclude_names`; `manifest.json` lists the largest parts |

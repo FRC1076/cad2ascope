@@ -15,7 +15,7 @@ import json
 import traceback
 from pathlib import Path
 
-from cad2ascope.check import CheckResult, bundle, clear, rewrite_sweep_log, run_check
+from cad2ascope.check import CheckResult, bundle, clear, list_mechanisms, rewrite_sweep_log, run_check
 from cad2ascope.errors import CadError
 
 WORK = Path("/work")
@@ -64,10 +64,12 @@ def check(
     robot_name: str = "",
     previous_manifest: str = "",
     progress=None,
+    links: str = "",
 ) -> str:
     """Run one check on the export at ``zip_path``. Returns JSON: the page's job fields, or {"error": …}.
 
     ``previous_manifest`` is the path of the robot's committed manifest.json, if the page fetched one.
+    ``links`` is JSON text: which mates of a new robot move together (inspect_cmd.init_text).
     """
     global _last
     _last = None
@@ -80,6 +82,7 @@ def check(
             config_text,
             previous_manifest=Path(previous_manifest).read_bytes() if previous_manifest else None,
             robot_name=robot_name,
+            links=json.loads(links) if links else None,
             baseline_note=" The workflow's report includes it.",
             progress=progress,
         )
@@ -101,6 +104,14 @@ def check(
             "starter": mode == "starter",
         }
     )
+
+
+def mechanisms(zip_path: str) -> str:
+    """The export's moving mates and the groups that look like one mechanism, as JSON, or {"error": …}."""
+    try:
+        return json.dumps(list_mechanisms(Path(zip_path)))
+    except BaseException as e:  # noqa: BLE001
+        return _error(e)
 
 
 def read(rel: str) -> bytes:

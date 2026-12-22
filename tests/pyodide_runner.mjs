@@ -38,7 +38,7 @@ const results = [];
 for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const zipPath = "/work/in/" + job.zip.split(/[\\/]/).pop();
   py.FS.writeFile(zipPath, new Uint8Array(readFileSync(job.zip)));
-  const out = JSON.parse(web.check(zipPath, job.mode, job.config_text || "", job.robot_name || "", "", null));
+  const out = JSON.parse(web.check(zipPath, job.mode, job.config_text || "", job.robot_name || "", "", null, job.links || ""));
   py.FS.unlink(zipPath);
   if (out.error) { results.push({ error: out.error }); continue; }
   const files = {};

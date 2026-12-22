@@ -78,6 +78,13 @@ code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size:
 .drop.over, .drop.has-file { border-color: var(--accent); }
 .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
+#mech-suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+#mech-rows td { vertical-align: middle; }
+#mech-rows select {
+  font: inherit; max-width: 100%; padding: 4px 6px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text);
+}
+
 button {
   font: inherit; cursor: pointer;
   border: 0; border-radius: 8px; padding: 10px 18px;
@@ -139,9 +146,9 @@ label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.
 details summary { cursor: pointer; font-weight: 600; }
 .report { overflow-wrap: anywhere; }
 .report img { max-width: 100%; border-radius: 6px; }
-.report .table { overflow-x: auto; }
-.report table { border-collapse: collapse; font-size: 0.9rem; margin: 8px 0; }
-.report th, .report td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.table { overflow-x: auto; }
+.table table { border-collapse: collapse; font-size: 0.9rem; margin: 8px 0; }
+.table th, .table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .report blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--warn); background: var(--code); }
 
 #robot-list, .field input {

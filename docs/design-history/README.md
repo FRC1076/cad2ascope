@@ -28,4 +28,5 @@ For current documentation, see [docs/README.md](../README.md).
 | [origin-flip-plan.md](origin-flip-plan.md) | Turning an upside-down `ascope_origin` connector right side up. |
 | [sweep-log-plan.md](sweep-log-plan.md) | The sweep log, which moves every mechanism in AdvantageScope with no robot code. |
 | [drive-plan.md](drive-plan.md) | `cad2ascope drive`, which drives the model with a gamepad. |
+| [link-mechanisms-plan.md](link-mechanisms-plan.md) | Linking mates that move together on the page, before it makes a config. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

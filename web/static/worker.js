@@ -91,7 +91,7 @@ onmessage = async (e) => {
       }
       let job;
       try {
-        job = call(web.check, zipPath, msg.mode, msg.configText || "", msg.robotName || "", manifestPath, stage);
+        job = call(web.check, zipPath, msg.mode, msg.configText || "", msg.robotName || "", manifestPath, stage, msg.links || "");
       } finally {
         try { py.FS.unlink(zipPath); } catch (_) { /* already gone */ }
       }
@@ -100,6 +100,18 @@ onmessage = async (e) => {
         files[rel] = readFile(web, rel);
       }
       postMessage({ id: msg.id, type: "done", job, files });
+    } else if (msg.cmd === "mechanisms") {
+      py.FS.mkdirTree("/work/list");
+      const zipPath = "/work/list/" + msg.zipName;
+      py.FS.writeFile(zipPath, new Uint8Array(msg.zip));
+      msg.zip = null;
+      let found;
+      try {
+        found = call(web.mechanisms, zipPath);
+      } finally {
+        py.FS.unlink(zipPath);
+      }
+      postMessage({ id: msg.id, type: "done", found });
     } else if (msg.cmd === "sweep") {
       const res = call(web.sweep_log, msg.x, msg.y, msg.heading);
       res.data = readFile(web, msg.rel);

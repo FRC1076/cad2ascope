@@ -24,7 +24,18 @@
     // { version, repo_config, repo_robot, capabilities: { open_folder, drive }, drive_install }
     info: () => call("/api/info"),
 
-    // configMode: "repo" | "text" | "starter" (options.robotName names a starter's robot). onStage(text, seconds)
+    // The export's moving mates: { mates: [{ joint, units, with }], suggestions: [{ name, joints }] }.
+    async mechanisms(zipFile) {
+      const up = await call("/api/upload?name=" + encodeURIComponent(zipFile.name), {
+        method: "POST", headers: { "Content-Type": "application/zip" }, body: zipFile,
+      });
+      return call("/api/mechanisms", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ upload: up.upload }),
+      });
+    },
+
+    // configMode: "repo" | "text" | "starter" (options.robotName names a starter's robot, and
+    // options.links says which of its mates move together: { joint: { with, reverse } }). onStage(text, seconds)
     // is called while it runs. Resolves to the finished check; rejects with an Error whose message is cad2ascope's own.
     async check(zipFile, configMode, configText, onStage, options = {}) {
       onStage("Copying the export to the app", 0);
@@ -35,6 +46,7 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           upload: up.upload, config: configMode, config_text: configText || "", robot_name: options.robotName || "",
+          links: options.links || null,
         }),
       });
       for (;;) {

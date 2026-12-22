@@ -176,6 +176,29 @@ def test_new_robot_name_and_config_download(app):
     assert status == 200 and b'name: "Shop Bot"' in raw and b"folder: Robot_Shop_Bot" in raw
 
 
+def test_mechanisms_and_links(app):
+    """The page lists the export's mates, then builds a new robot with the links the student chose."""
+    zip_path = FIXTURES / "nested_chain.zip"
+
+    def upload():
+        _, raw, _ = app.request(f"/api/upload?name={zip_path.name}", zip_path.read_bytes())
+        return json.loads(raw)["upload"]
+
+    up = upload()
+    status, found = app.json("/api/mechanisms", {"upload": up})
+    assert status == 200 and len(found["mates"]) == 2
+    assert app.json("/api/mechanisms", {"upload": up})[0] == 400  # used up
+    joint = found["mates"][0]["joint"]
+    body = {"upload": upload(), "config": "starter", "links": {joint: {"with": "", "reverse": True}}}
+    _, started = app.json("/api/check", body)
+    _wait(lambda: app.json(f"/api/jobs/{started['job']}")[1]["state"] != "running", "the build")
+    _, job = app.json(f"/api/jobs/{started['job']}")
+    assert job["state"] == "done", job["error"]
+    _, raw, _ = app.request(f"/out/{job['id']}/{job['config_file']}")
+    assert raw.count(b"direction: -1") == 1
+    assert app.request("/api/mechanisms", b"{}", token=False)[0] == 403
+
+
 def test_repo_config_and_committed_manifest(tmp_path):
     """Started inside a robot repo, it offers that config and reports what moved since the committed model."""
     repo = tmp_path / "repo"

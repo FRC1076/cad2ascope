@@ -18,6 +18,9 @@ import yaml
 
 from cad2ascope import web
 from cad2ascope.build import build
+from cad2ascope.errors import CadError
+from cad2ascope.export import load_export
+from cad2ascope.inspect_cmd import init_text
 from cad2ascope.render import render_folder
 from test_fixtures import FIXTURES, INDEX
 
@@ -74,6 +77,113 @@ def test_new_robot_from_the_export(work):
         "origin_frame": "ascope_origin",
     }
     assert len(job["previews"]) == 5
+
+
+def _wheels(tmp_path) -> Path:
+    """An export with an arm that carries three copies of a wheel, a rail with two stages, and one more slide."""
+
+    def joint(name, kind, parent, child, limits=""):
+        return (
+            f'<link name="{child}"/><joint name="{name}" type="{kind}"><parent link="{parent}"/><child link="{child}"/>'
+            f'<axis xyz="0 0 1"/>{limits}</joint>'
+        )
+
+    slide = '<limit lower="0" upper="0.5" effort="1" velocity="1"/>'
+    urdf = '<robot name="wheels"><link name="root"/>' + "".join(
+        [
+            joint("j_arm", "revolute", "root", "arm", '<limit lower="0" upper="1" effort="1" velocity="1"/>'),
+            joint("j_wheel_1", "continuous", "arm", "a_wheel"),
+            joint("j_wheel", "continuous", "arm", "b_wheel"),
+            joint("j_wheel_2", "continuous", "arm", "c_wheel"),
+            joint("j_rail_1", "prismatic", "root", "rail_1", slide),
+            joint("j_rail_2", "prismatic", "rail_1", "rail_2", slide),
+            joint("j_hook", "prismatic", "root", "hook", slide),
+            joint("spin", "continuous", "root", "spinner"),
+        ]
+    )
+    path = tmp_path / "wheels.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("wheels/urdf/wheels.urdf", urdf + "</robot>")
+    return path
+
+
+def test_mechanisms_lists_the_moving_mates_and_suggests_copies(tmp_path):
+    found = json.loads(web.mechanisms(str(_wheels(tmp_path))))
+    assert {m["joint"]: m["units"] for m in found["mates"]} == {
+        "j_arm": "rad",
+        "j_wheel": "rad",
+        "j_wheel_1": "rad",
+        "j_wheel_2": "rad",
+        "j_rail_1": "m",
+        "j_rail_2": "m",
+        "j_hook": "m",
+    }
+    assert all(m["with"] == "" for m in found["mates"])
+    # The unnumbered copy leads. The rail's stages ride on each other, so they are not suggested.
+    assert found["suggestions"] == [{"name": "j_wheel", "joints": ["j_wheel", "j_wheel_1", "j_wheel_2"]}]
+
+
+def test_mechanisms_gives_cad2ascopes_message(tmp_path):
+    bad = tmp_path / "bad.zip"
+    bad.write_bytes(b"PK nope")
+    assert "not a readable zip" in json.loads(web.mechanisms(str(bad)))["error"]
+
+
+def test_mechanisms_shows_onshape_relations():
+    found = json.loads(web.mechanisms(str(FIXTURES / "coupled.zip")))
+    assert {m["joint"]: m["with"] for m in found["mates"]}["j_elevator_carriage"] == "j_elevator_stage1"
+
+
+def _init(zip_path, links=None) -> dict:
+    with load_export(zip_path) as export:
+        return yaml.safe_load(init_text(export.robot, links=links))
+
+
+def test_linked_mates_share_one_signal(tmp_path):
+    follow = {"with": "j_wheel", "reverse": False}
+    made = _init(_wheels(tmp_path), {"j_wheel_1": follow, "j_wheel_2": {**follow, "reverse": True}})
+    assert list(made["signals"]) == ["arm", "wheel", "hook", "rail_1", "rail_2"]
+    assert made["joints"]["j_wheel"] == made["joints"]["j_wheel_1"] == {"signal": "wheel"}
+    assert made["joints"]["j_wheel_2"] == {"signal": "wheel", "direction": -1}
+
+
+@pytest.mark.parametrize("name", ["coupled", "nested_chain"])
+def test_untouched_choices_give_the_same_config(name):
+    """Sending the page's rows as they first appear changes nothing."""
+    zip_path = FIXTURES / f"{name}.zip"
+    mates = json.loads(web.mechanisms(str(zip_path)))["mates"]
+    with load_export(zip_path) as export:
+        rows = {m["joint"]: {"with": m["with"], "reverse": False} for m in mates}
+        assert init_text(export.robot, links=rows) == init_text(export.robot)
+
+
+def test_a_relation_can_be_unlinked():
+    made = _init(FIXTURES / "coupled.zip", {"j_elevator_carriage": {"with": "", "reverse": False}})
+    assert made["joints"]["j_elevator_carriage"] == {"signal": "elevator_carriage"}
+
+
+@pytest.mark.parametrize(
+    ("links", "words"),
+    [
+        ({"j_wheel": {"with": "j_gone"}}, ["no moving mate named j_gone"]),
+        ({"j_hook": {"with": "j_arm"}}, ["j_hook cannot move with j_arm", "slides", "turns"]),
+        ({"j_wheel_1": {"with": "j_wheel"}, "j_wheel": {"with": "j_arm"}}, ["Set j_wheel_1 to move with j_arm"]),
+    ],
+)
+def test_links_that_cannot_work_are_explained(links, words, tmp_path):
+    with pytest.raises(CadError) as e:
+        _init(_wheels(tmp_path), links)
+    assert all(w in str(e.value) for w in words)
+
+
+def test_new_robot_builds_with_linked_mates(work):
+    links = {"j_elevator_carriage": {"with": "j_elevator_stage1", "reverse": True}}
+    job = json.loads(web.check(str(FIXTURES / "coupled.zip"), "starter", links=json.dumps(links)))
+    assert "error" not in job, job
+    made = yaml.safe_load(web.read(job["config_file"]).decode("utf-8"))
+    assert made["joints"]["j_elevator_carriage"]["direction"] == -1
+    # Both stages only go up from zero, so reversing one leaves them no shared range.
+    assert "leave no range in which" in job["report"]
 
 
 def test_new_robot_without_a_name_uses_the_assembly(work):

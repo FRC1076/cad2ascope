@@ -8,33 +8,39 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
 
 1. **Export from Onshape** as in P2, step 1: configuration `AdvantageScope`, Named Position `ascope_zero`, **URDF**, **GLTF**, **Coarse**. Keep the zip in your Downloads folder.
 2. **Pick the robot's config.** The config is the settings file that says which mates move and what the robot is called. Pick one of these:
-   - **New robot: make a config from the export.** This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
-   - **Upload a robot config**: the robot repo's `cad/advantagescope.yaml`.
+   - **New robot.** cad2ascope makes a config from the export. This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
+   - **Robot with a repo**: upload the robot repo's `cad/advantagescope.yaml`.
    - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
-3. **Choose the export zip**, or drag it onto the page. For a new robot, you can link moving parts first (see below). Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
+3. **Choose the export zip**, or drag it onto the page. For a new robot, review what moves first (see below). Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
 
-   ![The cad2ascope page before a build. New robot is selected, the robot is named Elevator Robot, and the export Main Assembly.zip (20.3 MB) is chosen. Under Moving parts, the mate j_elevator is on its own, with Reverse ticked.](images/p6-before-build.jpg)
+   ![The cad2ascope page before a build. New robot is selected, the robot is named Demo Robot, and the export Demo Robot.zip is chosen. Under Review what moves, 17 mates are listed as 6 mechanisms: a climber, an elevator, an arm, 6 grabber wheels, 4 steering mates and 4 drive wheels.](images/p6-before-build.jpg)
 
-4. **Read the result** as P2, step 4, says. Look at the preview images, the zero-pose check (it must say pass), the warnings and the full report. If the build stops, a red box says what to fix. Look up the message in [P5](P5-troubleshooting.md), fix the problem in Onshape, export again, and build the model again.
+4. **Read the result** as P2, step 4, says. Look at the preview images, the zero-pose check (it must say pass), the warnings and the full report. If the build stops, a box under the build button says what to fix. Look up the message in [P5](P5-troubleshooting.md), fix the problem in Onshape, export again, and build the model again.
 
-   ![The result of a build of Elevator Robot: built in 26 s, the zero-pose check passed, and there are 5 warnings. Under the summary are the buttons to download the model, the config and the sweep log.](images/p6-result.jpg)
+   ![The result of a build of Demo Robot: the robot on a turntable, how long the build took, the zero-pose check, and 4 warnings. Under them are the buttons to download the model and the config, the steps for AdvantageScope, and the sweep log.](images/p6-result.jpg)
 
-   ![The preview images: the robot with every mechanism at zero, then the elevator at its lowest and highest limit, and the start of the full report.](images/p6-previews.jpg)
+   ![The preview images: the robot with every mechanism at zero, then the elevator and the arm, each at its lowest and highest limit.](images/p6-previews.jpg)
 
 5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope installed. Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
 6. **For a new robot**, click **Download the config** and give it to whoever owns the robot code. They edit its signals and ratios, and commit it to the robot repo as `cad/advantagescope.yaml` (P1).
 
-## Link parts that move together
+## Review what moves
 
-One motor often drives several mates, such as the wheels of an intake. For a new robot, the page lists the export's `j_` mates under **Moving parts** after you choose the zip. By default, each mate moves on its own.
+For a new robot, the page lists the robot's mechanisms under **Review what moves** after you choose the zip. A mechanism is one row, however many mates it has. Copies of one mate, such as `j_wheel`, `j_wheel_1` and `j_wheel_2`, share a row. Click a row to open it.
 
-- **To link mates**, find each mate that should follow another one, and pick the other mate under **Moves with**. The linked mates get one signal in the config, so the robot code sets one value for all of them. You can link a mate that turns only to another mate that turns, and a mate that slides only to another mate that slides.
-- **To link copies**, click the button above the list, such as **Link the 8 j_wheel mates**. The page shows it when mates have the same name with different numbers. Do not click it if each one has its own motor, such as the steering of four swerve modules.
+- **Compare it with the CAD.** The row says whether the mechanism slides, turns or spins freely, and how far. Open it to see what it rides on and how many parts move with it. If something is wrong, fix it in Onshape and export again.
+- **Look at the rows marked Check the CAD.** They have a problem to fix in Onshape, such as a mate with no limits.
+- **Answer the rows marked Question.** One motor often drives several copies, such as the wheels of an intake. Click **Yes, move them together** if it does. They get one signal in the config, so the robot code sets one value for all of them. Click **No, each has its own motor** for copies such as the steering of four swerve modules. If you don't answer, each one moves on its own.
+- **To link other mates**, open the row and pick the mate to follow under **Moves with**. You can link a mate that turns only to another mate that turns, and a mate that slides only to another mate that slides.
 - **If a part moves the wrong way**, tick **Reverse** for it. This sets `direction: -1` in the config.
 
-![The Moving parts step for a robot with eight wheels. The mates j_wheel_1 to j_wheel_7 move with j_wheel, and Reverse is ticked for j_wheel_4. The climber, elevator and intake pivot are on their own.](images/p6-moving-parts.jpg)
+Under the list, the page names the mates that will stay still because their names don't start with `j_`.
+
+![Review what moves, with the grabber wheels open. One motor drives all 6, so j_grabber_wheel_1 to j_grabber_wheel_5 move with j_grabber_wheel. Reverse is ticked for j_grabber_wheel_3.](images/p6-moving-parts.jpg)
 
 Linked mates move by the same amount. If they should move by different amounts, set each mate's `ratio` in the config that you download. If you skip this step, you can still make the same changes in the config later.
+
+If you export the same robot again, the page keeps your choices. If you choose another robot's export, they start over. To change something after a build, click **Change the settings**. **Back to the result** returns to the last build until you start a new one.
 
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 

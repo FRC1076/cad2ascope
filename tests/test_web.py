@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -121,6 +122,30 @@ def test_mechanisms_lists_the_moving_mates_and_suggests_copies(tmp_path):
     assert all(m["with"] == "" for m in found["mates"])
     # The unnumbered copy leads. The rail's stages ride on each other, so they are not suggested.
     assert found["suggestions"] == [{"name": "j_wheel", "joints": ["j_wheel", "j_wheel_1", "j_wheel_2"]}]
+
+
+def test_mechanisms_says_what_the_cad_says(tmp_path):
+    """The page shows this next to each mechanism, so a student can compare it with Onshape before building."""
+    found = json.loads(web.mechanisms(str(_wheels(tmp_path))))
+    facts = {m["joint"]: (m["limits"], m["endless"], m["rides_on"]) for m in found["mates"]}
+    assert facts["j_arm"] == ([0, 1], False, "")
+    assert facts["j_wheel"] == facts["j_wheel_2"] == (None, True, "j_arm")
+    assert facts["j_rail_2"] == ([0, 0.5], False, "j_rail_1")
+    assert found["still"] == ["spin"]
+    assert found["robot"]  # with the mates, it tells the page whether this is another robot
+
+    found = json.loads(web.mechanisms(str(FIXTURES / "coupled.zip")))
+    by_joint = {m["joint"]: m for m in found["mates"]}
+    assert by_joint["j_elevator_carriage"]["ratio"] == 1 and by_joint["j_wrist"]["ratio"] is None
+    assert [m["parts"] for m in found["mates"]] == [1, 1, 1]
+
+
+def test_the_result_has_a_picture_that_stays_out_of_the_zip(work):
+    job = json.loads(web.check(str(FIXTURES / "coupled.zip"), "starter"))
+    assert web.read(job["picture"]).startswith(b"\x89PNG")
+    _, data = web.download()
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert not [n for n in z.namelist() if n.startswith("page/")]
 
 
 def test_mechanisms_gives_cad2ascopes_message(tmp_path):
@@ -306,7 +331,11 @@ def test_site_check_page_uses_the_pyodide_engine(tmp_path):
     _build_web().check_page(tmp_path, {"commit": "abc1234"})
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "engine-local.js" not in html and '<script src="static/engine-pyodide.js"></script>' in html
-    for name in ("app.js", "style.css", "engine-pyodide.js", "worker.js"):
+    for name in ("app.js", "mechanisms.js", "theme.css", "style.css", "cover.svg", "engine-pyodide.js", "worker.js"):
+        assert (tmp_path / "static" / name).is_file(), name
+    for name in re.findall(r'(?:src|href)="(static/[^"]+)"', html):
+        assert (tmp_path / name).is_file(), name
+    for name in re.findall(r'url\("([^"]+)"\)', (tmp_path / "static" / "theme.css").read_text(encoding="utf-8")):
         assert (tmp_path / "static" / name).is_file(), name
     info = json.loads((tmp_path / "site-info.json").read_text(encoding="utf-8"))
     for key in ("zip", "config"):
@@ -319,8 +348,6 @@ def test_site_check_page_uses_the_pyodide_engine(tmp_path):
 
 def test_page_ids_used_by_app_js_exist():
     """app.js looks elements up by id; every one it uses must be in index.html, or the page breaks."""
-    import re
-
     static = ROOT / "src" / "cad2ascope" / "app_static"
     js = (static / "app.js").read_text(encoding="utf-8")
     html = (static / "index.html").read_text(encoding="utf-8")

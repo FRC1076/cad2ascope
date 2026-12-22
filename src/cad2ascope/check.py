@@ -10,6 +10,7 @@ thing. It writes only into ``out_dir``, never into a robot repo, and never gener
       advantagescope/Robot_…/    the model: point AdvantageScope's custom assets folder at advantagescope/
       previews/*.png             the preview images, and previews/sweep.wpilog
       report.md                  the report, with the previews section
+      page/turntable.png         the picture at the top of the page's result
 
 The browser page offers the whole folder as one zip (``bundle``), because a web page cannot write a folder.
 """
@@ -31,6 +32,7 @@ from cad2ascope.errors import CadError
 SWEEP_LOG = "previews/sweep.wpilog"  # next to the previews, as in a robot repo
 CONFIG_FILE = "advantagescope.yaml"
 ASSETS = "advantagescope"
+PICTURE = "page/turntable.png"  # only for the page to show, so it is not in the zip
 MODES = ("repo", "text", "starter")
 # The newest time a zip entry can carry is 1980-01-01; fixed, so the same check zips to the same bytes.
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
@@ -64,6 +66,7 @@ class CheckResult:
     sweep_log: str = ""  # relative to out_dir, or "" if there is none
     position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
     config_file: str = ""  # the config used, relative to out_dir, or "" when it is the repo's own file
+    picture: str = ""  # the robot on a turntable, relative to out_dir
 
 
 def run_check(
@@ -140,7 +143,7 @@ def run_check(
         (assets / cfg.robot.folder / "manifest.json").write_bytes(previous_manifest)
 
     result = build(zip_path, config_path, assets, root, progress=stage, sweep_log=out_dir / SWEEP_LOG)
-    rendered = render_folder(result.folder, out_dir / "previews", progress=stage)
+    rendered = render_folder(result.folder, out_dir / "previews", progress=stage, turntable=out_dir / PICTURE)
     report = (
         (result.folder / "report.md").read_text(encoding="utf-8").rstrip()
         + "\n\n"
@@ -162,6 +165,7 @@ def run_check(
         sweep_log=SWEEP_LOG if (out_dir / SWEEP_LOG).is_file() else "",
         position=position,
         config_file=config_file,
+        picture=PICTURE,
     )
 
 
@@ -228,7 +232,7 @@ def bundle(out_dir: Path, result: CheckResult, where: str = "") -> tuple[str, by
         files = sorted(p for p in out_dir.rglob("*") if p.is_file())
         for path in files:
             rel = path.relative_to(out_dir).as_posix()
-            if rel == "README.txt":
+            if rel in ("README.txt", PICTURE):
                 continue
             add(rel, path.read_bytes())
     return f"cad2ascope-{slug}.zip", buf.getvalue()

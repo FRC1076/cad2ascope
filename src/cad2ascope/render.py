@@ -286,16 +286,47 @@ def _moved(meshes: list[Mesh], a: np.ndarray, b: np.ndarray) -> float:
     )
 
 
+def _turntable(points: np.ndarray) -> list[Mesh]:
+    """A turntable for the robot to stand on in the page's picture: white, with a purple edge and a mark every 15 degrees.
+
+    It touches the robot's lowest point, so a part that hangs below the wheels shows up as a gap under them.
+    """
+    low, high = points.min(axis=0), points.max(axis=0)
+    cx, cy = (low[:2] + high[:2]) / 2
+    r = 0.72 * max(float(np.hypot(*(high[:2] - low[:2]))), 1e-3)
+    white, purple, ink = ((1, 1, 1, 1), (0.38, 0.286, 0.58, 1), (0.2, 0.137, 0.353, 1))
+    out = []
+
+    def add(mesh: trimesh.Trimesh, z: float, color: tuple) -> None:
+        mesh.apply_translation((cx, cy, low[2] + z * r))
+        # Rounded, because a circle's points can differ in the last digit between desktop Python and Pyodide.
+        v = np.round(np.asarray(mesh.vertices, dtype=float), 9)
+        out.append(Mesh(v, np.asarray(mesh.faces), np.array(color, dtype=float)))
+
+    add(trimesh.creation.cylinder(radius=r, height=0.03 * r, sections=96), -0.017, white)
+    add(trimesh.creation.cylinder(radius=r, height=0.05 * r, sections=96), -0.057, purple)
+    for deg in range(0, 360, 15):
+        big = deg % 90 == 0
+        length = 0.12 if big else 0.06
+        mark = trimesh.creation.box(extents=(length * r, (0.02 if big else 0.008) * r, 0.002 * r))
+        mark.apply_translation(((0.98 - length / 2) * r, 0, 0))
+        mark.apply_transform(trimesh.transformations.rotation_matrix(math.radians(deg), (0, 0, 1)))
+        add(mark, -0.001, ink)
+    return out
+
+
 def render_folder(
     folder: Path,
     out_dir: Path,
     width: int = 960,
     height: int = 720,
     progress: Callable[[str], None] | None = None,
+    turntable: Path | None = None,
 ) -> RenderResult:
     """Write preview PNGs for a built robot folder and run the zero-pose check (PLAN §10.3 item 2).
 
     ``progress``, if given, is called before each image is drawn (used by `cad2ascope app`).
+    ``turntable``, if given, is where to write one more picture, for the page: the robot at zero on a turntable.
     """
     step = progress or (lambda _msg: None)
     try:
@@ -326,6 +357,12 @@ def render_folder(
     img_zero = render(at(zero), width, height)
     (out_dir / "preview_zero.png").write_bytes(png_bytes(img_zero))
     previews.append(Preview("preview_zero.png", "All mechanisms at zero"))
+    if turntable:
+        step("Drawing the robot on a turntable")
+        robot_meshes = at(zero)
+        floor = _turntable(np.vstack([m.vertices for m in robot_meshes])) if robot_meshes else []
+        turntable.parent.mkdir(parents=True, exist_ok=True)
+        turntable.write_bytes(png_bytes(render(robot_meshes + floor, width, height)))
 
     # §10.3 item 2: with zero poses published the model must look the same as with no poses at all. A joint with a
     # zero offset is meant to sit away from its export pose at code zero, so it is checked at its export pose instead.

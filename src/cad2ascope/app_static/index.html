@@ -1,140 +1,197 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
 <!-- Copyright (c) 2026, The Pioneer Robotics Developers -->
-<html lang="en">
+<html lang="en" data-tool="ascope">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>cad2ascope</title>
+  <title>cad2ascope: Onshape robot to AdvantageScope</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/theme.css">
   <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
-  <header>
-    <h1>cad2ascope</h1>
-    <p class="sub">cad2ascope is a tool for creating AdvantageScope-compatible robot models. It builds a 3D model of your robot from an Onshape export, with preview images and a report. The model is built on this computer. Nothing is uploaded, and no robot code is written.</p>
+  <header class="cover">
+    <nav aria-label="cad2 tools">
+      <span aria-current="page">cad2ascope</span>
+      <a href="https://frc1076.github.io/cad2yaps/">cad2yaps</a>
+    </nav>
+    <div class="spread" id="cover">
+      <div class="words">
+        <h1>cad2<br>ascope</h1>
+        <p>Turn your Onshape robot into a model that moves in AdvantageScope, with preview images and a report.</p>
+        <button type="button" id="back" hidden>Back to the result</button>
+      </div>
+      <figure><img src="static/cover.svg" alt="" width="640" height="482"></figure>
+    </div>
   </header>
 
   <main>
-    <section class="card" id="inputs">
-      <h2><span class="num">1</span> Robot config</h2>
-      <p class="hint">The config says which mates move and what the robot is called.</p>
-      <div class="choices" role="radiogroup" aria-label="Robot config">
-        <label class="choice">
-          <input type="radio" name="config" value="starter" checked>
-          <span><b>New robot: make a config from the export</b><br><small>every <code>j_</code> mate moves; good for a first look, and a start for a new robot repo</small></span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="config" value="text">
-          <span><b>Upload a robot config</b><br><small>a <code>cad/advantagescope.yaml</code> from a robot repo</small></span>
-        </label>
-        <label class="choice" id="choice-list" hidden>
-          <input type="radio" name="config" value="list">
-          <span><b>A robot from the list</b><br><small>its config comes from the robot repo on GitHub</small></span>
-        </label>
-        <label class="choice" id="choice-repo" hidden>
-          <input type="radio" name="config" value="repo">
-          <span><b>This robot repo's config</b><br><small id="repo-robot"></small></span>
-        </label>
-      </div>
-      <select id="robot-list" aria-label="Robot" hidden></select>
-      <label class="field" id="robot-name-row" hidden>Robot name <input type="text" id="robot-name" maxlength="60" placeholder="the assembly's name" autocomplete="off"></label>
-      <input type="file" id="config-file" accept=".yaml,.yml" hidden>
-      <p class="picked" id="config-picked" hidden></p>
-
-      <h2><span class="num">2</span> Onshape export</h2>
-      <p class="hint">In Onshape, right-click the assembly tab and choose Export. Pick URDF, GLTF and Coarse. Then choose the zip file that Onshape downloads.</p>
-      <label class="drop" id="drop">
-        <input type="file" id="zip-file" accept=".zip">
-        <span id="drop-text">Choose the export zip, or drop it here</span>
-      </label>
-      <p class="hint" id="sample-row" hidden>No export handy? <button type="button" class="link" id="sample">Try a small sample robot</button></p>
-
-      <div id="mechanisms" hidden>
-        <h2><span class="num">3</span> Moving parts</h2>
-        <p class="hint" id="mech-status" role="status"></p>
-        <div id="mech-choices" hidden>
-          <p class="hint">These are the mates that move. If one motor drives several of them, link them so that they move together. Tick <b>Reverse</b> for a part that moves the opposite way. You can skip this step.</p>
-          <div id="mech-suggestions"></div>
-          <div class="table"><table>
-            <thead><tr><th>Mate</th><th>How it moves</th><th>Moves with</th><th>Reverse</th></tr></thead>
-            <tbody id="mech-rows"></tbody>
-          </table></div>
-        </div>
-      </div>
-
-      <button id="check" disabled>Build the model</button>
-    </section>
-
-    <section class="card" id="progress" hidden>
-      <div class="spinner" aria-hidden="true"></div>
-      <div>
-        <p id="stage">Starting</p>
-        <p class="hint" id="elapsed"></p>
-      </div>
-    </section>
-
-    <section class="card error" id="error" hidden>
-      <h2>The build stopped</h2>
-      <p id="error-text"></p>
-      <p class="hint">Fix the problem in Onshape or in the config. Then export again and build the model again. The troubleshooting sheet, <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P5-troubleshooting.md" target="_blank" rel="noopener">P5: troubleshooting</a>, explains each message.</p>
-    </section>
-
-    <section id="result" hidden>
-      <div class="card summary">
-        <h2 id="result-title"></h2>
-        <ul id="facts"></ul>
-        <div class="assets" id="download" hidden>
-          <p>To see it in AdvantageScope: download the zip and unzip it. Then <b>App &gt; Use Custom Assets Folder</b>, pick the <code>advantagescope</code> folder from the zip, and choose the robot in a 3D Field tab. The zip also holds the previews, the report, the sweep log and the config. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> gives every step.</p>
-          <div class="path-row">
-            <button id="download-all" type="button">Download the model (zip)</button>
-            <span class="hint" id="download-status" role="status"></span>
+    <div class="page" id="inputs">
+      <section class="step first">
+        <div class="number" aria-hidden="true">1</div>
+        <div class="words">
+          <h2>Say which robot this is</h2>
+          <p>The config says which mates move and what the robot is called.</p>
+          <div class="choices" role="radiogroup" aria-label="Robot config">
+            <label class="choice" id="choice-repo" hidden>
+              <input type="radio" name="config" value="repo">
+              <span><b>This robot repo's config.</b> <span id="repo-robot"></span></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="config" value="starter" checked>
+              <span><b>New robot.</b> cad2ascope makes a config from the export. It's also good for a first look.</span>
+            </label>
+            <label class="choice" id="choice-list" hidden>
+              <input type="radio" name="config" value="list">
+              <span><b>A robot from the list.</b> Its config comes from the robot repo on GitHub.</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="config" value="text">
+              <span><b>Robot with a repo.</b> Upload its <code>cad/advantagescope.yaml</code>.</span>
+            </label>
           </div>
         </div>
-        <div class="assets" id="local-assets">
-          <p>To see it in AdvantageScope: <b>App &gt; Use Custom Assets Folder</b>, then pick this folder and choose the robot in a 3D Field tab. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> gives every step.</p>
-          <div class="path-row">
-            <code id="assets-path"></code>
-            <button class="secondary" id="copy-path">Copy</button>
-            <button class="secondary" id="open-folder" hidden>Open folder</button>
+        <div class="panel">
+          <label class="field" id="robot-name-row">Robot name
+            <input type="text" id="robot-name" maxlength="60" placeholder="the assembly's name" autocomplete="off">
+          </label>
+          <select id="robot-list" aria-label="Robot" hidden></select>
+          <input type="file" id="config-file" accept=".yaml,.yml" aria-label="Robot config file" hidden>
+          <p id="config-picked" hidden></p>
+          <p id="config-repo" hidden>The page uses the config in the folder where the app was started.</p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="number" aria-hidden="true">2</div>
+        <div class="words">
+          <h2>Export from Onshape</h2>
+          <p>Right-click the assembly tab and choose Export. Match the three settings in the picture, then bring the zip here.</p>
+          <label class="drop" id="drop">
+            <input type="file" id="zip-file" accept=".zip">
+            <span id="drop-text">Drop the export zip here, or choose it</span>
+          </label>
+          <p class="small" id="sample-row" hidden>No export handy? <button type="button" class="text" id="sample">Try a small sample robot</button></p>
+        </div>
+        <div class="panel">
+          <dl class="export-dialog"><dt>Format</dt><dd>URDF</dd><dt>Meshes</dt><dd>GLTF</dd><dt>Resolution</dt><dd>Coarse</dd></dl>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="number" aria-hidden="true">3</div>
+        <div class="words wide">
+          <h2>Review what moves</h2>
+          <p id="mech-hint">Every mate whose name starts with <code>j_</code> moves. Open a mechanism to compare it with the CAD, link mates that one motor drives, or reverse one that moves the opposite way. You can skip this step.</p>
+          <p id="mech-status" role="status"></p>
+          <div class="mechanisms" id="mechanisms" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <button class="go" id="check" type="button" disabled>Build the model <small id="check-hint"></small></button>
+
+    <section class="page" id="progress" hidden>
+      <div class="working">
+        <p class="stage" id="stage" role="status">Starting</p>
+        <progress aria-label="Building"></progress>
+        <p id="elapsed"></p>
+      </div>
+    </section>
+
+    <section class="page" id="error" role="alert" hidden>
+      <div class="stopped"><div>
+        <h2>The build stopped</h2>
+        <p class="message" id="error-text"></p>
+        <p>Fix the problem in Onshape or in the config. Then export again and build the model again. The troubleshooting sheet, <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P5-troubleshooting.md" target="_blank" rel="noopener">P5: troubleshooting</a>, explains each message.</p>
+      </div></div>
+    </section>
+
+    <div class="page" id="result" hidden>
+      <section class="band">
+        <div class="spread">
+          <div class="words">
+            <h2 id="result-title" tabindex="-1"></h2>
+            <ul id="facts"></ul>
+            <div class="actions">
+              <button type="button" class="main" id="download-all" hidden>Download the model (zip)</button>
+              <a class="button" id="config-link" download="advantagescope.yaml" hidden>Download the config</a>
+              <button type="button" id="again">Change the settings</button>
+            </div>
+            <p id="download-status" role="status"></p>
           </div>
+          <figure><img class="picture" id="picture" width="960" height="720" alt=""></figure>
         </div>
-        <div class="assets" id="config-out" hidden>
-          <p id="config-out-text">cad2ascope made a config for this robot from the export. To start a robot repo with it, download it and edit its signals and ratios to match the robot code. Then commit it as <code>cad/advantagescope.yaml</code>.</p>
-          <div class="path-row"><a class="button secondary" id="config-link" download="advantagescope.yaml">Download the config</a></div>
+      </section>
+
+      <section class="step first">
+        <div class="words">
+          <h2>See it in AdvantageScope</h2>
+          <ol class="steps" id="download" hidden>
+            <li>Download the zip and unzip it. It also holds the previews, the report, the sweep log and the config.</li>
+            <li>In AdvantageScope, choose <b>App &gt; Use Custom Assets Folder</b> and pick the <code>advantagescope</code> folder from the zip.</li>
+            <li>Open a 3D Field tab and choose the robot.</li>
+          </ol>
+          <div id="local-assets" hidden>
+            <ol class="steps">
+              <li>In AdvantageScope, choose <b>App &gt; Use Custom Assets Folder</b> and pick this folder.</li>
+              <li>Open a 3D Field tab and choose the robot.</li>
+            </ol>
+            <div class="actions">
+              <code class="path" id="assets-path"></code>
+              <button type="button" id="copy-path">Copy</button>
+              <button type="button" id="open-folder" hidden>Open folder</button>
+            </div>
+          </div>
+          <p><a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> gives every step.</p>
+          <p id="config-out" hidden>cad2ascope made a config for this robot from the export. To start a robot repo with it, download it and edit its signals and ratios to match the robot code. Then commit it as <code>cad/advantagescope.yaml</code>.</p>
         </div>
-        <div class="sweep" id="sweep" hidden>
-          <p id="sweep-text">To watch every mechanism move without robot code, open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> explains the rest.</p>
-          <p id="sweep-text-zip" hidden>To watch every mechanism move without robot code, download the sweep log (it is in the zip too) and open it in AdvantageScope (<b>File &gt; Open Log(s)...</b>), with the zip's <code>advantagescope</code> folder as the custom assets folder. <a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md" target="_blank" rel="noopener">P7: see the robot model in AdvantageScope</a> explains the rest.</p>
+        <div class="panel" id="sweep" hidden>
+          <h3>Watch every mechanism move</h3>
+          <p id="sweep-text">No robot code is needed. Open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with this folder as the custom assets folder.</p>
+          <p id="sweep-text-zip" hidden>No robot code is needed. Open the sweep log in AdvantageScope (<b>File &gt; Open Log(s)...</b>) with the zip's <code>advantagescope</code> folder as the custom assets folder. The log is in the zip too.</p>
           <div class="position-row">
-            <label>X (m) <input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
-            <label>Y (m) <input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>
-            <label>Heading (°) <input type="number" id="pos-heading" step="15" inputmode="decimal"></label>
+            <label>X (m)<input type="number" id="pos-x" step="0.1" inputmode="decimal"></label>
+            <label>Y (m)<input type="number" id="pos-y" step="0.1" inputmode="decimal"></label>
+            <label>Heading (°)<input type="number" id="pos-heading" step="15" inputmode="decimal"></label>
           </div>
-          <p class="hint">Where the robot sits on the field: X and Y from the blue corner, or from the center on an FTC field. It starts at the center, heading 0. Change a box to write the log again; the model is not rebuilt.</p>
-          <div class="path-row">
+          <p class="small">Where the robot sits on the field: X and Y from the blue corner, or from the center on an FTC field. Change a box to write the log again; the model is not rebuilt.</p>
+          <div class="actions">
             <a class="button" id="sweep-link" download="sweep.wpilog">Download sweep log</a>
             <button id="drive" type="button">Drive</button>
             <label class="check" id="drive-record-label"><input type="checkbox" id="drive-record"> Record this drive</label>
-            <span class="hint" id="sweep-status" role="status"></span>
           </div>
-          <p class="hint drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (<a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a>).</p>
-          <p class="hint" id="drive-install" hidden>Driving needs the drive extra on this computer. A mentor starts the app this way once, and the desktop shortcut can use the same command: <code id="drive-install-command"></code></p>
-          <div class="path-row">
-            <span class="hint" id="drive-status" role="status"></span>
-            <a class="button secondary" id="drive-record-link" download="drive.wpilog" hidden>Download the recording</a>
+          <p id="sweep-status" role="status"></p>
+          <p class="small drive-help">Drive opens a small window: drive the robot around the field with a gamepad or the keyboard, starting where the boxes say. In AdvantageScope choose <b>File &gt; Connect to Simulator</b>, and set up the 3D Field as for the sweep log (<a href="https://github.com/FRC1076/cad2ascope/blob/main/templates/robot-repo/docs/robot-model/P4-view-model.md" target="_blank" rel="noopener">P4: view the model in AdvantageScope</a>).</p>
+          <p class="small" id="drive-install" hidden>Driving needs the drive extra on this computer. A mentor starts the app this way once, and the desktop shortcut can use the same command: <code id="drive-install-command"></code></p>
+          <div class="actions">
+            <span id="drive-status" role="status"></span>
+            <a class="button" id="drive-record-link" download="drive.wpilog" hidden>Download the recording</a>
           </div>
         </div>
-      </div>
-      <div class="previews" id="previews"></div>
-      <details class="card" open>
-        <summary>Full report</summary>
-        <div id="report" class="report"></div>
-      </details>
-    </section>
+      </section>
+
+      <section class="whole">
+        <h2>Check each mechanism at its limits</h2>
+        <div class="previews" id="previews"></div>
+      </section>
+      <section class="whole">
+        <details open>
+          <summary>Full report</summary>
+          <div id="report" class="report"></div>
+        </details>
+      </section>
+    </div>
   </main>
 
-  <footer>cad2ascope <span id="version"></span>. <span id="footer-text">Runs only on this computer. Close this tab and stop the app in its window when you are done.</span></footer>
+  <footer class="foot">
+    <span>Your CAD stays on this computer. Nothing is uploaded, and no robot code is written.</span>
+    <span>Built by FRC Team 1076 | PiHi Samurai</span>
+    <span>cad2ascope <span id="version"></span>. <span id="footer-text">Close this tab and stop the app in its window when you are done.</span></span>
+  </footer>
 
+  <script src="static/mechanisms.js"></script>
   <script src="static/engine-local.js"></script>
   <script src="static/app.js"></script>
 </body>

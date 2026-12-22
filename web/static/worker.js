@@ -96,7 +96,7 @@ onmessage = async (e) => {
         try { py.FS.unlink(zipPath); } catch (_) { /* already gone */ }
       }
       const files = {};
-      for (const rel of [...job.previews.map((p) => p.file), job.sweep_log, job.config_file].filter(Boolean)) {
+      for (const rel of [...job.previews.map((p) => p.file), job.sweep_log, job.config_file, job.picture].filter(Boolean)) {
         files[rel] = readFile(web, rel);
       }
       postMessage({ id: msg.id, type: "done", job, files });

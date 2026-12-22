@@ -127,7 +127,7 @@ def sweep_markdown(sweep: SweepLog | None, link_base: str) -> str:
         "",
         f"[sweep.wpilog]({base}sweep.wpilog): open it in AdvantageScope to watch every mechanism move through its "
         "range, with no robot code. The robot spins once in place at the center of the field, then each mechanism "
-        "moves on its own, then all together. Procedure P4 says how to open it.",
+        "moves on its own, one at a time. Procedure P4 says how to open it.",
     ]
     if sweep is not None:
         lines += ["", f"It is {sweep.duration_s:g} seconds long."]

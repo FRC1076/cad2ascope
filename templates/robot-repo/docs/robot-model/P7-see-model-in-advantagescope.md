@@ -45,7 +45,7 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 ## Part F. Watch the mechanisms move
 
 1. Click the play button, or drag along the timeline at the top of the tab.
-2. The sweep log is about 20 seconds long. The robot turns once in place at the center of the field. Then each mechanism moves from its lowest limit to its highest limit, one at a time, and then all together.
+2. The sweep log lasts 10 seconds, plus 4 seconds for each signal in the config. The robot turns once in place at the center of the field. Then each mechanism moves from its lowest limit to its highest limit, one at a time. Parts that share a signal move together.
 
    ![The sweep of a robot with one elevator: the robot turns once, then the elevator carriage rises to the top of the mast and comes back down.](images/sweep-elevator-robot.gif)
 

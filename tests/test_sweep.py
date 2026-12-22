@@ -138,10 +138,17 @@ def test_each_signal_reaches_its_limits(name, folders):
 def test_timing_matches_the_plan(folders):
     manifest = read_manifest(folders["coupled"])  # two signals
     log = sweep_log(manifest)
-    assert log.duration_s == 1 + 8 + 4 + 4 + 4 + 1
+    assert log.duration_s == 1 + 8 + 4 + 4 + 1
     steps = timeline(manifest)
     assert all(b[0] - a[0] == STEP_US for a, b in zip(steps, steps[1:], strict=False))
     assert log.records == 4 + len(steps) * (2 + len(manifest["signals"]))
+
+
+@pytest.mark.parametrize("name", VALID)
+def test_signals_never_move_at_the_same_time(name, folders):
+    values = [v for _, _, v in timeline(read_manifest(folders[name]))]
+    for a, b in zip(values, values[1:], strict=False):
+        assert sum(x != y for x, y in zip(a, b, strict=True)) <= 1
 
 
 def test_spin_turns_once_counterclockwise_and_nothing_else_moves(folders):

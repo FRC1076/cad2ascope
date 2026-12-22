@@ -10,8 +10,10 @@ It is built from manifest.json alone, with the same kinematics as the previews a
 2. spin the robot one full turn counterclockwise in place over 8 s, mechanisms still;
 3. each signal on its own, in manifest order, over 4 s: export pose, lowest limit, highest limit, export pose
    (a rotating joint with no limits makes one full turn; a sliding joint with no limits stays put);
-4. all signals together, the same way;
-5. hold the export pose for 1 s.
+4. hold the export pose for 1 s.
+
+Signals never move at the same time: a pose with every mechanism at a limit is one the robot may never reach
+(DECISIONS #23).
 
 Entries: RobotPose (struct:Pose3d), ComponentPoses (struct:Pose3d[], in config.json's component order) and
 Signals/<name> (double), plus the four Pose3d schemas.
@@ -199,13 +201,8 @@ def timeline(manifest: dict, notes: list[str] | None = None) -> list[tuple[int, 
 
         return f
 
-    def together(u):
-        return 0.0, [m(u) for m in motions]
-
     phases: list[tuple[int, Callable]] = [(HOLD_US, hold), (SPIN_US, spin)]
     phases += [(MOTION_US, one(i)) for i in range(n)]
-    if n:
-        phases.append((MOTION_US, together))
     phases.append((HOLD_US, hold))
 
     steps = []

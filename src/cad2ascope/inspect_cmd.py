@@ -91,30 +91,123 @@ def _signal_name(joint_name: str) -> str:
     return s
 
 
-def init_text(robot: Robot, name: str | None = None, folder: str | None = None, onshape_url: str | None = None) -> str:
-    """A starter cad/advantagescope.yaml with one entry per movable j_ mate. Validates against the schema."""
+def _listed(robot: Robot) -> list[Joint]:
+    """The mates a new config lists: those that can move and are named j_..., in component order."""
+    return [j for j in robot.walk() if j.movable and re.fullmatch(r"j_[A-Za-z0-9_]+", j.name)]
+
+
+def _units(j: Joint) -> str:
+    return "m" if j.type == "prismatic" else "rad"
+
+
+def _relation_leaders(listed: list[Joint]) -> dict[str, str]:
+    """Joint -> the joint whose signal it shares because of an Onshape relation. A joint on its own is not in it.
+
+    A relation between a slide and a turn (a rack and pinion) is left out: one signal has one unit."""
+    leader: dict[str, str] = {}
+    units: dict[str, str] = {}
+    for j in listed:
+        if j.mimic and units.get(j.mimic.joint) == _units(j):
+            leader[j.name] = leader.get(j.mimic.joint, j.mimic.joint)
+        units[j.name] = _units(j)
+    return leader
+
+
+def mechanisms(robot: Robot) -> dict:
+    """What the page's "Moving parts" step shows (docs/design-history/link-mechanisms-plan.md).
+
+    ``mates``: each j_ mate that can move, as {joint, units, with}, where ``with`` is the joint an Onshape relation
+    links it to, or "". ``suggestions``: groups that look like copies of one mechanism, as {name, joints}. Onshape
+    numbers copies j_wheel, j_wheel_1, j_wheel_2. A group in which one part rides on another is left out: those are
+    stages, which usually need ratios.
+    """
+    listed = _listed(robot)
+    related = _relation_leaders(listed)
+    groups: dict[tuple[str, str], list[Joint]] = {}
+    for j in listed:
+        groups.setdefault((re.sub(r"_\d+$", "", j.name), _units(j)), []).append(j)
+    suggestions = []
+    for (base, _), members in groups.items():
+        stacked = any(b.child in robot.subtree_links(a.child) for a in members for b in members if a is not b)
+        if len(members) > 1 and not stacked and not any(j.name in related for j in members):
+            members = sorted(members, key=lambda j: j.name != base)  # the unnumbered one leads and names the signal
+            suggestions.append({"name": base, "joints": [j.name for j in members]})
+    return {
+        "mates": [{"joint": j.name, "units": _units(j), "with": related.get(j.name, "")} for j in listed],
+        "suggestions": suggestions,
+    }
+
+
+def _check_links(listed: list[Joint], links: dict) -> tuple[dict[str, str], set[str]]:
+    """(joint -> the joint it moves with, joints that move in reverse) from the page's choices, checked."""
+    by_name = {j.name: j for j in listed}
+    leader = _relation_leaders(listed)
+    reverse: set[str] = set()
+    for name, link in links.items():
+        other = str(link.get("with") or "")
+        for n in (name, other):
+            if n and n not in by_name:
+                raise CadError(
+                    f"The export has no moving mate named {n}, so it cannot be linked. Choose the export again, "
+                    "then link the moving parts again."
+                )
+        if link.get("reverse"):
+            reverse.add(name)
+        leader.pop(name, None)
+        if other and other != name:
+            leader[name] = other
+    for name, other in leader.items():
+        if other in leader:
+            raise CadError(
+                f"{name} is set to move with {other}, but {other} moves with {leader[other]}. "
+                f"Set {name} to move with {leader[other]} instead."
+            )
+        if _units(by_name[name]) != _units(by_name[other]):
+            raise CadError(
+                f"{name} cannot move with {other}, because one slides and the other turns. "
+                "Link only mates that move the same way."
+            )
+    return leader, reverse
+
+
+def init_text(
+    robot: Robot,
+    name: str | None = None,
+    folder: str | None = None,
+    onshape_url: str | None = None,
+    links: dict | None = None,
+) -> str:
+    """A starter cad/advantagescope.yaml with one entry per movable j_ mate. Validates against the schema.
+
+    ``links`` holds the page's choices, {joint: {"with": another joint or "", "reverse": bool}}. Linked joints share
+    the other joint's signal. A joint it leaves out keeps what the export says.
+    """
     name = name or robot.name
     folder = folder or "Robot_" + (re.sub(r"[^A-Za-z0-9_\-]", "_", name).strip("_") or "robot")
-    movable = [j for j in robot.walk() if j.movable]
-    listed = [j for j in movable if re.fullmatch(r"j_[A-Za-z0-9_]+", j.name)]
-    others = [j for j in movable if j not in listed]
-    listed_names = {j.name for j in listed}
+    listed = _listed(robot)
+    others = [j for j in robot.walk() if j.movable and j not in listed]
+    leader, reverse = _check_links(listed, links or {})
 
     signal_of: dict[str, str] = {}
     signals: dict[str, str] = {}
+    for j in listed:
+        if j.name in leader:
+            continue
+        sig = _signal_name(j.name)
+        if sig in signals:
+            sig = f"{sig}_{len(signals)}"
+        signals[sig] = _units(j)
+        signal_of[j.name] = sig
     joints_lines = []
     for j in listed:
-        if j.mimic and j.mimic.joint in listed_names and j.mimic.joint in signal_of:
-            sig = signal_of[j.mimic.joint]
+        sig = signal_of[leader.get(j.name, j.name)]
+        extra, note = "", ""
+        # A relation's ratio still holds when both of its joints ended up on one signal.
+        if j.mimic and j.name in leader and leader[j.name] == leader.get(j.mimic.joint, j.mimic.joint):
             extra = f", ratio: {j.mimic.multiplier:g}"
             note = f"  # from the Onshape relation with {j.mimic.joint}; each ratio is against the part this joint is mated to"
-        else:
-            sig = _signal_name(j.name)
-            if sig in signals:
-                sig = f"{sig}_{len(signals)}"
-            signals[sig] = "m" if j.type == "prismatic" else "rad"
-            extra, note = "", ""
-        signal_of[j.name] = sig
+        if j.name in reverse:
+            extra += ", direction: -1"
         joints_lines.append(f"  {j.name}: {{signal: {sig}{extra}}}{note}")
 
     out = [

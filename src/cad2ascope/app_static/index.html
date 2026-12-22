@@ -49,6 +49,19 @@
       </label>
       <p class="hint" id="sample-row" hidden>No export handy? <button type="button" class="link" id="sample">Try a small sample robot</button></p>
 
+      <div id="mechanisms" hidden>
+        <h2><span class="num">3</span> Moving parts</h2>
+        <p class="hint" id="mech-status" role="status"></p>
+        <div id="mech-choices" hidden>
+          <p class="hint">These are the mates that move. If one motor drives several of them, link them so that they move together. Tick <b>Reverse</b> for a part that moves the opposite way. You can skip this step.</p>
+          <div id="mech-suggestions"></div>
+          <div class="table"><table>
+            <thead><tr><th>Mate</th><th>How it moves</th><th>Moves with</th><th>Reverse</th></tr></thead>
+            <tbody id="mech-rows"></tbody>
+          </table></div>
+        </div>
+      </div>
+
       <button id="check" disabled>Build the model</button>
     </section>
 

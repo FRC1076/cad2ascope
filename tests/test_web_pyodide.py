@@ -49,6 +49,8 @@ def _jobs() -> list[dict]:
         for n in VALID
     ]
     jobs.append({"zip": str(FIXTURES / "nested_chain.zip"), "mode": "starter", "robot_name": "Browser Bot"})
+    links = {"j_elevator_carriage": {"with": "", "reverse": True}}
+    jobs.append({"zip": str(FIXTURES / "coupled.zip"), "mode": "starter", "links": json.dumps(links)})
     jobs.append({"zip": str(FIXTURES / "invalid_two_parents.zip"), "mode": "starter"})
     return jobs
 
@@ -59,7 +61,15 @@ def _native(job: dict, work: Path) -> dict:
         zip_in = work / "in" / Path(job["zip"]).name
         zip_in.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(job["zip"], zip_in)
-        out = json.loads(web.check(str(zip_in), job["mode"], job.get("config_text", ""), job.get("robot_name", "")))
+        out = json.loads(
+            web.check(
+                str(zip_in),
+                job["mode"],
+                job.get("config_text", ""),
+                job.get("robot_name", ""),
+                links=job.get("links", ""),
+            )
+        )
         if "error" in out:
             return {"error": out["error"]}
         files = {
@@ -93,7 +103,7 @@ def test_runs_in_pyodides_python(browser):
     assert browser["python"].startswith("3.")
 
 
-@pytest.mark.parametrize("i", range(len(_jobs())), ids=[*VALID, "starter", "invalid"])
+@pytest.mark.parametrize("i", range(len(_jobs())), ids=[*VALID, "starter", "linked", "invalid"])
 def test_browser_matches_native(i, browser, tmp_path):
     """Every file the browser writes matches native Python byte for byte, and errors read the same."""
     job = _jobs()[i]

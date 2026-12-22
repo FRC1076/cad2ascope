@@ -28,7 +28,7 @@ signals:
   wrist:    {units: rad}
 ```
 
-The robot code sends each signal with `visualizer.set(Signal.ELEVATOR, value)`. Several joints can use the same signal, for example the stages of an elevator that one motor drives.
+The robot code sends each signal with `visualizer.set(Signal.ELEVATOR, value)`. Several joints can use the same signal, for example the stages of an elevator that one motor drives. For a new robot, you can link mates to one signal on the cad2ascope page before it makes the config.
 
 ## `joints`
 

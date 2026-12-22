@@ -54,6 +54,25 @@ class Component:
         return f"model_{self.index}.glb"
 
 
+def _warn_no_shared_range(components: list[Component], warnings: Warnings) -> None:
+    """Joints on one signal move only where all of their limits allow it. Warn when that leaves no range at all."""
+    by_signal: dict[str, list[tuple[str, float, float]]] = {}
+    for comp in components:
+        j, c = comp.joint, comp.config
+        if j.type == "continuous" or j.lower is None or j.upper is None or j.lower >= j.upper:
+            continue
+        offset = math.radians(c.zero_offset_deg or 0.0) + (c.zero_offset_m or 0.0)  # only one of the two is set
+        a, b = sorted(limit / (c.direction * c.ratio) + offset for limit in (j.lower, j.upper))
+        by_signal.setdefault(c.signal, []).append((j.name, a, b))
+    for sig, ranges in by_signal.items():
+        if len(ranges) > 1 and max(r[1] for r in ranges) >= min(r[2] for r in ranges) - 1e-9:
+            warnings.add(
+                f"{', '.join(r[0] for r in ranges)} share the signal {sig}, but their mate limits leave no range in which "
+                "they can all move. If one of them moves the opposite way in Onshape, change its direction in the "
+                "config (Reverse on the cad2ascope page). Otherwise fix the mate limits in Onshape."
+            )
+
+
 @dataclass
 class Model:
     """Everything the writers and code generator need, in robot frame."""
@@ -279,6 +298,8 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
                 f"{j.name} was exported outside its own mate limits. Put the robot in the ascope_zero position before "
                 "creating the Version: the ascope_zero Named Position is where the robot code calls every mechanism zero."
             )
+
+    _warn_no_shared_range(components, warnings)
 
     if not components:
         warnings.add(f"No joints are listed in {cfg.source}, so the whole robot is one solid model.")

@@ -26,6 +26,8 @@
     $("config-picked").hidden = mode !== "text" || !configText;
     $("robot-list").hidden = mode !== "list";
     $("robot-name-row").hidden = mode !== "starter";
+    if (mode === "starter" && zipFile && listedZip !== zipFile) listMechanisms();
+    $("mechanisms").hidden = mode !== "starter" || !zipFile;
     const ready = zipFile && mode && (mode !== "text" || configText) && (mode !== "list" || $("robot-list").value !== "");
     $("check").disabled = !ready;
   }
@@ -70,6 +72,103 @@
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
   drop.addEventListener("drop", (e) => { e.preventDefault(); setZip(e.dataTransfer.files[0]); });
 
+  // ---------------------------------------------------------------------------------------------- moving parts
+  // For a new robot, the page lists the export's j_ mates, so the student can link the ones that move together before
+  // the config is made (docs/design-history/link-mechanisms-plan.md).
+  let listedZip = null; // the export whose mates are listed, or being listed
+  let mates = []; // [{ joint, units, with }]: `with` is the mate it moves with, or ""
+  let reversed = new Set();
+  let suggestions = [];
+
+  async function listMechanisms() {
+    const zip = zipFile;
+    listedZip = zip;
+    // A new export of the same robot keeps the choices made for mates that are still there.
+    const before = new Map(mates.map((m) => [m.joint, m]));
+    $("mech-choices").hidden = true;
+    $("mech-status").hidden = false;
+    $("mech-status").textContent = "Reading the moving parts from the export. You can build without waiting.";
+    try {
+      const found = await engine.mechanisms(zip);
+      if (listedZip !== zip) return; // another export was chosen meanwhile
+      const units = new Map(found.mates.map((m) => [m.joint, m.units]));
+      mates = found.mates.map((m) => {
+        const old = before.get(m.joint);
+        return old && old.units === m.units && (!old.with || units.get(old.with) === m.units) ? { ...m, with: old.with } : m;
+      });
+      reversed = new Set([...reversed].filter((j) => units.has(j)));
+      suggestions = found.suggestions;
+      $("mech-status").textContent = mates.length ? "" : "No mates move. Name a mate j_ and the mechanism, for example j_arm, to make it move.";
+      $("mech-status").hidden = mates.length > 0;
+      $("mech-choices").hidden = !mates.length;
+      showMates();
+    } catch (e) {
+      if (listedZip !== zip) return;
+      mates = [];
+      suggestions = [];
+      $("mech-status").textContent = e.message;
+    }
+  }
+
+  const mate = (joint) => mates.find((m) => m.joint === joint);
+
+  function moveWith(joint, other) {
+    mate(joint).with = other;
+    // The mates that moved with this one now move with the mate it joined, so nothing follows a follower.
+    if (other) mates.forEach((m) => { if (m.with === joint) m.with = other; });
+  }
+
+  function showMates() {
+    $("mech-suggestions").replaceChildren(...suggestions.map((s) => {
+      const [first, ...rest] = s.joints;
+      const linked = rest.every((j) => mate(j).with === first);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "secondary";
+      b.textContent = `${linked ? "Unlink" : "Link"} the ${s.joints.length} ${s.name} mates`;
+      b.addEventListener("click", () => {
+        moveWith(first, "");
+        rest.forEach((j) => moveWith(j, linked ? "" : first));
+        showMates();
+        const again = $("mech-suggestions").children[suggestions.indexOf(s)];
+        if (again) again.focus();
+      });
+      return b;
+    }));
+    $("mech-rows").replaceChildren(...mates.map((m) => {
+      const row = document.createElement("tr");
+      const cell = (child) => { const td = document.createElement("td"); td.append(child); row.append(td); };
+      const name = document.createElement("code");
+      name.textContent = m.joint;
+      cell(name);
+      cell(m.units === "m" ? "slides" : "turns");
+      const pick = document.createElement("select");
+      pick.setAttribute("aria-label", `${m.joint} moves with`);
+      const leaders = mates.filter((o) => o !== m && !o.with && o.units === m.units);
+      pick.replaceChildren(new Option("On its own", ""), ...leaders.map((o) => new Option(o.joint, o.joint)));
+      pick.value = m.with;
+      pick.addEventListener("change", () => {
+        moveWith(m.joint, pick.value);
+        showMates();
+        document.querySelector(`#mech-rows select[aria-label="${m.joint} moves with"]`).focus();
+      });
+      cell(pick);
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = reversed.has(m.joint);
+      box.setAttribute("aria-label", `Reverse ${m.joint}`);
+      box.addEventListener("change", () => (box.checked ? reversed.add(m.joint) : reversed.delete(m.joint)));
+      cell(box);
+      return row;
+    }));
+  }
+
+  // The choices as the engine takes them, or null if the mates are not listed (then the export decides).
+  function chosenLinks() {
+    if (configMode() !== "starter" || listedZip !== zipFile || $("mech-choices").hidden) return null;
+    return Object.fromEntries(mates.map((m) => [m.joint, { with: m.with, reverse: reversed.has(m.joint) }]));
+  }
+
   // ---------------------------------------------------------------------------------------------- check
   $("check").addEventListener("click", async () => {
     $("check").disabled = true;
@@ -78,7 +177,7 @@
     $("progress").hidden = false;
     try {
       const mode = configMode();
-      const options = { robotName: $("robot-name").value.trim(), robot: robots[Number($("robot-list").value)] };
+      const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), robot: robots[Number($("robot-list").value)] };
       const job = await engine.check(zipFile, mode, configText, (stage, seconds) => {
         $("stage").textContent = stage || "Working";
         $("elapsed").textContent = seconds ? `${Math.round(seconds)} s so far. ${info.time_hint || "A big robot takes about a minute."}` : "";

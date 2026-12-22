@@ -88,6 +88,7 @@
     return u;
   }
 
+  const safeName = (file) => file.name.replace(/[^A-Za-z0-9 ._()\-]/g, "_") || "export.zip";
   const typeOf = (rel) => (rel.endsWith(".png") ? "image/png" : rel.endsWith(".yaml") ? "text/yaml" : "application/octet-stream");
 
   window.cad2ascopeEngine = {
@@ -119,6 +120,11 @@
       return { file: new File([zip], s.sample.zip.split("/").pop(), { type: "application/zip" }), configText: config, configName: s.sample.name };
     },
 
+    async mechanisms(zipFile) {
+      const zip = await zipFile.arrayBuffer();
+      return (await send("mechanisms", { zip, zipName: safeName(zipFile) }, null, [zip])).found;
+    },
+
     async check(zipFile, configMode, configText, onStage, options = {}) {
       const t0 = performance.now();
       const stage = (text) => onStage(text, (performance.now() - t0) / 1000);
@@ -136,8 +142,9 @@
       const transfer = [zip];
       if (previousManifest) transfer.push(previousManifest);
       const res = await send("check", {
-        zip, zipName: zipFile.name.replace(/[^A-Za-z0-9 ._()\-]/g, "_") || "export.zip",
+        zip, zipName: safeName(zipFile),
         mode, configText, robotName: options.robotName || "", previousManifest,
+        links: options.links ? JSON.stringify(options.links) : "",
       }, stage, transfer);
       const job = res.job;
       const urls = {};

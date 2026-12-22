@@ -195,7 +195,13 @@ class AppState:
 
 
 def run_job(
-    state: AppState, job: Job, zip_path: Path, config_mode: str, config_text: str, robot_name: str = ""
+    state: AppState,
+    job: Job,
+    zip_path: Path,
+    config_mode: str,
+    config_text: str,
+    robot_name: str = "",
+    links: dict | None = None,
 ) -> None:
     """Build, render and write report.md in the job folder. Errors end up in job.error for the page to show."""
     from cad2ascope.check import run_check
@@ -213,6 +219,7 @@ def run_job(
                 repo_config=state.config,
                 repo_root=state.repo_root,
                 robot_name=robot_name,
+                links=links,
                 baseline_note=" Start the app inside the robot repo to include it.",
                 progress=stage,
             )
@@ -335,6 +342,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "Bad request."}, 400)
         if path == "/api/check":
             return self._check(body)
+        if path == "/api/mechanisms":
+            return self._mechanisms(body)
         if path == "/api/open-folder":
             job = self.state.jobs.get(str(body.get("job", "")))
             if job is None or not job.assets:
@@ -423,6 +432,20 @@ class Handler(BaseHTTPRequestHandler):
         self.state.uploads[upload_id] = dest
         self._json({"upload": upload_id})
 
+    def _mechanisms(self, body: dict) -> None:
+        """List an uploaded export's moving mates. The upload is used up; a build uploads the export again."""
+        from cad2ascope.check import list_mechanisms
+
+        zip_path = self.state.uploads.pop(str(body.get("upload", "")), None)
+        if zip_path is None:
+            return self._json({"error": "Upload the export zip first."}, 400)
+        try:
+            return self._json(list_mechanisms(zip_path))
+        except CadError as e:
+            return self._json({"error": str(e)}, 400)
+        finally:
+            shutil.rmtree(zip_path.parent, ignore_errors=True)
+
     def _check(self, body: dict) -> None:
         zip_path = self.state.uploads.pop(str(body.get("upload", "")), None)
         if zip_path is None:
@@ -437,7 +460,11 @@ class Handler(BaseHTTPRequestHandler):
         self.state.jobs[job_id] = job
         mode, text = str(body.get("config", "starter")), str(body.get("config_text", ""))
         name = str(body.get("robot_name", ""))
-        threading.Thread(target=run_job, args=(self.state, job, zip_path, mode, text, name), daemon=True).start()
+        links = body.get("links")
+        if not isinstance(links, dict) or not all(isinstance(v, dict) for v in links.values()):
+            links = None
+        args = (self.state, job, zip_path, mode, text, name, links)
+        threading.Thread(target=run_job, args=args, daemon=True).start()
         self._json({"job": job_id})
 
 

@@ -11,7 +11,7 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
    - **New robot: make a config from the export.** This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
    - **Upload a robot config**: the robot repo's `cad/advantagescope.yaml`.
    - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
-3. **Choose the export zip**, or drag it onto the page. Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
+3. **Choose the export zip**, or drag it onto the page. For a new robot, you can link moving parts first (see below). Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
 
    ![The cad2ascope page before a build. Upload a robot config is selected with an advantagescope.yaml file, and the export Main Assembly.zip (20.3 MB) is chosen.](images/p6-before-build.jpg)
 
@@ -22,7 +22,17 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
    ![The preview images: the robot with every mechanism at zero, then the elevator at its lowest and highest limit, and the start of the full report.](images/p6-previews.jpg)
 
 5. **To look at the model in AdvantageScope**, use a computer that has AdvantageScope installed. Click **Download the model (zip)**. Then follow [P7](P7-see-model-in-advantagescope.md), which gives every step. The zip also has the sweep log, which moves every mechanism with no robot code.
-6. **For a new robot**, click **Download the config** and give it to whoever owns the robot code. They edit its signals and ratios, and commits it to the robot repo as `cad/advantagescope.yaml` (P1).
+6. **For a new robot**, click **Download the config** and give it to whoever owns the robot code. They edit its signals and ratios, and commit it to the robot repo as `cad/advantagescope.yaml` (P1).
+
+## Link parts that move together
+
+One motor often drives several mates, such as the wheels of an intake. For a new robot, the page lists the export's `j_` mates under **Moving parts** after you choose the zip. By default, each mate moves on its own.
+
+- **To link mates**, find each mate that should follow another one, and pick the other mate under **Moves with**. The linked mates get one signal in the config, so the robot code sets one value for all of them. You can link a mate that turns only to another mate that turns, and a mate that slides only to another mate that slides.
+- **To link copies**, click the button above the list, such as **Link the 8 j_wheel mates**. The page shows it when mates have the same name with different numbers. Do not click it if each one has its own motor, such as the steering of four swerve modules.
+- **If a part moves the wrong way**, tick **Reverse** for it. This sets `direction: -1` in the config.
+
+Linked mates move by the same amount. If they should move by different amounts, set each mate's `ratio` in the config that you download. If you skip this step, you can still make the same changes in the config later.
 
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 

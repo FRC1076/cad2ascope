@@ -76,6 +76,7 @@ def run_check(
     repo_root: Path | None = None,
     previous_manifest: bytes | None = None,
     robot_name: str = "",
+    links: dict | None = None,
     baseline_note: str = "",
     progress: Callable[[str], None] | None = None,
 ) -> CheckResult:
@@ -85,6 +86,7 @@ def run_check(
     - "repo": the file ``repo_config`` in the checkout at ``repo_root`` (cad2ascope app started in a robot repo);
     - "text": ``config_text``, an uploaded config or one read from a robot repo on GitHub;
     - "starter": made from the export, as `cad2ascope init` does, named ``robot_name`` if given.
+      ``links`` says which mates move together and which move in reverse (inspect_cmd.init_text).
 
     ``previous_manifest`` is the robot's last committed manifest.json, so the report says what moved since then.
     In repo mode it is read from the checkout. ``baseline_note`` ends the note shown when an uploaded config's camera
@@ -120,7 +122,7 @@ def run_check(
         if len(name) > 60:
             raise CadError("The robot name is too long. Use 60 characters or fewer, for example 2026 Robot.")
         with load_export(zip_path) as export:
-            text = init_text(export.robot, name=name or None)
+            text = init_text(export.robot, name=name or None, links=links)
         config_path = out_dir / CONFIG_FILE
         config_path.write_text(text, encoding="utf-8", newline="\n")
     else:
@@ -161,6 +163,15 @@ def run_check(
         position=position,
         config_file=config_file,
     )
+
+
+def list_mechanisms(zip_path: Path) -> dict:
+    """The export's moving mates, for the page's "Moving parts" step (inspect_cmd.mechanisms)."""
+    from cad2ascope.export import load_export
+    from cad2ascope.inspect_cmd import mechanisms
+
+    with load_export(zip_path) as export:
+        return mechanisms(export.robot)
 
 
 def rewrite_sweep_log(robot_folder: Path, out_dir: Path, x, y, heading) -> dict:

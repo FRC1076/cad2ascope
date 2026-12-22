@@ -13,11 +13,11 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
    - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
 3. **Choose the export zip**, or drag it onto the page. For a new robot, you can link moving parts first (see below). Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.
 
-   ![The cad2ascope page before a build. Upload a robot config is selected with an advantagescope.yaml file, and the export Main Assembly.zip (20.3 MB) is chosen.](images/p6-before-build.jpg)
+   ![The cad2ascope page before a build. New robot is selected, the robot is named Elevator Robot, and the export Main Assembly.zip (20.3 MB) is chosen. Under Moving parts, the mate j_elevator is on its own, with Reverse ticked.](images/p6-before-build.jpg)
 
 4. **Read the result** as P2, step 4, says. Look at the preview images, the zero-pose check (it must say pass), the warnings and the full report. If the build stops, a red box says what to fix. Look up the message in [P5](P5-troubleshooting.md), fix the problem in Onshape, export again, and build the model again.
 
-   ![The result of a build of Elevator Robot: built in 27 s, the zero-pose check passed, there are 4 warnings, and the Download the model (zip) button is under the summary.](images/p6-result.jpg)
+   ![The result of a build of Elevator Robot: built in 26 s, the zero-pose check passed, and there are 5 warnings. Under the summary are the buttons to download the model, the config and the sweep log.](images/p6-result.jpg)
 
    ![The preview images: the robot with every mechanism at zero, then the elevator at its lowest and highest limit, and the start of the full report.](images/p6-previews.jpg)
 
@@ -31,6 +31,8 @@ One motor often drives several mates, such as the wheels of an intake. For a new
 - **To link mates**, find each mate that should follow another one, and pick the other mate under **Moves with**. The linked mates get one signal in the config, so the robot code sets one value for all of them. You can link a mate that turns only to another mate that turns, and a mate that slides only to another mate that slides.
 - **To link copies**, click the button above the list, such as **Link the 8 j_wheel mates**. The page shows it when mates have the same name with different numbers. Do not click it if each one has its own motor, such as the steering of four swerve modules.
 - **If a part moves the wrong way**, tick **Reverse** for it. This sets `direction: -1` in the config.
+
+![The Moving parts step for a robot with eight wheels. The mates j_wheel_1 to j_wheel_7 move with j_wheel, and Reverse is ticked for j_wheel_4. The climber, elevator and intake pivot are on their own.](images/p6-moving-parts.jpg)
 
 Linked mates move by the same amount. If they should move by different amounts, set each mate's `ratio` in the config that you download. If you skip this step, you can still make the same changes in the config later.
 

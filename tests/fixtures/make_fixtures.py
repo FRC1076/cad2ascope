@@ -396,6 +396,11 @@ def coupled() -> Fixture:
         "Two-stage cascade elevator (carriage mated to stage 1, mimic relation) with a wrist on the carriage. Mirrors the 2025 robot.",
     )
     base(fx)
+    # The fixed frame that stage 1 slides in. It still overlaps stage 1 by 0.2 m at the top of its travel, so the
+    # elevator never looks detached from the robot.
+    for side, y in (("left", 0.337), ("right", -0.083)):
+        fx.link(f"upright_{side}", box=(0.05, 0.02, 0.9), box_xyz=(0, 0, 0.45), color=(97, 73, 148, 255))
+        fx.joint(f"upright_{side}_fixed", "fixed", "drivetrain", f"upright_{side}", (0.05, y, 0.1))
     fx.link("stage1", box=(0.05, 0.4, 0.9), box_xyz=(0, 0, 0.45), color=(150, 150, 150, 255))
     fx.joint(
         "j_elevator_stage1", "prismatic", "drivetrain", "stage1", (0.05, 0.127, 0.1), (0, 0, 0), (0, 0, 1), (0.0, 0.7)

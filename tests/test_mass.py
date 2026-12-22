@@ -10,10 +10,15 @@ import shutil
 
 import numpy as np
 import pytest
+import yaml
 
 from cad2ascope.build import build
+from cad2ascope.config import kilograms, load_schema
+from cad2ascope.errors import CadError
 from cad2ascope.urdf import parse_urdf
 from test_fixtures import FIXTURES, VALID
+
+ROOT = FIXTURES.parent.parent
 
 
 def _build(tmp_path, name, edit=None, config=""):
@@ -68,6 +73,7 @@ def test_part_without_material_is_reported(tmp_path):
     assert manifest["components"][2]["mass"]["volume_without_material_m3"] == 0.0015
     assert "1 of 4 parts weigh almost nothing for their size" in report
     assert "The largest: `wrist`." in report
+    assert '`"my_motor*": 1.2 lb`' in report  # what to add to the config
     assert not any("material" in w for w in manifest["warnings"])  # AdvantageScope users need not act on it
 
 
@@ -129,3 +135,94 @@ def test_unusable_mass_is_ignored_not_an_error(inertial):
 
     assert link(GOOD).inertial.mass == 2
     assert link(inertial).inertial is None
+
+
+# --------------------------------------------------------------------------------------- weights that replace the export's
+
+
+def test_a_weight_in_the_config_replaces_the_exports(tmp_path):
+    before, _ = _build(tmp_path / "a", "coupled")
+    after, report = _build(tmp_path / "b", "coupled", config='mass:\n  parts:\n    "WRIST*": 2.5 lb\n')
+    old, new = (m["components"][2]["mass"] for m in (before, after))
+    assert new["mass_kg"] == pytest.approx(2.5 * 0.45359237, abs=1e-8)
+    assert new["center_of_mass"] == old["center_of_mass"]
+    np.testing.assert_allclose(new["inertia"], np.array(old["inertia"]) * new["mass_kg"] / old["mass_kg"], rtol=1e-4)
+    assert (new["parts_with_set_mass"], new["parts_without_material"]) == (1, 0)
+    assert after["mass"]["set_masses"] == [{"part": "WRIST*", "source": "config", "mass_kg": 1.133980925, "parts": 1}]
+    assert after["base"]["mass"] == before["base"]["mass"]
+    assert "| `WRIST*` | 1.13 kg (2.5 lb) | 1 | the robot's config |" in report
+    assert "weigh almost nothing" not in report
+
+
+def test_a_weight_of_zero_takes_out_a_helper_part(tmp_path):
+    manifest, report = _build(tmp_path, "coupled", config='mass:\n  parts: {"wrist": 0 g}\n')
+    wrist = manifest["components"][2]["mass"]
+    assert (wrist["mass_kg"], wrist["center_of_mass"], wrist["parts_without_material"]) == (0, None, 0)
+    assert wrist["parts_without_mass"] == 0
+    assert "weigh almost nothing" not in report
+
+
+def test_a_part_with_no_mass_in_the_export_gets_a_box_of_its_size(tmp_path):
+    def edit(text):
+        return re.sub(r"<inertial>.*?</inertial>", "", text, flags=re.S)
+
+    manifest, _ = _build(tmp_path, "coupled", edit, 'mass:\n  parts: {"wrist": 3 kg}\n')
+    exact, _ = _build(tmp_path / "x", "coupled", config='mass:\n  parts: {"wrist": 3 kg}\n')
+    got, want = (m["components"][2]["mass"] for m in (manifest, exact))
+    assert (got["mass_kg"], got["parts_without_mass"]) == (3, 0)
+    np.testing.assert_allclose(got["center_of_mass"], want["center_of_mass"], atol=1e-6)
+    np.testing.assert_allclose(got["inertia"], want["inertia"], rtol=1e-3, atol=1e-6)  # the fixture's wrist is a box
+
+
+def test_a_wildcard_covers_repeats(tmp_path):
+    """The report tells students to end a name with * so that it covers every copy of a part."""
+    manifest, _ = _build(tmp_path, "coupled", _named("my_motor_2"), 'mass:\n  parts: {"my_motor*": 1.2 lb}\n')
+    assert manifest["mass"]["set_masses"][0]["parts"] == 1
+
+
+def test_a_pattern_that_matches_nothing_is_reported(tmp_path):
+    manifest, report = _build(tmp_path, "coupled", config='mass:\n  parts: {"batery": 12.89 lb}\n')
+    assert manifest["mass"]["unused_masses"] == ["batery"]
+    assert "No part matches `batery`" in report
+
+
+def _named(name):
+    return lambda text: re.sub(r'"wrist"', f'"{name}"', text)
+
+
+@pytest.mark.parametrize("name", ["simplified_pdh", "simplified_pdh_2", "simplified_pdh__1_", "simplified_pdh__1__3"])
+def test_a_known_part_gets_its_published_weight(tmp_path, name):
+    manifest, report = _build(tmp_path, "coupled", _named(name))
+    assert manifest["components"][2]["mass"]["mass_kg"] == 0.517
+    assert "| `REV Power Distribution Hub` | 0.517 kg (1.14 lb) | 1 | cad2ascope's list |" in report
+
+
+@pytest.mark.parametrize("name", ["simplified_pdh_mount", "my_simplified_pdh", "kraken_x60_back_cap__wcp_"])
+def test_a_part_named_after_a_known_one_is_left_alone(tmp_path, name):
+    manifest, _ = _build(tmp_path, "coupled", _named(name))
+    assert manifest["mass"]["set_masses"] == []
+
+
+def test_the_config_wins_over_known_parts_and_can_turn_them_off(tmp_path):
+    own, _ = _build(tmp_path / "a", "coupled", _named("simplified_pdh"), 'mass:\n  parts: {"*pdh": 600 g}\n')
+    assert own["components"][2]["mass"]["mass_kg"] == 0.6
+    off, _ = _build(tmp_path / "b", "coupled", _named("simplified_pdh"), "mass: {known_parts: false}\n")
+    assert off["mass"]["set_masses"] == []
+
+
+@pytest.mark.parametrize("weight", ["1.2", '"1.2 pounds"', '"-1 lb"', '"1.2.3 lb"', '"lb"'])
+def test_a_weight_needs_a_unit(tmp_path, weight):
+    with pytest.raises(CadError, match="mass.parts.wrist: .* needs a number and a unit: kg, g, lb or oz"):
+        _build(tmp_path, "coupled", config=f"mass:\n  parts: {{wrist: {weight}}}\n")
+
+
+def test_the_known_parts_list_is_well_formed():
+    known = yaml.safe_load((ROOT / "src/cad2ascope/data/part-weights.yaml").read_text(encoding="utf-8"))
+    pattern = load_schema()["properties"]["mass"]["properties"]["parts"]["additionalProperties"]["pattern"]
+    names = [n for k in known for n in k["names"]]
+    assert len(names) == len(set(names))
+    for k in known:
+        assert set(k) == {"part", "names", "weight", "source"}
+        assert re.search(pattern, k["weight"]) and 0 < kilograms(k["weight"]) < 10
+        assert all(re.fullmatch(r"[a-z0-9_]+", n) for n in k["names"])
+        assert k["source"].startswith("https://")

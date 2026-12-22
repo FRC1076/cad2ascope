@@ -30,4 +30,5 @@ For current documentation, see [docs/README.md](../README.md).
 | [drive-plan.md](drive-plan.md) | `cad2ascope drive`, which drives the model with a gamepad. |
 | [link-mechanisms-plan.md](link-mechanisms-plan.md) | Linking mates that move together on the page, before it makes a config. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
+| [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

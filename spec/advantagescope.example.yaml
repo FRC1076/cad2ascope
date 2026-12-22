@@ -32,6 +32,11 @@ mesh:
   min_part_size_mm: 6
   keep_detail: ["*bumper*"]         # adds NOSIMPLIFY to these mesh names
 
+mass:                               # only robot simulators use this
+  parts:                            # one part's weight, with its unit: kg, g, lb or oz
+    "shooter_flywheel*": 1.9 lb
+  known_parts: true                 # also use cad2ascope's list of common FRC parts
+
 cameras:                            # mate connectors named cam_<NAME>
   frame_prefix: cam_
   photonvision_calibrations: assets/photonvision   # "<NAME> Calibration.json"

@@ -4,7 +4,7 @@ Each robot repo has one settings file, `cad/advantagescope.yaml`. It tells cad2a
 
 A full example is [spec/advantagescope.example.yaml](../spec/advantagescope.example.yaml). cad2ascope checks the file against [spec/advantagescope.schema.json](../spec/advantagescope.schema.json) and names any setting that is wrong.
 
-The file has seven sections. Only `robot`, `signals` and `joints` are required.
+The file has eight sections. Only `robot`, `signals` and `joints` are required.
 
 ## `robot`
 
@@ -64,6 +64,26 @@ These settings control how detailed the model is, so that it loads quickly in Ad
 
 `manifest.json`, next to the model, lists the largest parts. Look there first if the model is over its budget.
 
+## `mass`
+
+These settings correct the weight of parts. Only a robot simulator uses them, so you can leave this section out if you only want the AdvantageScope model.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `parts` | none | The weight of one part, by name, with `*` as a wildcard. Case does not matter. Always give the unit: `kg`, `g`, `lb` or `oz`. If two names match the same part, the first one counts. |
+| `known_parts` | `true` | Also use cad2ascope's own list of common FRC parts, such as motors. Your `parts` come first. Set it to `false` to use only the weights from Onshape and from `parts`. |
+
+```yaml
+mass:
+  parts:
+    "shooter_flywheel*": 1.9 lb
+    "origin_cube*": 0 kg          # a helper part that is not on the real robot
+```
+
+Use this for parts from a library such as FRCDesignLib. You can't change their material or mass in Onshape, and an export can lose the weight that Onshape shows. `report.md` names the parts to look at and lists every weight that was used. The names are the ones in `report.md` and in the export's `.urdf` file.
+
+The list of common parts is [part-weights.yaml](../src/cad2ascope/data/part-weights.yaml). Each weight has a link to the page it came from. To suggest another part, open an issue with its name from an export and a link to its published weight.
+
 ## Mass in `manifest.json`
 
 AdvantageScope does not use mass, so none of this changes the model. It is there for tools that simulate the robot. The `base` and each entry in `components` have a `mass` block:
@@ -74,13 +94,14 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 | `center_of_mass` | `[x, y, z]` in meters, in robot frame at the export pose, like the rest of the file. |
 | `inertia` | 3x3 matrix in kg·m², about the center of mass, along the robot frame's axes. |
 | `parts` | Number of parts in the group. |
+| `parts_with_set_mass` | Parts that use a weight from the config or from cad2ascope's list. |
 | `parts_without_mass` | Parts the export gives no usable mass for. They are not in `mass_kg`. |
-| `parts_without_material` | Parts that weigh almost nothing for their size, so they probably have no material in Onshape. |
+| `parts_without_material` | Parts that weigh almost nothing for their size. They have no material in Onshape, or the export lost their weight. |
 | `volume_without_material_m3` | The volume of those parts, in cubic meters. |
 
-`center_of_mass` and `inertia` are `null` when nothing in the group has mass. Parts left out of the picture by `exclude_names` or `min_part_size_mm` still count. The `mass` block at the end of the file has the totals for the whole robot.
+`center_of_mass` and `inertia` are `null` when nothing in the group has mass. Parts left out of the picture by `exclude_names` or `min_part_size_mm` still count. The `mass` block at the end of the file has the totals for the whole robot, the weights that were used (`set_masses`), and the names under `mass.parts` that matched nothing (`unused_masses`).
 
-**Check the total before you trust it.** Onshape exports a part with no material at almost no mass, so a battery can weigh 2 grams. `report.md` lists the largest ones. To fix a part, right-click it in its Part Studio, choose **Assign material**, and export again.
+**Check the total before you trust it.** Onshape exports a part with no material at almost no mass, so a battery can weigh 2 grams. `report.md` lists the largest ones. To fix a part your team drew, right-click it in its Part Studio, choose **Assign material**, and export again. For a part from a library, add its weight under `mass`.
 
 ## `cameras`
 

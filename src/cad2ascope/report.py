@@ -88,9 +88,33 @@ def _mass_section(manifest: dict) -> list[str]:
         names = ", ".join(f"`{p['part']}`" for p in mass["largest_without_material"][:5])
         lines.append("")
         lines.append(
-            f"{light} of {mass['parts']} parts weigh almost nothing for their size, so they probably have no material in "
-            f"Onshape. The robot's real mass is higher than this total. The largest: {names}. To fix a part, "
-            "right-click it in its Part Studio, choose Assign material, and export again."
+            f"{light} of {mass['parts']} parts weigh almost nothing for their size, so the robot's real mass is higher than "
+            f"this total. The largest: {names}."
+        )
+        lines.append("")
+        lines.append(
+            "- **A part your team drew:** right-click it in its Part Studio, choose Assign material, and export again."
+        )
+        lines.append(
+            "- **A part from a library, such as FRCDesignLib:** you can't change it in Onshape, and the export can lose its "
+            "weight even when Onshape shows one. Weigh it or look it up, and add it to the robot's config under `mass`, "
+            '`parts`, with its unit. For example: `"my_motor*": 1.2 lb`. The `*` also matches the numbers Onshape adds to '
+            "repeats, such as `my_motor_2`."
+        )
+        lines.append(
+            "- **A part that is not on the real robot, such as an origin cube:** give it `0 kg` in the same place."
+        )
+    if used := mass.get("set_masses"):
+        lines += ["", "These parts use a known weight instead of the one in the export:", ""]
+        lines += ["| Part | Weight of each | Parts | From |", "| --- | --- | --- | --- |"]
+        for w in used:
+            source = "the robot's config" if w["source"] == "config" else "cad2ascope's list"
+            weight = f"{w['mass_kg']:.3g} kg ({w['mass_kg'] / POUND:.3g} lb)"
+            lines.append(f"| `{w['part']}` | {weight} | {w['parts']} | {source} |")
+    if unused := mass.get("unused_masses"):
+        lines.append("")
+        lines.append(
+            f"No part matches {', '.join(f'`{p}`' for p in unused)} under `mass` in the robot's config. Check the spelling."
         )
     if missing and mass["total_kg"]:
         lines.append("")

@@ -57,7 +57,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `cameras.py` | `cam_` and `frame_` connectors, PhotonVision calibration, the FOV rule (Phase 0 B5) |
 | `meshes.py` | Load and place meshes in robot frame; write `.glb` with normals and base-color materials |
 | `reduce.py` | Filter parts, weld, per-part triangle cap, merge by color, `NOSIMPLIFY` (Phase 2) |
-| `mass.py` | Mass, center of mass and inertia of the base and each component from the URDF's `<inertial>`, for simulators; finds parts with no material |
+| `mass.py` | Mass, center of mass and inertia of the base and each component from the URDF's `<inertial>`, for simulators; uses the weights in the config's `mass.parts` and in `data/part-weights.yaml` in place of the export's; finds parts with no material |
 | `ascope.py` | Write `config.json` and `manifest.json` (numbers rounded to 1e-9, inertia to 1e-12) |
 | `report.py` | `report.md`: breaking-change line, camera and frame movement, baseline comparison |
 | `build.py` | Ties the above together; writes nothing unless every check passes |

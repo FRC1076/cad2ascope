@@ -38,9 +38,17 @@ class Visual:
 
 
 @dataclass
+class Inertial:
+    mass: float  # kg
+    origin: np.ndarray  # 4x4, center of mass frame in link frame
+    inertia: np.ndarray  # 3x3, kg m^2, about the center of mass, along that frame's axes
+
+
+@dataclass
 class Link:
     name: str
     visuals: list[Visual] = field(default_factory=list)
+    inertial: Inertial | None = None  # None when missing or unusable; the AdvantageScope model does not need it
 
 
 @dataclass
@@ -131,6 +139,31 @@ def _origin(element: ET.Element | None, what: str) -> np.ndarray:
     return make_transform(rot, (x, y, z))
 
 
+def _inertial(link: ET.Element, what: str) -> Inertial | None:
+    """The link's mass data, or None if any of it is missing or impossible.
+
+    Never an error: mass is extra information, so a bad value must not stop a model that would otherwise build.
+    """
+    el = link.find("inertial")
+    mass_el = el.find("mass") if el is not None else None
+    inertia_el = el.find("inertia") if el is not None else None
+    if mass_el is None or inertia_el is None:
+        return None
+    try:
+        # A missing value reads as nan, which _floats rejects, so it cannot pass for a real 0.
+        mass = _floats(mass_el.get("value", "nan"), 1, (0.0,), f"the mass of {what}")[0]
+        xx, yy, zz, xy, xz, yz = (
+            _floats(inertia_el.get(k, "nan"), 1, (0.0,), f"the inertia of {what}")[0]
+            for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")
+        )
+        origin = _origin(el.find("origin"), f"the center of mass of {what}")
+    except CadError:
+        return None
+    if mass < 0 or min(xx, yy, zz) < 0:
+        return None
+    return Inertial(mass, origin, np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]]))
+
+
 def parse_urdf(text: str, source: str = "robot.urdf") -> Robot:
     """Parse URDF text and check the tree. Raises CadError naming the link or joint that is wrong."""
     try:
@@ -147,7 +180,7 @@ def parse_urdf(text: str, source: str = "robot.urdf") -> Robot:
             raise CadError(f"{source} has a part (link) with no name. Re-export from Onshape.")
         if name in links:
             raise CadError(f"Two parts are both named {name!r}. Rename one of them in Onshape so every name is unique.")
-        link = Link(name)
+        link = Link(name, inertial=_inertial(el, name))
         for i, v in enumerate(el.findall("visual")):
             mesh = v.find("geometry/mesh")
             if mesh is None or not mesh.get("filename"):

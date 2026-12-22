@@ -2,6 +2,33 @@
   "root_link": "drivetrain",
   "origin_flipped": false,
   "origin_too_close_to_call": false,
+  "base_mass": {
+    "mass_kg": 14.7,
+    "center_of_mass": [
+      0.02,
+      0.05,
+      0.15
+    ],
+    "inertia": [
+      [
+        0.6125,
+        -0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        0.6125,
+        -0.0
+      ],
+      [
+        0.0,
+        -0.0,
+        1.2005
+      ]
+    ],
+    "parts": 1,
+    "parts_without_material": 0
+  },
   "components": [
     {
       "index": 0,
@@ -64,7 +91,34 @@
         0,
         0,
         1
-      ]
+      ],
+      "mass": {
+        "mass_kg": 5.4,
+        "center_of_mass": [
+          0.147,
+          0.0,
+          0.65
+        ],
+        "inertia": [
+          [
+            0.365625,
+            -0.0,
+            0.0
+          ],
+          [
+            -0.0,
+            0.4365,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.073125
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 0
+      }
     },
     {
       "index": 1,
@@ -127,7 +181,34 @@
         0,
         0,
         1
-      ]
+      ],
+      "mass": {
+        "mass_kg": 1.35,
+        "center_of_mass": [
+          0.147,
+          -0.06,
+          0.3
+        ],
+        "inertia": [
+          [
+            0.00365625,
+            -0.0,
+            0.0
+          ],
+          [
+            -0.0,
+            0.01265625,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.01125
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 0
+      }
     },
     {
       "index": 2,
@@ -190,7 +271,34 @@
         0,
         1,
         0
-      ]
+      ],
+      "mass": {
+        "mass_kg": 0.0015,
+        "center_of_mass": [
+          0.147,
+          -0.26,
+          0.35
+        ],
+        "inertia": [
+          [
+            1.1562e-05,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.563e-06,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.25e-05
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 1
+      }
     }
   ],
   "frozen_joints": [],

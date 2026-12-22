@@ -2,6 +2,33 @@
   "root_link": "drivetrain",
   "origin_flipped": false,
   "origin_too_close_to_call": false,
+  "base_mass": {
+    "mass_kg": 14.7,
+    "center_of_mass": [
+      0.02,
+      0.05,
+      0.15
+    ],
+    "inertia": [
+      [
+        0.6125,
+        -0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        0.6125,
+        -0.0
+      ],
+      [
+        0.0,
+        -0.0,
+        1.2005
+      ]
+    ],
+    "parts": 1,
+    "parts_without_material": 0
+  },
   "components": [
     {
       "index": 0,
@@ -64,7 +91,34 @@
         0,
         0,
         1
-      ]
+      ],
+      "mass": {
+        "mass_kg": 1.5,
+        "center_of_mass": [
+          0.16,
+          0.126,
+          0.386
+        ],
+        "inertia": [
+          [
+            0.0086125,
+            -0.0,
+            -0.0
+          ],
+          [
+            -0.0,
+            0.0086125,
+            0.0
+          ],
+          [
+            -0.0,
+            0.0,
+            0.015625
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 0
+      }
     },
     {
       "index": 1,
@@ -127,7 +181,34 @@
         0,
         1,
         0
-      ]
+      ],
+      "mass": {
+        "mass_kg": 0.36,
+        "center_of_mass": [
+          0.211274231,
+          -0.039755651,
+          0.5009002
+        ],
+        "inertia": [
+          [
+            0.000771011,
+            -0.000155205,
+            -3.6078e-05
+          ],
+          [
+            -0.000155205,
+            0.001224737,
+            0.00011663
+          ],
+          [
+            -3.6078e-05,
+            0.00011663,
+            0.001850253
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 0
+      }
     }
   ],
   "frozen_joints": [],

@@ -2,6 +2,33 @@
   "root_link": "drivetrain",
   "origin_flipped": false,
   "origin_too_close_to_call": false,
+  "base_mass": {
+    "mass_kg": 14.7,
+    "center_of_mass": [
+      0.02,
+      0.05,
+      0.15
+    ],
+    "inertia": [
+      [
+        0.6125,
+        -0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        0.6125,
+        -0.0
+      ],
+      [
+        0.0,
+        -0.0,
+        1.2005
+      ]
+    ],
+    "parts": 1,
+    "parts_without_material": 0
+  },
   "components": [
     {
       "index": 0,
@@ -64,7 +91,34 @@
         0,
         0,
         1
-      ]
+      ],
+      "mass": {
+        "mass_kg": 1.8,
+        "center_of_mass": [
+          0.02,
+          0.15,
+          0.3
+        ],
+        "inertia": [
+          [
+            0.0075,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.015,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0195
+          ]
+        ],
+        "parts": 1,
+        "parts_without_material": 0
+      }
     }
   ],
   "frozen_joints": [],

@@ -15,6 +15,7 @@ from pathlib import Path
 from cad2ascope import __version__
 from cad2ascope.cameras import Camera, Frame
 from cad2ascope.grouping import Model
+from cad2ascope.mass import GroupMass
 from cad2ascope.reduce import MeshStats, ReducedGroup
 from cad2ascope.transforms import to_config, zeroed_config
 
@@ -32,6 +33,30 @@ def _rotations(seq) -> list[dict]:
 
 def _matrix(m) -> list[list[float]]:
     return [[_num(v) for v in row] for row in m]
+
+
+def _mass(group: GroupMass) -> dict:
+    """A group's mass for manifest.json. ``center_of_mass`` and ``inertia`` are null when nothing in it has mass."""
+    return {
+        "mass_kg": _num(group.mass),
+        "center_of_mass": None if group.center is None else [_num(v) for v in group.center],  # robot frame, m
+        "inertia": None if group.inertia is None else _matrix(group.inertia),  # kg m^2, about center_of_mass
+        "parts": group.parts,
+        "parts_without_mass": len(group.no_mass),
+        "parts_without_material": len(group.no_material),
+        "volume_without_material_m3": _num(sum(v for _, v in group.no_material)),
+    }
+
+
+def _mass_summary(masses: list[GroupMass]) -> dict:
+    light = sorted((p for g in masses for p in g.no_material), key=lambda p: (-round(p[1], DIGITS), p[0]))
+    return {
+        "total_kg": _num(sum(g.mass for g in masses)),
+        "parts": sum(g.parts for g in masses),
+        "parts_without_mass": sum(len(g.no_mass) for g in masses),
+        "parts_without_material": len(light),
+        "largest_without_material": [{"part": name, "volume_m3": _num(v)} for name, v in light[:10]],
+    }
 
 
 def config_json(model: Model, cameras: list[Camera]) -> dict:
@@ -69,6 +94,7 @@ def manifest_json(
     frames: list[Frame],
     groups: list[ReducedGroup],
     sizes: dict[str, int],
+    masses: list[GroupMass],
     source_name: str,
     source_sha256: str,
     mesh_stats: MeshStats | None = None,
@@ -105,6 +131,7 @@ def manifest_json(
             "source_triangles": base.source_triangles,
             "triangles": base.triangles,
             "bytes": sizes[base.file],
+            "mass": _mass(masses[0]),
         },
         "components": [
             {
@@ -129,8 +156,9 @@ def manifest_json(
                 "source_triangles": by_file[c.file].source_triangles,
                 "triangles": by_file[c.file].triangles,
                 "bytes": sizes[c.file],
+                "mass": _mass(mass),
             }
-            for c in model.components
+            for c, mass in zip(model.components, masses[1:], strict=True)
         ],
         "frozen_joints": [j.name for j in model.frozen],
         "cameras": [
@@ -149,6 +177,7 @@ def manifest_json(
         "frames": [{"name": f.name, "link": f.link, "component": f.component, "T": _matrix(f.T)} for f in frames],
         "triangles_total": sum(g.triangles for g in groups),
         "mesh": mesh_stats.as_dict() if mesh_stats else None,
+        "mass": _mass_summary(masses),  # for simulators; AdvantageScope does not use mass (mass.py)
         "warnings": list(model.warnings),
     }
 

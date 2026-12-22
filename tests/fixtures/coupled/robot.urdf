@@ -5,26 +5,51 @@
       <origin xyz="0.0 0.0 0.05" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/drivetrain.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="14.700000000000001"/>
+      <origin xyz="0.0 0.0 0.05" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.7476511220747669" ixy="0.07310947372300552" ixz="0.236343053280268" iyy="0.6520482854008265" iyz="0.12784885525293505" izz="1.0258005925244065"/>
+    </inertial>
   </link>
   <link name="ascope_origin">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="stage1">
     <visual>
       <origin xyz="0.0 0.0 0.45" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/stage1.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="5.4"/>
+      <origin xyz="0.0 0.0 0.45" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.32488952359350304" ixy="-0.0703433851958926" ixz="-0.12221002305687888" iyy="0.3895183581582881" iyz="-0.05764656195960997" izz="0.16084211824820904"/>
+    </inertial>
   </link>
   <link name="carriage">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/carriage.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="1.3499999999999999"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.008766148664665643" ixy="-0.003370129745339316" ixz="0.002462876310593672" iyy="0.009699266184187991" iyz="0.002406883307477919" izz="0.009097085151146366"/>
+    </inertial>
   </link>
   <link name="wrist">
     <visual>
       <origin xyz="0.15 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/wrist.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="0.0015"/>
+      <origin xyz="0.15 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="8.03966775828127e-06" ixy="4.9102371027917184e-06" ixz="1.031695467541914e-06" iyy="5.478590592908042e-06" iyz="-6.35908292895648e-07" izz="1.2106741648810693e-05"/>
+    </inertial>
   </link>
   <joint name="ascope_origin_frame" type="fixed">
     <parent link="drivetrain"/>

@@ -5,12 +5,22 @@
       <origin xyz="0.0 0.0 0.05" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/drivetrain.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="14.700000000000001"/>
+      <origin xyz="0.0 0.0 0.05" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.7476511220747669" ixy="0.07310947372300552" ixz="0.236343053280268" iyy="0.6520482854008265" iyz="0.12784885525293505" izz="1.0258005925244065"/>
+    </inertial>
   </link>
   <link name="arm">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/arm.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="0.375"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.004999271577746399" ixy="0.00370760588326152" ixz="0.000506503333917611" iyy="0.0031363319828284267" iyz="-0.0006494933224942136" izz="0.007801896439425176"/>
+    </inertial>
   </link>
   <joint name="j_arm" type="revolute">
     <parent link="drivetrain"/>

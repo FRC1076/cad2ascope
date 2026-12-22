@@ -5,26 +5,61 @@
       <origin xyz="0.0 0.0 0.05" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/drivetrain.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="14.700000000000001"/>
+      <origin xyz="0.0 0.0 0.05" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.7476511220747669" ixy="0.07310947372300552" ixz="0.236343053280268" iyy="0.6520482854008265" iyz="0.12784885525293505" izz="1.0258005925244065"/>
+    </inertial>
   </link>
   <link name="ascope_origin">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="turret">
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/turret.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="1.5"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.010224315040049836" ixy="0.0008719050756506398" ixz="0.0028186320767480933" iyy="0.009084153658798123" iyz="0.0015247280569068145" izz="0.013541531301152043"/>
+    </inertial>
   </link>
   <link name="hood">
     <visual>
       <origin xyz="0.075 0.0 0.0" rpy="0 0 0"/>
       <geometry><mesh filename="meshes/hood.glb"/></geometry>
     </visual>
+    <inertial>
+      <mass value="0.36"/>
+      <origin xyz="0.075 0.0 0.0" rpy="0.3 -0.5 0.8"/>
+      <inertia ixx="0.0011840474374517113" ixy="-0.00010843290599400323" ixz="0.00042865861896171424" iyy="0.0011231980022971988" iyz="0.00029456620934957523" izz="0.0015387545602510901"/>
+    </inertial>
   </link>
   <link name="cam_FRONT_LEFT">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="cam_TURRET">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <link name="frame_turret_pivot">
+    <inertial>
+      <mass value="1e-09"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <inertia ixx="4e-14" ixy="0.0" ixz="0.0" iyy="4e-14" iyz="0.0" izz="4e-14"/>
+    </inertial>
   </link>
   <joint name="ascope_origin_frame" type="fixed">
     <parent link="drivetrain"/>

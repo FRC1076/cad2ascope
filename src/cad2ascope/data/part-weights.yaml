@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
+
+# Weights of common FRC parts, used in place of the ones in an export (docs/design-history/part-weights-plan.md).
+# names: how the part is spelled in a real export's link names, lowercase, without the _1, _2 that Onshape adds to
+# repeats. Whole names, no wildcards. weight: the published product weight, from the page in source.
+
+- part: MK ES17-12 battery
+  names: [robot_battery]
+  weight: 12.89 lb
+  source: https://www.revrobotics.com/rev-19-2487/
+
+- part: WCP Kraken X60
+  names: [kraken_x60_brushless_motor]
+  weight: 1.2 lb
+  source: https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications
+
+- part: WCP Kraken X44
+  names: [kraken_x44_brushless_motor]
+  weight: 0.75 lb
+  source: https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/physical-specifications
+
+- part: REV NEO
+  names: [neo_brushless_motor__rev_21_1650_, neo_brushless_motor_v1]
+  weight: 0.425 kg
+  source: https://www.revrobotics.com/rev-21-1650/
+
+- part: REV NEO 550
+  names: [neo_550_brushless_motor, neo_550_brushless_motor__rev_21_1651_, neo_550_motor__rev_21_1651_]
+  weight: 0.142 kg
+  source: https://www.revrobotics.com/content/docs/REV-21-1651-DS.pdf
+
+- part: REV SPARK MAX
+  names: [spark_max_rev_11_2158]
+  weight: 113.3 g
+  source: https://www.revrobotics.com/rev-11-2158/
+
+- part: REV Power Distribution Hub
+  names: [simplified_pdh]
+  weight: 517 g
+  source: https://www.revrobotics.com/rev-11-1850/
+
+- part: NI roboRIO 2.0
+  names: [roborio_2_0]
+  weight: 335 g
+  source: https://www.ni.com/docs/en-US/bundle/roborio-20-specs/page/specs.html
+
+- part: Vivid-Hosting VH-109 radio
+  names: [robot_radio__vh_109_]
+  weight: 0.4 lb
+  source: https://wcproducts.info/files/frc/drawings/VH-109%20Public%202024-01-02.pdf
+
+- part: CTRE Voltage Regulator Module
+  names: [voltage_regulator_module__vrm_]
+  weight: 1.8 oz
+  source: https://ctre.download/files/user-manual/VRM%20User's%20Guide.pdf
+
+- part: CTRE Pigeon 2.0
+  names: [pigeon_2_0]
+  weight: 30.39 g
+  source: https://ctre.download/files/user-manual/Pigeon2%20User's%20Guide.pdf
+
+- part: REV Through Bore Encoder
+  names: [rev_through_bore_encoder]
+  weight: 23 g
+  source: https://www.revrobotics.com/rev-11-3174/
+
+- part: ThriftyCam
+  names: [thriftycam__80_degree_lens_]
+  weight: 0.128 lb
+  source: https://www.thethriftybot.com/products/thriftycam

@@ -15,7 +15,7 @@ from pathlib import Path
 from cad2ascope import __version__
 from cad2ascope.cameras import Camera, Frame
 from cad2ascope.grouping import Model
-from cad2ascope.mass import GroupMass
+from cad2ascope.mass import GroupMass, SetMass
 from cad2ascope.reduce import MeshStats, ReducedGroup
 from cad2ascope.transforms import to_config, zeroed_config
 
@@ -46,13 +46,14 @@ def _mass(group: GroupMass) -> dict:
         if group.inertia is None
         else [[round(float(v), INERTIA_DIGITS) + 0.0 for v in row] for row in group.inertia],
         "parts": group.parts,
+        "parts_with_set_mass": group.set_mass,
         "parts_without_mass": len(group.no_mass),
         "parts_without_material": len(group.no_material),
         "volume_without_material_m3": _num(sum(v for _, v in group.no_material)),
     }
 
 
-def _mass_summary(masses: list[GroupMass]) -> dict:
+def _mass_summary(masses: list[GroupMass], weights: list[SetMass]) -> dict:
     light = sorted((p for g in masses for p in g.no_material), key=lambda p: (-round(p[1], DIGITS), p[0]))
     return {
         "total_kg": _num(sum(g.mass for g in masses)),
@@ -60,6 +61,10 @@ def _mass_summary(masses: list[GroupMass]) -> dict:
         "parts_without_mass": sum(len(g.no_mass) for g in masses),
         "parts_without_material": len(light),
         "largest_without_material": [{"part": name, "volume_m3": _num(v)} for name, v in light[:10]],
+        "set_masses": [
+            {"part": w.name, "source": w.source, "mass_kg": _num(w.mass), "parts": w.parts} for w in weights if w.parts
+        ],
+        "unused_masses": [w.name for w in weights if w.source == "config" and not w.parts],
     }
 
 
@@ -99,6 +104,7 @@ def manifest_json(
     groups: list[ReducedGroup],
     sizes: dict[str, int],
     masses: list[GroupMass],
+    weights: list[SetMass],
     source_name: str,
     source_sha256: str,
     mesh_stats: MeshStats | None = None,
@@ -181,7 +187,7 @@ def manifest_json(
         "frames": [{"name": f.name, "link": f.link, "component": f.component, "T": _matrix(f.T)} for f in frames],
         "triangles_total": sum(g.triangles for g in groups),
         "mesh": mesh_stats.as_dict() if mesh_stats else None,
-        "mass": _mass_summary(masses),  # for simulators; AdvantageScope does not use mass (mass.py)
+        "mass": _mass_summary(masses, weights),  # for simulators; AdvantageScope does not use mass (mass.py)
         "warnings": list(model.warnings),
     }
 

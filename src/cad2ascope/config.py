@@ -9,6 +9,7 @@ validate without the repo; tests/test_config.py checks the two copies are identi
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
@@ -20,6 +21,13 @@ import yaml
 from cad2ascope.errors import CadError
 
 CONFIG_NAME = "cad/advantagescope.yaml"
+KILOGRAMS = {"kg": 1.0, "g": 0.001, "lb": 0.45359237, "oz": 0.45359237 / 16}
+
+
+def kilograms(weight: str) -> float:
+    """A weight with its unit, such as "1.2 lb", in kg."""
+    number, unit = re.fullmatch(r"([\d.]+) *([a-z]+)", weight).groups()
+    return float(number) * KILOGRAMS[unit]
 
 
 def load_schema() -> dict:
@@ -57,6 +65,12 @@ class MeshConfig:
 
 
 @dataclass(frozen=True)
+class MassConfig:
+    parts: dict[str, float] = field(default_factory=dict)  # name pattern -> kg for each part that matches
+    known_parts: bool = True  # also use data/part-weights.yaml
+
+
+@dataclass(frozen=True)
 class CamerasConfig:
     frame_prefix: str = "cam_"
     photonvision_calibrations: str | None = None
@@ -79,6 +93,7 @@ class Config:
     signals: dict[str, str]  # signal name -> units ("m" or "rad")
     joints: dict[str, JointConfig]  # in file order
     mesh: MeshConfig = field(default_factory=MeshConfig)
+    mass: MassConfig = field(default_factory=MassConfig)
     cameras: CamerasConfig = field(default_factory=CamerasConfig)
     frame_prefix: str = "frame_"
     codegen: CodegenConfig = field(default_factory=CodegenConfig)
@@ -93,6 +108,8 @@ def _where(path: Any) -> str:
 def _describe(error: jsonschema.ValidationError) -> str:
     where = _where(error.absolute_path)
     v = error.validator
+    if len(error.absolute_path) == 3 and list(error.absolute_path)[:2] == ["mass", "parts"]:
+        return f"{where}: {json.dumps(error.instance)} needs a number and a unit: kg, g, lb or oz. For example: 1.2 lb."
     if v == "required":
         return f"{where}: {error.message.replace(' is a required property', '')} is missing. Add it."
     if v == "additionalProperties":
@@ -168,6 +185,11 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         min_part_size_mm=float(m.get("min_part_size_mm", 6.0)),
         keep_detail=tuple(m.get("keep_detail", ())),
     )
+    w = data.get("mass") or {}
+    mass = MassConfig(
+        parts={pattern: kilograms(weight) for pattern, weight in (w.get("parts") or {}).items()},
+        known_parts=w.get("known_parts", True),
+    )
     c = data.get("cameras") or {}
     fb = c.get("fallback") or {}
     cameras = CamerasConfig(
@@ -190,6 +212,7 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         signals=signals,
         joints=joints,
         mesh=mesh,
+        mass=mass,
         cameras=cameras,
         frame_prefix=(data.get("frames") or {}).get("frame_prefix", "frame_"),
         codegen=codegen,

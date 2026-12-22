@@ -56,6 +56,17 @@
         "keep_detail": {"type": "array", "items": {"type": "string"}}
       }
     },
+    "mass": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parts": {
+          "type": "object",
+          "additionalProperties": {"type": "string", "pattern": "^[0-9]*\\.?[0-9]+ *(kg|g|lb|oz)$"}
+        },
+        "known_parts": {"type": "boolean", "default": true}
+      }
+    },
     "cameras": {
       "type": "object",
       "additionalProperties": false,

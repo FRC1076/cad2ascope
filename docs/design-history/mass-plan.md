@@ -25,8 +25,8 @@ The file does not say which parts those are, so `mass.py` compares each part's m
 
 | Export | Total mass | Visible parts | Below 5 kg/m³ | Between 5 and 20 kg/m³ |
 | --- | --- | --- | --- | --- |
-| 2026 robot | 30.2 kg | 1,069 | 204 | 2 |
-| 2025 robot | 69.9 kg | 1,166 | 238 | 2 (bumper foam, 9.6) |
+| 2026 robot | 30.2 kg | 1,069 | 211 | 2 |
+| 2025 robot | 69.9 kg | 1,166 | 251 | 2 (bumper foam, 9.6) |
 | Demo robot | 34.5 kg | 553 | 59 | 0 |
 
 cad2ascope does not guess the missing mass. Whoever uses the numbers decides, for example by scaling to the weight measured at inspection.

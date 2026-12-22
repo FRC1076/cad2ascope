@@ -2,4 +2,4 @@
 # Copyright (c) 2026, The Pioneer Robotics Developers
 """cad2ascope: Onshape robot assembly to AdvantageScope robot asset."""
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"

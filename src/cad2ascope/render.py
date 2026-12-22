@@ -258,6 +258,9 @@ class Preview:
     caption: str
 
 
+ZERO_TOLERANCE_M = 1e-6  # a thousandth of a millimeter: far above rounding, far below anything you could see
+
+
 @dataclass
 class RenderResult:
     previews: list[Preview]
@@ -272,6 +275,15 @@ def _placed(base: list[Mesh], comps: list[list[Mesh]], transforms: list[np.ndarr
             v = m.vertices @ t[:3, :3].T + t[:3, 3]
             out.append(Mesh(v, m.faces, m.color))
     return out
+
+
+def _moved(meshes: list[Mesh], a: np.ndarray, b: np.ndarray) -> float:
+    """How far, in meters, transform ``a`` puts the farthest vertex from where ``b`` puts it."""
+    d = a - b
+    return max(
+        (float(np.linalg.norm(m.vertices @ d[:3, :3].T + d[:3, 3], axis=1).max()) for m in meshes if len(m.vertices)),
+        default=0.0,
+    )
 
 
 def render_folder(
@@ -317,11 +329,19 @@ def render_folder(
 
     # §10.3 item 2: with zero poses published the model must look the same as with no poses at all. A joint with a
     # zero offset is meant to sit away from its export pose at code zero, so it is checked at its export pose instead.
+    # A part within ZERO_TOLERANCE_M counts as not moved. config.json's numbers are rounded to 1e-9, and where two
+    # surfaces lie in the same place, a shift that small can change which one is drawn.
     offset_joints = [c["joint"] for c in manifest["components"] if float(c.get("zero_offset", 0.0)) != 0.0]
-    img_check = render(at(zero, use_zero_offset=False), width, height) if offset_joints else img_zero
     robot = from_config(config.get("rotations", []), config.get("position", [0, 0, 0]))
-    img_none = render(_placed(base, comps, [robot] * len(comps)), width, height)
-    differing = int(np.count_nonzero(np.any(np.abs(img_check.astype(int) - img_none.astype(int)) > 2, axis=2)))
+    placed = [p @ z for p, z in zip(component_poses(manifest, zero, use_zero_offset=False), zeroed, strict=True)]
+    checked = [
+        robot if _moved(meshes, t, robot) <= ZERO_TOLERANCE_M else t for meshes, t in zip(comps, placed, strict=True)
+    ]
+    differing = 0
+    if any(t is not robot for t in checked):
+        img_check = render(_placed(base, comps, checked), width, height)
+        img_none = render(_placed(base, comps, [robot] * len(comps)), width, height)
+        differing = int(np.count_nonzero(np.any(np.abs(img_check.astype(int) - img_none.astype(int)) > 2, axis=2)))
 
     for name, (lo, hi) in ranges.items():
         for label, value in (("min", lo), ("max", hi)):

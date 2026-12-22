@@ -137,6 +137,7 @@ def _from_cad(robot: Robot, listed: list[Joint]) -> dict[str, dict]:
 def mechanisms(robot: Robot) -> dict:
     """What a page's list of mechanisms shows (docs/design-history/new-look-plan.md, link-mechanisms-plan.md).
 
+    ``robot``: the assembly's name, so the page can tell another robot from a new export of the same one.
     ``mates``: each j_ mate that can move, as {joint, units, with} and what the CAD says about it. ``with`` is the joint
     an Onshape relation links it to, or "". ``limits`` is [lowest, highest] in meters or radians, or None. ``endless`` is
     a mate that turns without limits on purpose. ``rides_on`` is the listed mate that carries it, or "". ``ratio`` is the
@@ -159,6 +160,7 @@ def mechanisms(robot: Robot) -> dict:
             suggestions.append({"name": base, "joints": [j.name for j in members]})
     facts = _from_cad(robot, listed)
     return {
+        "robot": robot.name,
         "mates": [
             {"joint": j.name, "units": _units(j), "with": related.get(j.name, ""), **facts[j.name]} for j in listed
         ],

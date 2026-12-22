@@ -17,7 +17,9 @@ The page also has to work for robots with any number of mechanisms of any kind. 
 - **Copies are a question.** "Does one motor drive all 6?" replaces the **Link** button. Copies are still never linked unless the student says so.
 - **Problems are marked** in the same cases where the build warns: no limits, limits the wrong way round, and a mate exported outside its limits. Nothing stops the build.
 - **Mates that stay still are named**, so a student sees a missing `j_` before the build.
-- **Still no ratios on the page.** The config is the place for them.
+- **Still no ratios on the page.** The config is the place for them. Bill may add them later (2026-12-22).
+- **Another robot starts over** (Bill, 2026-12-22). A new export of the same robot keeps the choices. It is the same robot if the assembly has the same name and at least half of the moving mates are the same. The name alone is not enough, because many assemblies are called "Main Assembly".
+- **The last result stays within reach** (Bill, 2026-12-22). **Change the settings** shows the steps, and **Back to the result** returns to the downloads until the next build starts.
 
 `inspect_cmd.mechanisms` gives the facts. They are simulator-neutral, so cad2yaps uses them too.
 
@@ -30,5 +32,6 @@ The fonts, Prompt and Lexend, are the ones in the team's Brand Standard. They ar
 ## Pictures
 
 - The picture at the top of the result is a still image from `render.py`, like the previews. The turntable is part of the scene, so it is in the right perspective. It touches the robot's lowest point. It is only for the page, so it is not in the zip and not in a robot repo.
-- `cover.svg` is a placeholder that a program drew. The Brand Standard doesn't allow artificially generated graphics, so a student's drawing should replace it. Nothing else has to change.
+- A program drew `cover.svg`. The Brand Standard doesn't allow artificially generated graphics. Bill chose to publish with it (2026-12-22). A student's drawing can replace the file, and nothing else has to change.
+- The team logo is left out (Bill, 2026-12-22).
 - A 3D view that the student can turn was left out of this version. Still images came first (Bill, 2026-12-22).

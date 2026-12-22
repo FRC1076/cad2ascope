@@ -40,6 +40,8 @@ Under the list, the page names the mates that will stay still because their name
 
 Linked mates move by the same amount. If they should move by different amounts, set each mate's `ratio` in the config that you download. If you skip this step, you can still make the same changes in the config later.
 
+If you export the same robot again, the page keeps your choices. If you choose another robot's export, they start over. To change something after a build, click **Change the settings**. **Back to the result** returns to the last build until you start a new one.
+
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 
 **Tips.**

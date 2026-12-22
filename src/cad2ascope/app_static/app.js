@@ -81,6 +81,7 @@
   let listedZip = null; // the export whose mechanisms are listed, or being listed
   let listed = false; // whether they are on the page
   let listProblem = "";
+  let nameBefore = ""; // the robot name typed for the export listed last
 
   async function listMechanisms() {
     const zip = zipFile;
@@ -90,7 +91,9 @@
     try {
       const found = await engine.mechanisms(zip);
       if (listedZip !== zip) return; // another export was chosen meanwhile
-      list.show(found);
+      // Another robot starts over. A name typed since the last robot is for this one, so it stays.
+      if (list.show(found) && $("robot-name").value === nameBefore) $("robot-name").value = "";
+      nameBefore = $("robot-name").value;
       listed = true;
     } catch (e) {
       if (listedZip !== zip) return;
@@ -122,13 +125,23 @@
     $("inputs").hidden = $("cover").hidden = $("check").hidden = done;
     window.scrollTo(0, 0);
   }
-  $("again").addEventListener("click", () => show("inputs"));
+  $("again").addEventListener("click", () => {
+    show("inputs");
+    $("back").hidden = false;
+    $("back").focus({ preventScroll: true });
+  });
+  $("back").addEventListener("click", () => {
+    show("result");
+    $("result-title").focus({ preventScroll: true });
+  });
 
   // ---------------------------------------------------------------------------------------------- check
   $("check").addEventListener("click", async () => {
     $("check").disabled = true;
     $("error").hidden = true;
     $("check").hidden = true;
+    $("back").hidden = true; // the engine deletes the last result when a build starts
+    nameBefore = $("robot-name").value;
     $("inputs").inert = true;
     $("progress").hidden = false;
     $("progress").scrollIntoView({ behavior: "smooth", block: "nearest" });

@@ -132,6 +132,7 @@ def test_mechanisms_says_what_the_cad_says(tmp_path):
     assert facts["j_wheel"] == facts["j_wheel_2"] == (None, True, "j_arm")
     assert facts["j_rail_2"] == ([0, 0.5], False, "j_rail_1")
     assert found["still"] == ["spin"]
+    assert found["robot"]  # with the mates, it tells the page whether this is another robot
 
     found = json.loads(web.mechanisms(str(FIXTURES / "coupled.zip")))
     by_joint = {m["joint"]: m for m in found["mates"]}

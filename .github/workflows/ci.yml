@@ -39,12 +39,73 @@ jobs:
           uv run python scripts/fetch-java-deps.py ~/.cad2ascope-m2
           uv run python scripts/fetch-java-deps.py ~/.cad2ascope-m2-2027 --wpilib 2027
       - name: TEMPORARY what AdvantageKit alpha 7 needs that the beta lacks
-        if: always()
         run: |
           M=~/.cad2ascope-m2-2027
-          find $M -name '*.jar' | sort
-          CP=$(find $M -name '*.jar' ! -path '*akit*' | paste -sd: -)
-          $JAVA_HOME_25_X64/bin/jdeps --multi-release 25 --missing-deps -cp "$CP" $M/org/littletonrobotics/akit/akit-java/*/*.jar || true
+          A=$(ls $M/org/littletonrobotics/akit/akit-java/*/*.jar)
+          cat > /tmp/Refs.java <<'JAVA'
+          import java.io.*;
+          import java.lang.classfile.*;
+          import java.lang.classfile.constantpool.*;
+          import java.util.*;
+          import java.util.jar.*;
+
+          public class Refs {
+            static final Map<String, ClassModel> SEEN = new HashMap<>();
+
+            static ClassModel load(String name) throws IOException {
+              if (!SEEN.containsKey(name)) {
+                try (InputStream in = ClassLoader.getSystemResourceAsStream(name + ".class")) {
+                  SEEN.put(name, in == null ? null : ClassFile.of().parse(in.readAllBytes()));
+                }
+              }
+              return SEEN.get(name);
+            }
+
+            static boolean has(String owner, String name, String type, boolean field) throws IOException {
+              ClassModel c = load(owner);
+              if (c == null) return false;
+              if (field) {
+                for (FieldModel f : c.fields())
+                  if (f.fieldName().stringValue().equals(name) && f.fieldType().stringValue().equals(type)) return true;
+              } else {
+                for (MethodModel m : c.methods())
+                  if (m.methodName().stringValue().equals(name) && m.methodType().stringValue().equals(type)) return true;
+              }
+              if (name.equals("<init>")) return false;
+              if (c.superclass().isPresent() && has(c.superclass().get().asInternalName(), name, type, field)) return true;
+              for (ClassEntry i : c.interfaces()) if (has(i.asInternalName(), name, type, field)) return true;
+              return false;
+            }
+
+            public static void main(String[] args) throws IOException {
+              int members = 0;
+              Set<String> missing = new TreeSet<>();
+              try (JarFile jar = new JarFile(args[0])) {
+                for (JarEntry e : Collections.list(jar.entries())) {
+                  if (!e.getName().endsWith(".class")) continue;
+                  ClassModel c = ClassFile.of().parse(jar.getInputStream(e).readAllBytes());
+                  for (PoolEntry p : c.constantPool()) {
+                    if (p instanceof ClassEntry k && k.asInternalName().startsWith("org/wpilib/") && load(k.asInternalName()) == null)
+                      missing.add("class " + k.asInternalName() + "   used by " + e.getName());
+                    if (p instanceof MemberRefEntry r && r.owner().asInternalName().startsWith("org/wpilib/")) {
+                      members++;
+                      String o = r.owner().asInternalName(), n = r.name().stringValue(), t = r.type().stringValue();
+                      if (!has(o, n, t, p instanceof FieldRefEntry))
+                        missing.add("member " + o + "." + n + " " + t + "   used by " + e.getName());
+                    }
+                  }
+                }
+              }
+              System.out.println("REFS checked " + members + " WPILib members, missing " + missing.size());
+              missing.stream().limit(60).forEach(m -> System.out.println("REFS   " + m));
+            }
+          }
+          JAVA
+          J=$JAVA_HOME_25_X64/bin/java
+          echo "== every jar"
+          $J -cp "$(find $M -name '*.jar' | paste -sd: -)" /tmp/Refs.java "$A"
+          echo "== control: without wpimath, so some must be missing"
+          $J -cp "$(find $M -name '*.jar' ! -path '*wpimath*' | paste -sd: -)" /tmp/Refs.java "$A" | head -4
       - name: Lint
         run: |
           uv run ruff check .

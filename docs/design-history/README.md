@@ -34,4 +34,5 @@ For current documentation, see [docs/README.md](../README.md).
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
 | [misplaced-parts-plan.md](misplaced-parts-plan.md) | A warning for subassemblies that the export puts in the wrong place. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
+| [moved-twice-plan.md](moved-twice-plan.md) | Putting back subassemblies that Onshape's export moves twice. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

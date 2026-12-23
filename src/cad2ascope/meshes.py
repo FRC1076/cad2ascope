@@ -32,9 +32,6 @@ from cad2ascope.grouping import Model
 from cad2ascope.transforms import invert, make_transform
 
 DEFAULT_COLOR = (180, 180, 180, 255)
-# misplaced_links needs this many parts with one mesh to know where the robot is.
-MIN_PARTS_FOR_MISPLACED = 10
-ROBOT_MARGIN_M = 0.05
 MESH_TYPES = {".glb", ".gltf", ".stl", ".obj", ".ply", ".off", ".dae"}
 
 
@@ -158,54 +155,6 @@ def heights_in_frame(export: Export, frame: str) -> tuple[float, float] | None:
     return None if z_min > z_max else (z_min, z_max)
 
 
-def misplaced_links(model: Model, groups: list[GroupMesh]) -> list[str]:
-    """Links whose meshes Onshape seems to have placed twice, in the export's order.
-
-    Some subassemblies export as one link with many meshes that are already in whole-assembly coordinates, on a link
-    that has its own placement (seen in FIRST's 2026 Kitbot; docs/design-history/misplaced-parts-plan.md). Such a link
-    lands outside the robot, and would land inside it if its meshes hung on the URDF root. "The robot" is the middle
-    96% of the parts with one mesh, plus 5 cm, so a few stray parts do not stretch it.
-    """
-    robot_from_root = model.link_pose(model.robot.root)
-    single: list[np.ndarray] = []
-    several: list[tuple[str, np.ndarray, np.ndarray]] = []  # link, its corners as placed, its corners at the root
-    for group in groups:
-        by_link: dict[str, list[Part]] = {}
-        for part in group.parts:
-            by_link.setdefault(part.source[0], []).append(part)
-        for link, parts in by_link.items():
-            placed = np.vstack([p.mesh.bounds for p in parts])
-            if len({p.source for p in parts}) == 1:
-                single.append(placed)
-                continue
-            at_root = robot_from_root @ invert(model.link_pose(link))
-            corners = np.vstack([trimesh.bounds.corners(p.mesh.bounds) for p in parts])
-            several.append((link, placed, corners @ at_root[:3, :3].T + at_root[:3, 3]))
-    if len(single) < MIN_PARTS_FOR_MISPLACED:
-        return []
-    low, high = np.percentile(np.vstack(single), [2, 98], axis=0)
-    low, high = low - ROBOT_MARGIN_M, high + ROBOT_MARGIN_M
-
-    def in_robot(points: np.ndarray) -> bool:
-        middle = (points.min(axis=0) + points.max(axis=0)) / 2
-        return bool(np.all((middle >= low) & (middle <= high)))
-
-    found = {link for link, placed, at_root in several if not in_robot(placed) and in_robot(at_root)}
-    return [link for link in model.robot.links if link in found]
-
-
-def _warn_misplaced(links: list[str], warnings: Warnings) -> None:
-    if not links:
-        return
-    shown = ", ".join(repr(link) for link in links[:3]) + (" ..." if len(links) > 3 else "")
-    warnings.add(
-        f"{len(links)} subassembl{'y' if len(links) == 1 else 'ies'} ({shown}) probably landed in the wrong place, "
-        "outside the robot. Look for them in the pictures. This can come from Onshape's export even when the assembly "
-        "looks right in Onshape. If 'Export rigid subassemblies as a single link' was on, turn it off and export again. "
-        "If they are still in the wrong place, show a mentor this message."
-    )
-
-
 def place_groups(model: Model, export: Export, warnings: Warnings | None = None) -> list[GroupMesh]:
     """One GroupMesh for the base model, then one per component, all in robot frame at the export pose."""
     warnings = warnings if warnings is not None else model.warnings
@@ -232,7 +181,6 @@ def place_groups(model: Model, export: Export, warnings: Warnings | None = None)
                 f"{comp.joint.name} moves part {comp.root_link!r}, but nothing visible is attached to it, so "
                 f"{group.file} is empty. Check that its parts are not suppressed in the export configuration."
             )
-    _warn_misplaced(misplaced_links(model, groups), warnings)
     return groups
 
 

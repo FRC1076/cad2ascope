@@ -2,7 +2,7 @@
 
 > **Historical record.** First written on 2026-12-23, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
 
-Status: implemented 2026-12-23 on the `warn-misplaced-parts` branch.
+Status: implemented 2026-12-23 on the `warn-misplaced-parts` branch, then replaced the same day, before any release. [moved-twice-plan.md](moved-twice-plan.md) repairs these subassemblies instead of only warning, and this check was removed.
 
 ## Why
 

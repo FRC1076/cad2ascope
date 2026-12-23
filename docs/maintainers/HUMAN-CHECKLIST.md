@@ -1,6 +1,6 @@
 # What needs a person
 
-Status as of 2026-11-29, after Phases 0 to 6 merged and the follow-up pull requests #9 to #13. Everything below is blocked on a person, not on code: what could be done without one is done.
+Status as of 2026-12-23. The latest release is v0.7.2. Everything below needs a person: an action, a check on a real computer, or a decision.
 
 **Exporting by hand is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route is set aside, so the items that only it needed are under "Deferred" at the end and block nothing.
 
@@ -14,7 +14,7 @@ Most items wait on items 1 and 2. The Onshape edits on the 2026 copy unblock:
 - the camera review (9);
 - Phase 0's last two answers.
 
-Tag a release (15) before any robot repo depends on the workflow. The decisions (12, 14 to 16) can be made any time.
+The decisions (12, 14, 16, 22) can be made any time. Item 18 is ready now: WPILib released a 2027 beta on 2026-12-19.
 
 ## Checklist
 
@@ -40,13 +40,13 @@ Tag a release (15) before any robot repo depends on the workflow. The decisions 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
-- [ ] 15. Bill: say when to create the `v0.1.0` tag (decision #15 is decided: pin a tag)
-- [ ] 16. Bill: agree to the camera FOV rule, and optionally report the mismatch upstream (decision #14)
+- [x] 15. Bill: say when to create the first release tag (`v0.1.0`, done 2026-11-30)
+- [ ] 16. Bill: agree to the camera FOV rule (decision #14); the mismatch is reported upstream
 - [ ] 22. Bill: which robots go in the browser page's list, and whether those repos can be public (web-preview-plan, decision 4)
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
-- [ ] 18. Ask for the WPILib 2027 pin to be updated when a new alpha, beta or the release comes out
+- [ ] 18. Ask for the WPILib 2027 pin to be updated: due now, for the beta of 2026-12-19
 
 **Deferred: the Onshape API route (set aside 2026-11-29)**
 - [ ] 13. Bill: decision #10 (which laptops may hold the key)
@@ -97,7 +97,7 @@ Bill and the Design leads own these conventions (DECISIONS #3; open as #13). Onc
 
 This is the rest of Phase 5's exit check: PLAN §9 P2 working from a MacBook browser.
 
-**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. Those drops were pushed with git. See [phase5-notes.md](../design-history/phase5-notes.md).
+**Already done (2026-11-25 and 26):** in the test repo [FRC1076/cad2ascope-test-robot](https://github.com/FRC1076/cad2ascope-test-robot) (private), both drop routes pass, and its [pull request #1](https://github.com/FRC1076/cad2ascope-test-robot/pull/1) shows the five preview images. Those drops were pushed with git. See [phase5-notes.md](../design-history/phase5-notes.md). The same route passed with v0.7.2 on 2026-12-23 ([pull request #4](https://github.com/FRC1076/cad2ascope-test-robot/pull/4)), and all 17 generated files matched a build on a Mac byte for byte.
 
 **What is left:** a student follows [P2](../../templates/robot-repo/docs/robot-model/P2-update-model.md) on a district MacBook. They export the zip from Onshape, upload it to `cad/drops/` on a new branch in the GitHub web page, and open the pull request. Note anything they get stuck on. This works best after item 2, so the export has real joints.
 
@@ -147,7 +147,7 @@ A student who did not help build the tool runs "Update the model" and "View the 
 
 With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built folder (P4, "Drive the model with a gamepad"), connect AdvantageScope with **File > Connect to Simulator**, drive around the field in a 3D Field tab, and raise the elevator. Do it on a Mac and a team Windows laptop, and on Linux if a team laptop runs Ubuntu 22.04 or newer. Note whether the gamepad's layout matched the table, since controllers report differently. Everything else was checked without a gamepad on 2026-12-02 (PLAN §6.8).
 
-**Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the v0.4.1 install command (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
+**Mac: done, 2026-12-02 (Bill).** With a gamepad in AdvantageScope on his Mac, it works as expected. Still to do: the same check on a team Windows laptop, using the install command in P4 (scripts/setup-windows.ps1 sets it up), and Linux if a team laptop runs Ubuntu 22.04 or newer.
 
 ## 21. Pilot the cad2ascope page in the browser
 
@@ -172,25 +172,38 @@ From [DECISIONS.md](DECISIONS.md):
 
 The [README](../../README.md) leaves open whether the living Claude Doc plan or `docs/design-history/PLAN.md` is authoritative. `PLAN.md` has had many updates through 2026-11-26 since the snapshot. Either copy those changes back into the doc, or retire the doc.
 
-## 15. Bill: tag a cad2ascope release (decision #15)
+## 15. Bill: tag a cad2ascope release (decision #15): done
 
-Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. The workflow template, the Gradle task, the README and the student procedures already say `v0.1.0`. What's left is creating the tag: once the pull requests you want in the first release are merged, tell Claude Code to tag `main` as `v0.1.0` (the steps are in CLAUDE.md, "Releasing"). Until the tag exists, those install commands fail, so tag before anyone copies the templates.
+Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. `v0.1.0` was tagged on 2026-11-30, and the latest release is `v0.7.2` (2026-12-23). The workflow template, the Gradle task, the README and the student procedures all pin the latest release. CLAUDE.md, "Releasing", has the steps for the next one; each release still needs Bill's yes.
 
 ## 16. Bill: the camera FOV rule (decision #14)
 
 AdvantageScope's docs describe a camera's `fov` as horizontal, but the renderer uses `fov / aspect` as the vertical FOV, so the view is narrower than documented. cad2ascope compensates (Phase 0 B5, in [phase0-findings.md](../design-history/phase0-findings.md)).
-- **Still true** in AdvantageScope v26.0.2 and v27.0.0-beta-1.
-- **Not reported upstream:** no issue about it exists yet ([readiness-checks.md](readiness-checks.md) §2).
+- **Still true** in AdvantageScope v26.0.2 and v27.0.0-beta-1 ([readiness-checks.md](readiness-checks.md) §2).
+- **Reported upstream** on 2026-12-01 as [issue 597](https://github.com/Mechanical-Advantage/AdvantageScope/issues/597), which is open with no reply (2026-12-23). If AdvantageScope changes how it uses `fov`, cad2ascope's rule must change with it.
 
-Reporting it to [Mechanical-Advantage/AdvantageScope](https://github.com/Mechanical-Advantage/AdvantageScope) is your call.
+What's left is Bill's agreement to the rule.
 
 ## 17. Set up the 2027 robot repo with `wpilib: 2027`
 
 At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so add `wpilib: 2027` under `codegen` in `cad/advantagescope.yaml`. Without it, the generated code will not compile.
 
+**Field position in AdvantageScope 27.** WPILib 2027 puts the field origin at the center of the field. cad2ascope still writes the sweep log for the 2026 origin, at the blue corner. A v0.7.2 model and its sweep log were tried in AdvantageScope 27.0.0-beta-1 on a Mac on 2026-12-23. The model loads, and its mechanisms move correctly. Its place on the field depends on the coordinate system:
+
+| Field | Coordinate system | Sweep log | Robot appears |
+| --- | --- | --- | --- |
+| 2026 Field | Automatic (Blue Wall) | default | at midfield: correct |
+| 2026 Field | Center/Red | default | in the corner by the blue wall: wrong |
+| Evergreen | Automatic (Center/Red) | default | in the corner by the blue wall: wrong |
+| 2026 Field or Evergreen | Center/Red | `--position 0 0 180` | at midfield: correct |
+
+Until cad2ascope changes, write the log again for a center-origin field with `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 0 0 180`. The plan for the change, and its decisions for Bill, are in [pull request #30](https://github.com/FRC1076/cad2ascope/pull/30).
+
 ## 18. Ask for the WPILib 2027 pin to be updated
 
 cad2ascope's CI tests the generated code against WPILib 2027 alpha-8 (`scripts/fetch-java-deps.py`). When WPILib publishes a newer alpha, a beta, or the 2027 release, ask Claude Code to move the pin and rerun the tests. A rename like the one in alpha-8 then shows up in cad2ascope's CI, not in the robot code.
+
+**Due now:** WPILib released [v2027.1-1.0-beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta) on 2026-12-19. Its notes say that it does not work with alpha-8 vendor libraries, so AdvantageKit's pin has to move too. The generated code has not been tried with it.
 
 ## Deferred: the Onshape API route
 

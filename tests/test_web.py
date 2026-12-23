@@ -328,6 +328,16 @@ def _build_web():
     return mod
 
 
+def test_tokens_style_nothing_by_themselves():
+    """A page with its own look can load tokens.css alone (cad2render does), so it may hold only fonts and variables."""
+    css = (ROOT / "src" / "cad2ascope" / "app_static" / "tokens.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    selectors = [s.strip() for s in re.findall(r"([^{}]+)\{", css)]
+    allowed = r'@font-face|:root(\[data-tool="[a-z]+"\])?|@media \(prefers-color-scheme: dark\)'
+    assert not [s for s in selectors if not re.fullmatch(allowed, s)]
+    assert {"yaps", "mosim", "render"} == set(re.findall(r'data-tool="([a-z]+)"', css))
+
+
 def test_site_check_page_uses_the_pyodide_engine(tmp_path):
     """The site's page is the app's page with the Pyodide engine, and every file it loads is there."""
     _build_web().check_page(tmp_path, {"commit": "abc1234"})
@@ -337,7 +347,11 @@ def test_site_check_page_uses_the_pyodide_engine(tmp_path):
         assert (tmp_path / "static" / name).is_file(), name
     for name in re.findall(r'(?:src|href)="(static/[^"]+)"', html):
         assert (tmp_path / name).is_file(), name
-    for name in re.findall(r'url\("([^"]+)"\)', (tmp_path / "static" / "theme.css").read_text(encoding="utf-8")):
+    used = []
+    for css in ("theme.css", "tokens.css"):
+        used += re.findall(r'url\("([^"]+)"\)', (tmp_path / "static" / css).read_text(encoding="utf-8"))
+    assert "tokens.css" in used and len(used) == 6  # and the five fonts
+    for name in used:
         assert (tmp_path / "static" / name).is_file(), name
     info = json.loads((tmp_path / "site-info.json").read_text(encoding="utf-8"))
     for key in ("zip", "config"):

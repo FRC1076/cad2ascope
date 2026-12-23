@@ -7,8 +7,8 @@
                                                                       (with JAVA_HOME_2027 set to a JDK 25)
 
 Used by CI, where the WPILib installer is not available. The 2026 versions match the WPILib 2026.2.1 installer's
-offline Maven repository. 2027 is pinned to one alpha, because names may still change before the 2027 release; the
-alpha jars are built for Java 25. Each jar is checked against the .sha1 file its repository publishes.
+offline Maven repository. 2027 is pinned to one beta, because names may still change before the 2027 release; its
+jars are built for Java 25. Each jar is checked against the .sha1 file its repository publishes.
 """
 
 from __future__ import annotations
@@ -23,11 +23,14 @@ WPILIB = "https://frcmaven.wpi.edu/artifactory/release"
 CENTRAL = "https://repo1.maven.org/maven2"
 AKIT = "https://frcmaven.wpi.edu/artifactory/littletonrobotics-mvn-release"  # from AdvantageKit's vendordep
 WPI_VERSION = "2026.2.1"
-WPI_2027 = "2027.0.0-alpha-8"  # WPILib 2027 moved to the org.wpilib group and packages
+WPI_2027 = "2027.1-1.0-beta"  # WPILib 2027 moved to the org.wpilib group and packages
+
+
+def ejml(version: str) -> list[tuple[str, str, str, str]]:
+    return [(CENTRAL, "org.ejml", name, version) for name in ("ejml-core", "ejml-ddense", "ejml-simple")]
+
+
 COMMON = [
-    (CENTRAL, "org.ejml", "ejml-core", "0.44.0"),
-    (CENTRAL, "org.ejml", "ejml-ddense", "0.44.0"),
-    (CENTRAL, "org.ejml", "ejml-simple", "0.44.0"),
     (CENTRAL, "com.fasterxml.jackson.core", "jackson-annotations", "2.19.2"),
     (CENTRAL, "com.fasterxml.jackson.core", "jackson-core", "2.19.2"),
     (CENTRAL, "com.fasterxml.jackson.core", "jackson-databind", "2.19.2"),
@@ -57,6 +60,7 @@ JARS_2027 = [
         ]
     ),
     (AKIT, "org.littletonrobotics.akit", "akit-java", "27.0.0-alpha-7"),
+    *ejml("0.46.0"),  # gradle/libs.versions.toml at allwpilib tag v2027.1-1.0-beta
     *COMMON,
 ]
 JARS = [
@@ -68,6 +72,7 @@ JARS = [
     (WPILIB, "edu.wpi.first.hal", "hal-java", WPI_VERSION),
     (WPILIB, "edu.wpi.first.ntcore", "ntcore-java", WPI_VERSION),
     (AKIT, "org.littletonrobotics.akit", "akit-java", "26.0.2"),  # FRC 1076's 2026 robot code uses this
+    *ejml("0.44.0"),
     *COMMON,
 ]
 

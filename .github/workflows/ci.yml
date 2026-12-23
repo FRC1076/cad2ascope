@@ -38,6 +38,13 @@ jobs:
         run: |
           uv run python scripts/fetch-java-deps.py ~/.cad2ascope-m2
           uv run python scripts/fetch-java-deps.py ~/.cad2ascope-m2-2027 --wpilib 2027
+      - name: TEMPORARY what AdvantageKit alpha 7 needs that the beta lacks
+        if: always()
+        run: |
+          M=~/.cad2ascope-m2-2027
+          find $M -name '*.jar' | sort
+          CP=$(find $M -name '*.jar' ! -path '*akit*' | paste -sd: -)
+          $JAVA_HOME_25_X64/bin/jdeps --multi-release 25 --missing-deps -cp "$CP" $M/org/littletonrobotics/akit/akit-java/*/*.jar || true
       - name: Lint
         run: |
           uv run ruff check .
@@ -46,7 +53,7 @@ jobs:
         run: |
           export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
-          uv run pytest
+          uv run pytest -rs
 
   windows-test:
     # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).

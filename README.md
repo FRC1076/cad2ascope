@@ -37,7 +37,7 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights. 
 
 On Windows, a setup script does the installation for you. It installs uv, Python and Git for your user only, with no admin rights. It also downloads this release, checks for WPILib and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell, run:
 ```
-irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.7.2/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
+irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.8.0/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
 powershell -ExecutionPolicy Bypass -File setup-windows.ps1
 ```
 To check the computer without installing anything, run the script again with `-Check`. To also set up for work on cad2ascope itself, run it with `-Dev` from a clone of this repo. On a Mac, `scripts/setup-mac.sh` sets up for development.
@@ -46,18 +46,18 @@ To check the computer without installing anything, run the script again with `-C
 2. Export the assembly from Onshape as a URDF zip, as described above.
 3. List what the export contains, and write a starter settings file:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.2 cad2ascope inspect export.zip
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.2 cad2ascope init export.zip --name "1234 2027"
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope inspect export.zip
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope init export.zip --name "1234 2027"
    ```
 4. Edit `cad/advantagescope.yaml`. Set the signal names, ratios and directions. Then build everything:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.2 cad2ascope run --zip export.zip
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope run --zip export.zip
    ```
 5. In AdvantageScope, choose **App > Use Custom Assets Folder** and pick `assets/advantagescope`. Procedure [P7](templates/robot-repo/docs/robot-model/P7-see-model-in-advantagescope.md) gives every step to see the model move.
 
 To open the cad2ascope page on the laptop, run:
 ```
-uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.2 cad2ascope app
+uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope app
 ```
 The page opens in your browser, but only your computer can reach it. It builds the same model that the workflow builds.
 
@@ -65,7 +65,7 @@ The page opens in your browser, but only your computer can reach it. It builds t
 
 You can drive the model around the field in AdvantageScope with a gamepad or the keyboard. This needs the `drive` extra, which adds the NetworkTables and gamepad packages:
 ```
-uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.7.2" cad2ascope drive assets/advantagescope/Robot_1234_2027
+uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.8.0" cad2ascope drive assets/advantagescope/Robot_1234_2027
 ```
 Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
 

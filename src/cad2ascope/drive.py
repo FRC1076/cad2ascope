@@ -226,6 +226,8 @@ class Driver:
         if r > 0:
             k = deadband(min(r, 1.0)) / r
             dx, dy = dx * k, dy * k
+        if self.field.red_is_minus_x:  # the stick still means toward red and to the left (DECISIONS #26)
+            dx, dy = -dx, -dy
         speed = self.top_speed * self.scale
         self.x, self.y = self._on_field(self.x + dx * speed * dt, self.y + dy * speed * dt)
         self.heading = math.remainder(self.heading + deadband(inp.turn) * TURN_SPEED * self.scale * dt, 2 * math.pi)

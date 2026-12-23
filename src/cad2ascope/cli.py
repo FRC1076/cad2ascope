@@ -62,7 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs=3,
         type=float,
         metavar=("X", "Y", "HEADING"),
-        help="where the robot sits: X and Y in meters from the blue corner (from the center on an FTC field), heading in degrees (default: field center, 0)",
+        help="where the robot sits: X and Y in meters from the blue corner (from the center of the field for WPILib 2027 and FTC robots), heading in degrees (default: field center, facing the red alliance)",
     )
 
     p = sub.add_parser("drive", help="drive the robot model around the field in AdvantageScope with a gamepad")
@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs=3,
         type=float,
         metavar=("X", "Y", "HEADING"),
-        help="where the robot starts: X and Y in meters from the blue corner (from the center on an FTC field), heading in degrees (default: field center, 0)",
+        help="where the robot starts: X and Y in meters from the blue corner (from the center of the field for WPILib 2027 and FTC robots), heading in degrees (default: field center, facing the red alliance)",
     )
     p.add_argument("--record", metavar="FILE", help="also save the drive to this .wpilog, to share or replay later")
 

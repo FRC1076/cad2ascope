@@ -63,12 +63,23 @@ FIELDS: dict[int, tuple[float, float, str]] = {
 # AdvantageScope 75ff689). The built-in FTC fields are centered too ("center-red"). docs/design-history/ftc-plan.md, DECISIONS #20.
 FTC_FIELD_M = 143.182 * 0.0254
 
+# From 2027, WPILib's field origin is the center of the field on the floor, +X toward the blue alliance wall and +Y to
+# the left when facing +X (fields/README.md at allwpilib tag v2027.1-1.0-beta, checked 2026-12-23). AdvantageScope 27
+# calls it Center/Red. Up to 2026 the origin is the blue corner and +X points away from the blue wall
+# (docs/design-history/wpilib-2027-plan.md, DECISIONS #25).
+CENTERED_FROM = 2027
+CENTERED_NOTE = (
+    "This robot uses WPILib 2027 field positions, measured from the center of the field. In AdvantageScope 2027, pick "
+    "the Evergreen field. On the 2026 field or an older one, set Coordinate System to Center/Red in AdvantageScope's "
+    "preferences first, or the robot stands in the wrong place."
+)
+
 
 @dataclass
 class Position:
-    x: float  # meters: from the blue corner on an FRC field (WPILib coordinates), from the center on an FTC field
+    x: float  # meters, in the robot's field coordinates (Field): from the blue corner, or from the center of the field
     y: float
-    heading: float  # degrees; 0 faces downfield toward the red alliance
+    heading: float  # degrees, counterclockwise from the field's +X
 
 
 @dataclass
@@ -77,7 +88,8 @@ class SweepLog:
     duration_s: float
     records: int  # data records, schemas included
     position: Position
-    season: int | None  # the FRC season whose field the default position came from; None for an FTC robot
+    season: int | None  # the FRC season of the field the robot is on; None for an FTC robot
+    position_help: str = ""  # how to read the position: where X and Y start, and which way the heading counts
     notes: list[str] = field(default_factory=list)  # what the sweep could not show, or which field it used
     warnings: list[str] = field(default_factory=list)  # a position off the field
 
@@ -90,8 +102,8 @@ def field_size(season: int | None) -> tuple[int, float, float, list[str]]:
     notes = []
     if season is not None:
         notes.append(
-            f"cad2ascope does not know the size of the WPILib {season} field yet, so the sweep log uses the "
-            f"{newest} field to find the center."
+            f"cad2ascope does not know the size of the WPILib {season} field yet, so it uses the size of the "
+            f"{newest} field."
         )
     return newest, FIELDS[newest][0], FIELDS[newest][1], notes
 
@@ -107,10 +119,21 @@ class Field:
     y_min: float
     y_max: float
     ftc: bool = False
+    red_is_minus_x: bool = False  # WPILib 2027: +X points to the blue wall, so the red alliance is at -X
 
     @property
     def center(self) -> Position:
-        return Position((self.x_min + self.x_max) / 2, (self.y_min + self.y_max) / 2, 0.0)
+        """The middle of the field, facing the red alliance (along +X on an FTC field)."""
+        heading = 180.0 if self.red_is_minus_x else 0.0
+        return Position((self.x_min + self.x_max) / 2, (self.y_min + self.y_max) / 2, heading)
+
+    def help(self) -> str:
+        """What the page says about its position boxes."""
+        if self.ftc:
+            return "X and Y are measured from the center of the field."
+        if self.red_is_minus_x:
+            return "X and Y are measured from the center of the field, as in WPILib 2027. Heading 180 faces the red alliance."
+        return "X and Y are measured from the blue corner. Heading 0 faces the red alliance."
 
     def contains(self, x: float, y: float) -> bool:
         return self.x_min <= x <= self.x_max and self.y_min <= y <= self.y_max
@@ -124,11 +147,16 @@ class Field:
 
 def field_for(manifest: dict, season: int | None = None) -> tuple[Field, list[str]]:
     """The field for a built robot: the FTC field when its config says robot.ftc, else the FRC field for the season
-    (the manifest's WPILib year unless ``season`` is given). Notes say when an unknown season fell back."""
+    (the manifest's WPILib year unless ``season`` is given), in that year's WPILib field coordinates. Notes say which
+    coordinates a 2027 robot uses, and when the size of an unknown season's field fell back."""
     if (manifest.get("robot") or {}).get("ftc"):
         half = FTC_FIELD_M / 2
         return Field("FTC field", None, -half, half, -half, half, ftc=True), []
-    used, length, width, notes = field_size(season if season is not None else manifest.get("wpilib"))
+    year = season if season is not None else manifest.get("wpilib")
+    used, length, width, notes = field_size(year)
+    if year is not None and year >= CENTERED_FROM:
+        x, y = length / 2, width / 2
+        return Field(f"{year} field", year, -x, x, -y, y, red_is_minus_x=True), [CENTERED_NOTE, *notes]
     return Field(f"{used} field", used, 0.0, length, 0.0, width), notes
 
 
@@ -218,7 +246,8 @@ def timeline(manifest: dict, notes: list[str] | None = None) -> list[tuple[int, 
 
 
 def sweep_log(manifest: dict, position: Position | None = None, season: int | None = None) -> SweepLog:
-    """The sweep log's bytes for a built robot's manifest. With no position, the robot sits at the field center."""
+    """The sweep log's bytes for a built robot's manifest. With no position, the robot sits at the field center, facing
+    the red alliance."""
     fld, notes = field_for(manifest, season)
     pos = position or fld.center
     for v in (pos.x, pos.y, pos.heading):
@@ -245,7 +274,7 @@ def sweep_log(manifest: dict, position: Position | None = None, season: int | No
         log.append(comps, t, b"".join(pose3d_bytes(p) for p in poses))
         for entry, value in zip(sigs, values, strict=True):
             log.append(entry, t, double_bytes(value))
-    return SweepLog(log.to_bytes(), steps[-1][0] / 1e6, log.records, pos, fld.season, notes, warnings)
+    return SweepLog(log.to_bytes(), steps[-1][0] / 1e6, log.records, pos, fld.season, fld.help(), notes, warnings)
 
 
 def read_manifest(folder: Path) -> dict:

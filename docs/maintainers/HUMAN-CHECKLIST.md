@@ -14,7 +14,7 @@ Most items wait on items 1 and 2. The Onshape edits on the 2026 copy unblock:
 - the camera review (9);
 - Phase 0's last two answers.
 
-The decisions (12, 14, 16, 22) can be made any time. Item 18 is ready now: WPILib released a 2027 beta on 2026-12-19.
+The decisions (12, 14, 16, 22, 23) can be made any time. Item 18 waits for an AdvantageKit version that works with WPILib's 2027 beta.
 
 ## Checklist
 
@@ -39,6 +39,7 @@ The decisions (12, 14, 16, 22) can be made any time. Item 18 is ready now: WPILi
 
 **Decisions**
 - [ ] 12. Software lead: open decisions #5, #6, #7, #8, #12
+- [ ] 23. Vision lead: which vision the 2027 robot uses (decision #28)
 - [ ] 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 - [x] 15. Bill: say when to create the first release tag (`v0.1.0`, done 2026-11-30)
 - [ ] 16. Bill: agree to the camera FOV rule (decision #14); the mismatch is reported upstream
@@ -46,7 +47,7 @@ The decisions (12, 14, 16, 22) can be made any time. Item 18 is ready now: WPILi
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
-- [ ] 18. Ask for the WPILib 2027 pin to be updated: due now, for the beta of 2026-12-19
+- [ ] 18. Ask for the WPILib 2027 pin to be updated once AdvantageKit has a version for WPILib's 2027 beta
 
 **Deferred: the Onshape API route (set aside 2026-11-29)**
 - [ ] 13. Bill: decision #10 (which laptops may hold the key)
@@ -168,6 +169,10 @@ From [DECISIONS.md](DECISIONS.md):
 - **#8 AdvantageKit `Logger` or WPILib `Telemetry` for 2027:** both compile against WPILib 2027 alpha-8. The generated 2027 `RobotVisualizer` uses AdvantageKit, and its header comment gives the two `Telemetry` lines to swap in ([readiness-checks.md](readiness-checks.md) §3).
 - **#12 where the shared AdvantageScope layout file lives.**
 
+## 23. Vision lead: vision in 2027 (decision #28)
+
+Systemcore has built-in vision for up to four USB cameras. If the 2027 robot uses it, cad2ascope can also write each camera's pose in the form it takes, and list the numbers for its settings page. With PhotonVision, nothing changes. The details are in [wpilib-2027-plan.md](../design-history/wpilib-2027-plan.md), item 3.
+
 ## 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 
 The [README](../../README.md) leaves open whether the living Claude Doc plan or `docs/design-history/PLAN.md` is authoritative. `PLAN.md` has had many updates through 2026-11-26 since the snapshot. Either copy those changes back into the doc, or retire the doc.
@@ -188,22 +193,17 @@ What's left is Bill's agreement to the rule.
 
 At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so add `wpilib: 2027` under `codegen` in `cad/advantagescope.yaml`. Without it, the generated code will not compile.
 
-**Field position in AdvantageScope 27.** WPILib 2027 puts the field origin at the center of the field. cad2ascope still writes the sweep log for the 2026 origin, at the blue corner. A v0.7.2 model and its sweep log were tried in AdvantageScope 27.0.0-beta-1 on a Mac on 2026-12-23. The model loads, and its mechanisms move correctly. Its place on the field depends on the coordinate system:
+**What `wpilib: 2027` also changes:**
+- **Field position.** WPILib 2027 measures from the center of the field. The sweep log, `cad2ascope drive` and the page do the same for this robot. In AdvantageScope 27, pick the Evergreen field. On the 2026 field, set Coordinate System to Center/Red in the preferences first, or the robot stands in the corner by the blue wall. Checked in 27.0.0-beta-1 on a Mac, 2026-12-23.
+- **Java.** The workflow uses Java 25 by itself. Copy `update-robot-model.yml` from the release that the robot repo pins.
 
-| Field | Coordinate system | Sweep log | Robot appears |
-| --- | --- | --- | --- |
-| 2026 Field | Automatic (Blue Wall) | default | at midfield: correct |
-| 2026 Field | Center/Red | default | in the corner by the blue wall: wrong |
-| Evergreen | Automatic (Center/Red) | default | in the corner by the blue wall: wrong |
-| 2026 Field or Evergreen | Center/Red | `--position 0 0 180` | at midfield: correct |
-
-Until cad2ascope changes, write the log again for a center-origin field with `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 0 0 180`. The plan for the change, and its decisions for Bill, are in [pull request #30](https://github.com/FRC1076/cad2ascope/pull/30).
+**Still to check:** that `updateRobotModel.gradle` runs under Gradle 9 in a new 2027 robot project, and the vision lead's decision #28.
 
 ## 18. Ask for the WPILib 2027 pin to be updated
 
 cad2ascope's CI tests the generated code against WPILib 2027 alpha-8 (`scripts/fetch-java-deps.py`). When WPILib publishes a newer alpha, a beta, or the 2027 release, ask Claude Code to move the pin and rerun the tests. A rename like the one in alpha-8 then shows up in cad2ascope's CI, not in the robot code.
 
-**Due now:** WPILib released [v2027.1-1.0-beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta) on 2026-12-19. Its notes say that it does not work with alpha-8 vendor libraries, so AdvantageKit's pin has to move too. The generated code has not been tried with it.
+**Waiting for AdvantageKit (2026-12-23).** WPILib released [v2027.1-1.0-beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta) on 2026-12-19. Its notes say that it does not work with alpha-8 vendor libraries, and AdvantageKit's newest version, 27.0.0-alpha-7, is from October. Ask again when AdvantageKit has a version for the beta. The generated code has not been tried with the beta.
 
 ## Deferred: the Onshape API route
 

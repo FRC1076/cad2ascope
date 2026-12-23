@@ -65,6 +65,7 @@ class CheckResult:
     notes: list[str] = field(default_factory=list)  # things the page should mention, like a skipped baseline
     sweep_log: str = ""  # relative to out_dir, or "" if there is none
     position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
+    position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to out_dir, or "" when it is the repo's own file
     picture: str = ""  # the robot on a turntable, relative to out_dir
 
@@ -151,8 +152,10 @@ def run_check(
     )
     (out_dir / "report.md").write_text(report, encoding="utf-8", newline="\n")
     position: dict = {}
+    position_help = ""
     if result.sweep is not None:
         position = asdict(result.sweep.position)
+        position_help = result.sweep.position_help
         notes += result.sweep.notes
     return CheckResult(
         robot_name=cfg.robot.name,
@@ -164,6 +167,7 @@ def run_check(
         notes=notes,
         sweep_log=SWEEP_LOG if (out_dir / SWEEP_LOG).is_file() else "",
         position=position,
+        position_help=position_help,
         config_file=config_file,
         picture=PICTURE,
     )

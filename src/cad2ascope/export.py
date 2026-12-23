@@ -19,6 +19,11 @@ Confirmed on a real export (2026-12-01, A6):
    connector, on a fixed joint of the same name whose parent is the part it sits on. ``ascope_origin``,
    ``cam_<NAME>`` and ``frame_<name>`` are found by link name. Numbers have 6 significant digits.
 5. With "Export rigid subassemblies as a single link" on, a connector inside a rigid subassembly is dropped.
+
+Confirmed on three raw exports (2026-12-23, docs/design-history/moved-twice-plan.md):
+
+6. A subassembly can arrive as one link with many meshes even when that option is off. Sometimes its meshes and center
+   of mass are already in the root link's frame, so the link's frame moves them twice. moved_twice.py puts them back.
 """
 
 from __future__ import annotations

@@ -13,10 +13,11 @@ from cad2ascope.ascope import config_json, manifest_json, write_json
 from cad2ascope.cameras import Camera, Frame, find_cameras, find_frames
 from cad2ascope.config import Config, load_config
 from cad2ascope.errors import CadError
-from cad2ascope.export import load_export
+from cad2ascope.export import Export, load_export
 from cad2ascope.grouping import Model, build_model
 from cad2ascope.mass import group_masses, set_masses
 from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
+from cad2ascope.moved_twice import repair_moved_twice
 from cad2ascope.reduce import MeshStats, reduce_groups
 from cad2ascope.report import load_baseline
 from cad2ascope.report import render as render_report
@@ -43,10 +44,18 @@ class BuildResult:
         return list(self.model.warnings)
 
 
+def _read_model(export: Export, config: Config) -> Model:
+    notes = repair_moved_twice(export)  # before anything looks at where the parts are
+    model = build_model(export.robot, config, lambda: heights_in_frame(export, config.robot.origin_frame))
+    for note in notes:
+        model.warnings.add(note)
+    return model
+
+
 def analyze(export_path: str | Path, config: Config, repo_root: Path) -> tuple[Model, list[Camera], list[Frame]]:
     """Everything except writing files; also what `codegen` will reuse in Phase 3."""
     with load_export(export_path) as export:
-        model = build_model(export.robot, config, lambda: heights_in_frame(export, config.robot.origin_frame))
+        model = _read_model(export, config)
         return model, find_cameras(model, repo_root), find_frames(model)
 
 
@@ -71,7 +80,7 @@ def build(
     step("Reading the export")
     with load_export(export_path) as export:
         step("Finding the moving parts")
-        model = build_model(export.robot, config, lambda: heights_in_frame(export, config.robot.origin_frame))
+        model = _read_model(export, config)
         cameras = find_cameras(model, repo_root)
         frames = find_frames(model)
         step("Placing the parts")

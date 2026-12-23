@@ -33,4 +33,5 @@ For current documentation, see [docs/README.md](../README.md).
 | [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
+| [moved-twice-plan.md](moved-twice-plan.md) | Putting back subassemblies that Onshape's export moves twice. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |

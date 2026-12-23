@@ -11,6 +11,7 @@ This page lists the messages and problems that you can see when cad2ascope build
 | `Change it to Revolute or Slider in Onshape` | A listed `j_` mate is Fastened (or another type that cannot move) | Change the mate type, or remove it from `cad/advantagescope.yaml` |
 | `is grounded (Fixed) in Onshape` | A part that is not on the drivetrain is Fixed, so things mounted on it stop moving with their mechanism | Unfix it and mate it (P1 A3) |
 | `are not mated to anything` | Some parts have no mates, so they stay stuck to the base | Mate them (Fastened is fine) or suppress them in `AdvantageScope` |
+| `in the wrong place (` | Onshape's export put some subassemblies far from where they belong, and cad2ascope moved them back | Nothing in Onshape. Look at those parts in the preview images; if one is still out of place, tell a mentor |
 | `closed loop(s) of mates to export a tree` | Onshape cut closed loops; a mechanism may come apart when it moves | Fasten all but one joint of the loop in `AdvantageScope` (P1 A5) |
 | `can move in Onshape but is not a j_ mate` | A mate moves in CAD but is frozen in the model | Expected for mates you do not animate; otherwise rename it `j_…` and add it to the config |
 | `Did you mean` | A joint name in the config does not match any mate | Fix the spelling in `cad/advantagescope.yaml` or in Onshape |

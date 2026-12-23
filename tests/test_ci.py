@@ -5,9 +5,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import struct
+import subprocess
+import sys
 import zlib
 from pathlib import Path
 
@@ -280,3 +283,46 @@ def test_workflow_cad2ascope_arguments_parse():
     wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     triggers = wf[True] if True in wf else wf["on"]  # PyYAML reads the key `on` as True
     assert triggers["push"]["paths"] == ["cad/drops/*.zip"]
+
+
+def _steps() -> list[dict]:
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["update"]["steps"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the workflow runs on Linux; Windows may have no bash")
+@pytest.mark.parametrize(
+    ("event", "files", "found"),
+    [
+        ("push", ["export.zip"], "true"),
+        ("push", ["my export (1).zip", "b.zip"], "true"),  # two zips still reach cad2ascope, which explains the problem
+        ("push", [".gitkeep"], "false"),  # a merge that removed the zip
+        ("push", None, "false"),  # git removes the folder with its last file
+        ("workflow_dispatch", [".gitkeep"], "true"),  # Run workflow exports from Onshape, with no zip
+    ],
+)
+def test_workflow_looks_for_a_drop(event, files, found, tmp_path):
+    if files is not None:
+        (tmp_path / "cad" / "drops").mkdir(parents=True)
+        for name in files:
+            (tmp_path / "cad" / "drops" / name).write_bytes(b"")
+    (step,) = [s for s in _steps() if s.get("id") == "drop"]
+    env = {
+        **os.environ,
+        "EVENT": event,
+        "GITHUB_OUTPUT": str(tmp_path / "out"),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "sum"),
+    }
+    subprocess.run(["bash", "-e", "-c", step["run"]], cwd=tmp_path, env=env, check=True)
+    assert (tmp_path / "out").read_text(encoding="utf-8") == f"found={found}\n"
+    assert (tmp_path / "sum").exists() is (found == "false")  # says why nothing was built
+
+
+def test_workflow_does_nothing_more_without_a_drop():
+    """A push that only removes a zip must not fail, so every step after the check is skipped."""
+    steps = _steps()
+    at = [s.get("id") for s in steps].index("drop")
+    assert [s["uses"].split("@")[0] for s in steps[:at]] == ["actions/checkout"]
+    for step in steps[at + 1 :]:
+        first = step.get("if", "").split(" && ")[0]
+        assert first == "steps.drop.outputs.found == 'true'", step.get("name") or step["uses"]
+        assert "||" not in step["if"], step.get("name")

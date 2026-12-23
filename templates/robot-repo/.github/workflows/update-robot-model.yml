@@ -49,9 +49,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The push filter above also matches a push that only removes a zip, such as merging the pull request of an export
+      # that was dropped on the default branch. There is nothing to build then, so every later step is skipped.
+      - name: Look for a dropped export
+        id: drop
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "push" ] || compgen -G "cad/drops/*.zip" > /dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "There is no zip in cad/drops/, so there is no model to build. This is normal after a merge." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.drop.outputs.found == 'true'
 
       - name: Reuse earlier Onshape exports
+        if: steps.drop.outputs.found == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/cad2ascope
@@ -59,9 +75,11 @@ jobs:
           restore-keys: cad2ascope-
 
       - name: Install cad2ascope
+        if: steps.drop.outputs.found == 'true'
         run: uv tool install "git+https://github.com/FRC1076/cad2ascope@${CAD2ASCOPE_REF}"
 
       - name: Decide where the result goes
+        if: steps.drop.outputs.found == 'true'
         id: target
         env:
           EVENT: ${{ github.event_name }}
@@ -80,6 +98,7 @@ jobs:
       # It also writes cad/previews/sweep.wpilog, a log in which every mechanism moves through its range (P4). It is
       # committed with the previews below, and the report links it through the same LINK_BASE.
       - name: Build the model, robot code, previews and sweep log
+        if: steps.drop.outputs.found == 'true'
         id: ci
         env:
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
@@ -95,12 +114,14 @@ jobs:
           cad2ascope "${args[@]}"
 
       - name: Show the report on this run's summary page
+        if: steps.drop.outputs.found == 'true'
         env:
           REPORT: ${{ steps.ci.outputs.report }}
         run: cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
       # cad2ascope picks the version from codegen.wpilib in cad/advantagescope.yaml: 25 for WPILib 2027, otherwise 17.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.drop.outputs.found == 'true'
         with:
           distribution: temurin
           java-version: ${{ steps.ci.outputs.java || '17' }}
@@ -108,12 +129,13 @@ jobs:
       # A joint added or removed in CAD is supposed to break this until a programmer updates the subsystems
       # (procedure P3), so a failure here still lets the pull request open, and the job fails at the end.
       - name: Compile and test the generated code
+        if: steps.drop.outputs.found == 'true'
         id: gradle
         continue-on-error: true
         run: ./gradlew test --no-daemon
 
       - name: Commit back to the drop branch
-        if: steps.target.outputs.commit_back == 'true'
+        if: steps.drop.outputs.found == 'true' && steps.target.outputs.commit_back == 'true'
         env:
           TITLE: ${{ steps.ci.outputs.title }}
         run: |
@@ -128,7 +150,7 @@ jobs:
           fi
 
       - name: Open or update the pull request
-        if: steps.target.outputs.commit_back != 'true'
+        if: steps.drop.outputs.found == 'true' && steps.target.outputs.commit_back != 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: robot-model/update
@@ -144,7 +166,7 @@ jobs:
             cad/drops/**
 
       - name: Fail if the generated code did not compile or pass its tests
-        if: steps.gradle.outcome == 'failure'
+        if: steps.drop.outputs.found == 'true' && steps.gradle.outcome == 'failure'
         env:
           BREAKING: ${{ steps.ci.outputs.breaking }}
         run: |

@@ -48,6 +48,7 @@ STATIC = {
     "app.js": "text/javascript",
     "mechanisms.js": "text/javascript",
     "engine-local.js": "text/javascript",
+    "tokens.css": "text/css",
     "theme.css": "text/css",
     "style.css": "text/css",
     "cover.svg": "image/svg+xml",

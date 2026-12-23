@@ -68,7 +68,7 @@ Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as o
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 | `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
 | `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/design-history/local-app-plan.md) |
-| `app_static/` | The page. `theme.css`, `mechanisms.js` and `fonts/` are the same files as in cad2yaps's `web/`: change both copies together (docs/design-history/new-look-plan.md) |
+| `app_static/` | The page. `tokens.css` (the colors and fonts, which style nothing by themselves), `theme.css`, `mechanisms.js` and `fonts/` are the same files as in cad2yaps's `web/`: change both copies together (docs/design-history/new-look-plan.md) |
 | `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/design-history/web-preview-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.

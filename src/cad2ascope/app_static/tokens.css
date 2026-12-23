@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* Copyright (c) 2026, The Pioneer Robotics Developers */
+/* The colors and fonts of the cad2 tools. This file styles nothing by itself, so a page with its own look can use it alone.
+   The cad2 tools share this file. Copy it unchanged, together with fonts/. */
+@font-face { font-family: Lexend; font-weight: 300; font-display: swap; src: url("fonts/lexend-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: Lexend; font-weight: 400; font-display: swap; src: url("fonts/lexend-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: Lexend; font-weight: 600; font-display: swap; src: url("fonts/lexend-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: Prompt; font-weight: 500; font-display: swap; src: url("fonts/prompt-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: Prompt; font-weight: 600; font-display: swap; src: url("fonts/prompt-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --dark-ink: #33235a; /* text on the tool's ink, in both themes */
+  --purple: #614994; /* Pioneer Purple */
+  --paper: #ffffff;
+  --ink: #33235a;
+  --number: #614994;
+  --quiet: #ece8f5;
+  --spot: #8ecbf2;
+  --gutter: clamp(20px, 3.6vw, 48px);
+  --display: Prompt, "Trebuchet MS", sans-serif;
+}
+/* Not light-dark(), which Safari has only since 17.5 */
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #2a1d47; --ink: #f4f0fc; --number: #b9a3e8; --quiet: #3b2c5e; }
+}
+:root[data-tool="yaps"] { --spot: #ff9a7f; }
+:root[data-tool="mosim"] { --spot: #7ed9a6; }
+:root[data-tool="render"] { --spot: #f7c948; }

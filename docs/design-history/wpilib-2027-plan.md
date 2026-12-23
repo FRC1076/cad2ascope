@@ -14,7 +14,7 @@ Status: item 1 and the Java version of item 2 were built on 2026-12-23; see "As 
 - **Java:** `cad2ascope ci` tells the workflow which version the robot project needs, so `setup-java` now runs after it. The workflow falls back to 17 when an older release gives no answer. The Gradle 9 check in item 2 is not done.
 - **Tests** (`tests/test_field_2027.py`): a 2026 sweep and drive, converted with the formula in WPILib's `fields/README.md`, land exactly on the 2027 ones.
 - **Item 4:** in AdvantageScope 27.0.0-beta-1 the whole sweep log plays, so the `/Robot/ProgramStartTime` rule doesn't affect it. A 2027 robot stands at midfield on the Evergreen field with no options, and a live drive with the stick up goes to the red wall. The camera view was not compared with a real camera.
-- **Item 5:** not done. AdvantageKit has no version for the beta yet (its newest is 27.0.0-alpha-7), and the beta doesn't work with alpha 8 vendor libraries.
+- **Item 5:** done for WPILib. CI tests the generated Java and the sweep log against `2027.1-1.0-beta`, and nothing in the templates had to change. AdvantageKit has no version for the beta yet. The visualizer compiles with its newest, 27.0.0-alpha-7, but that version calls two WPILib methods the beta removed, so a robot program should fail as it starts ([readiness-checks.md](../maintainers/readiness-checks.md) §5).
 
 The rest of this note is the plan as it was on 2026-12-02, with the file paths and decision numbers of today.
 

@@ -216,7 +216,7 @@ def compile_robot_code(
 
 
 # The packages SweepLogDump.java imports from. In 2027 the log reader moved to its own datalog artifact
-# (org.wpilib.datalog, checked at allwpilib tag v2027.0.0-alpha-8 on 2026-12-02).
+# (org.wpilib.datalog, checked at allwpilib tag v2027.1-1.0-beta on 2026-12-23).
 DUMP_PACKAGES = {
     2026: {
         "__DATALOG__": "edu.wpi.first.util.datalog",

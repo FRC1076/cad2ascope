@@ -32,11 +32,11 @@ These are four checks done while Phase 7 waits on the Onshape edits. The first l
 - **The setting:** `codegen.wpilib` takes `2026` (the default) or `2027`. It picks the import names in all four Java files and the `TimedRobot` period constant. The class-to-package table is `WPILIB_CLASSES` in `src/cad2ascope/codegen/__init__.py`.
 - **2026 output:** byte-for-byte unchanged, so the golden files still pass.
 - **2027 output:** a test checks that it differs from the 2026 output only in import lines.
-- **Fetching 2027 jars:** `scripts/fetch-java-deps.py <folder> --wpilib 2027` downloads the alpha-8 jars and AdvantageKit `27.0.0-alpha-7`.
+- **Fetching 2027 jars:** `scripts/fetch-java-deps.py <folder> --wpilib 2027` downloads the WPILib 2027 jars (alpha-8 then, the beta since 2026-12-23) and AdvantageKit `27.0.0-alpha-7`.
 - **CI:** installs JDK 25 next to JDK 17 and compiles and runs every fixture's generated test against both years. It also compiles the templates with AdvantageKit, and the 2027 visualizer with the `Telemetry` lines its header suggests.
 - **Locally:** the 2027 tests run when `WPILIB_MAVEN_2027` and `JAVA_HOME_2027` (a JDK 25) are set, and skip otherwise.
 
-Until 2027 leaves alpha its names may still change. CI pins alpha-8; update the version in `scripts/fetch-java-deps.py` by hand when a new alpha or the release comes out.
+Names may still change before the 2027 release. CI pins one version, the beta since 2026-12-23 (§5); update it in `scripts/fetch-java-deps.py` by hand when a newer one comes out.
 
 ## 2. AdvantageScope rules, rechecked
 
@@ -103,3 +103,22 @@ The import `org.littletonrobotics.junction.Logger` is replaced by `org.wpilib.te
 - AdvantageScope's own start-up.
 
 A team Windows laptop will be slower, possibly several times slower. Even so, this suggests the 10-second draft target has a wide margin. Decision #5 still needs the measurement on a team laptop (HUMAN-CHECKLIST item 10), including how the model looks.
+
+## 5. The WPILib 2027 beta (2026-12-23)
+
+CI now fetches WPILib `2027.1-1.0-beta` (2026-12-19) in place of alpha-8, and fails if a jar or JDK 25 is missing. No generated code or template had to change.
+
+| Checked against the beta | How | Result |
+| --- | --- | --- |
+| `RobotModel.java` and its test, all seven valid fixtures | compiled with `-Werror`, and the test run | pass |
+| The sweep log, two fixtures | read back with the beta's own `DataLogReader` and `Pose3d.struct` | pass |
+| `RobotVisualizer` with the `Telemetry` lines, and `SweepRobotModel` | compiled only | pass |
+| `RobotVisualizer` with AdvantageKit `27.0.0-alpha-7`, and `SweepRobotModel` | compiled only | pass, but see below |
+
+**AdvantageKit alpha 7 does not work on the beta, even though the code compiles.** I looked up every WPILib method and field that its jar uses (347) in the beta's jars. The beta no longer has two of the methods, used in three places:
+- `DriverStationBackend.observeUserProgramStarting()`, which `LoggedRobot` and `LoggedOpModeRobot` call at the end of startup;
+- `DriverStationBackend.getOpMode()`, which `LoggedDriverStation` calls when it logs the Driver Station's state.
+
+So a robot program built on `LoggedRobot` should stop with a `NoSuchMethodError` as it starts. That is read from the jars and the source; no robot program was run. WPILib's [list of library versions](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version) agrees: it shows no AdvantageKit for the beta. `Logger.recordOutput`, the only AdvantageKit method the visualizer calls, is not the problem.
+
+**Not checked:** a running robot program on the beta, with either logging library; what AdvantageScope shows from `Telemetry`; and `updateRobotModel.gradle` in a 2027 robot project.

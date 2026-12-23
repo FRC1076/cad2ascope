@@ -35,7 +35,7 @@ SAMPLE_FRACTIONS = (0.25, 0.6, 0.9)
 
 
 # WPILib classes the generated code and templates use, by WPILib year. 2027 moved everything from edu.wpi.first to
-# org.wpilib (checked against 2027.0.0-alpha-8; docs/maintainers/readiness-checks.md section 1).
+# org.wpilib (checked against 2027.1-1.0-beta; docs/maintainers/readiness-checks.md section 1).
 _GEOMETRY = ("Pose3d", "Quaternion", "Rotation3d", "Transform3d", "Translation3d")
 WPILIB_CLASSES = {
     2026: {

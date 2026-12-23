@@ -59,6 +59,8 @@ JARS_2027 = [
             ("telemetry", "telemetry"),
         ]
     ),
+    # Built before the beta: the visualizer compiles with it, but a robot program should crash (readiness-checks.md
+    # section 5). Move this to AdvantageKit's first version for the beta when there is one (HUMAN-CHECKLIST item 18).
     (AKIT, "org.littletonrobotics.akit", "akit-java", "27.0.0-alpha-7"),
     *ejml("0.46.0"),  # gradle/libs.versions.toml at allwpilib tag v2027.1-1.0-beta
     *COMMON,

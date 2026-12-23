@@ -133,4 +133,9 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | `test_output` | `src/test/java/frc/robot/generated/RobotModelTest.java` | Where its test goes. |
 | `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
+**On the WPILib 2027 beta (checked 2026-12-23):**
+- **Works:** the model, the sweep log and `cad2ascope drive` in AdvantageScope 2027, and the generated `RobotModel.java` and its test.
+- **Compiles, not yet tried on a running robot program:** `RobotVisualizer.java` with WPILib's `Telemetry`. The comment at the top of the file gives the lines to swap in.
+- **Doesn't work yet:** logging with AdvantageKit, which `RobotVisualizer.java` uses unless you change it. AdvantageKit has no version for the beta. Wait for one, or use `Telemetry`.
+
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.

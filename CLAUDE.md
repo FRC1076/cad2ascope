@@ -4,7 +4,9 @@
 
 ## Status
 
-Phases 0 to 6 are merged, plus follow-up checks in pull requests #9 to #13 (as of 2026-11-26); PLAN §11 has each phase's exit status. Everything that could be done without a person is done. Phase 7 (pilots) needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists those items and where to start.
+As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit status), and v0.7.2 is the latest release. Later work added `cad2ascope drive`, FTC robots, the browser page and part weights; `docs/design-history/` has a note on each. Phase 7 (pilots) still needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists what waits on a person and where to start.
+
+**WPILib 2027 moves the field origin to the center.** The sweep log and `drive` still use the 2026 blue-corner origin. The plan for changing that is open for Bill's review in pull request #30.
 
 **The drop route is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route (`onshape.py`, `fetch`, the workflow's Run workflow button) stays in the code and its tests but is set aside: do not add features to it, and do not ask for the Onshape secrets, until Bill brings it back (PLAN §8.1, DECISIONS #17).
 

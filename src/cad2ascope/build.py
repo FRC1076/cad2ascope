@@ -44,7 +44,11 @@ class BuildResult:
         return list(self.model.warnings)
 
 
-def _read_model(export: Export, config: Config) -> Model:
+def read_model(export: Export, config: Config) -> Model:
+    """The robot in an open export, with misplaced subassemblies put back and every warning added.
+
+    Tools built on cad2ascope should call this instead of ``build_model``, so they get the same repairs.
+    """
     notes = repair_moved_twice(export)  # before anything looks at where the parts are
     model = build_model(export.robot, config, lambda: heights_in_frame(export, config.robot.origin_frame))
     for note in notes:
@@ -55,7 +59,7 @@ def _read_model(export: Export, config: Config) -> Model:
 def analyze(export_path: str | Path, config: Config, repo_root: Path) -> tuple[Model, list[Camera], list[Frame]]:
     """Everything except writing files; also what `codegen` will reuse in Phase 3."""
     with load_export(export_path) as export:
-        model = _read_model(export, config)
+        model = read_model(export, config)
         return model, find_cameras(model, repo_root), find_frames(model)
 
 
@@ -80,7 +84,7 @@ def build(
     step("Reading the export")
     with load_export(export_path) as export:
         step("Finding the moving parts")
-        model = _read_model(export, config)
+        model = read_model(export, config)
         cameras = find_cameras(model, repo_root)
         frames = find_frames(model)
         step("Placing the parts")

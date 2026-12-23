@@ -62,6 +62,16 @@ A subassembly as big as the robot can't pass the first test. It counts only if i
 
 The build adds one warning that names the subassemblies. It is a warning, not a note, because the repair is a judgment and someone should look at the preview.
 
+`build.read_model` does the repair and then builds the model. Other tools that read an export through cad2ascope should call it instead of `build_model`. cad2mosim-mod calls `build_model` itself today, so it needs that change to get the repair.
+
+## What this replaces
+
+Pull request #67 added a warning about the same fault a few hours earlier ([misplaced-parts-plan.md](misplaced-parts-plan.md)). It flagged a link that lands off the robot but would land on it at the root. We ran that check after the repair on all six exports, to see if it still added anything. It flagged one link, a camera at the edge of the 2026 robot that is where it belongs, so the check was removed.
+
+On the 2025 robot, that check found 21 of the 42 moved links. The rest land inside the robot, where only the distance from their own frame gives them away.
+
+The cad2yaps work compared this repair with its own hand-made repair of the 2026 Kitbot, and reports that every part's bounding box matches.
+
 ## What was tried and dropped
 
 **Correcting parts on a raised mechanism.** The link frames of the 2025 elevator parts are 0.33 m higher than their meshes say. That looked like a raised elevator with out-of-date meshes, so we tried moving each copy to match the copy closest to its own frame. Measured against their neighbors, that put parts up to 0.3 m off. The meshes were right and the link frames were wrong.

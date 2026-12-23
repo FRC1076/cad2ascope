@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
-from cad2ascope.build import build
+from cad2ascope.build import build, read_model
+from cad2ascope.config import load_config
 from cad2ascope.export import load_export
 from cad2ascope.meshes import load_cached
 from cad2ascope.moved_twice import repair_moved_twice
@@ -164,3 +165,12 @@ def test_build_repairs_and_warns(tmp_path):
 def test_poses_in_this_file_are_rigid():
     for _mesh, pose, _places in (WHEELS | GEARBOX).values():
         np.testing.assert_allclose(invert(pose) @ pose, np.eye(4), atol=1e-12)
+
+
+def test_read_model_repairs_for_other_tools(tmp_path):
+    """cad2mosim-mod and others read an export without build(), and must get the same repair."""
+    config = tmp_path / "advantagescope.yaml"
+    config.write_text(CONFIG, encoding="utf-8", newline="\n")
+    with load_export(write_robot(tmp_path / "bad", WHEELS, set(WHEELS))) as export:
+        model = read_model(export, load_config(config))
+    assert any("in the wrong place" in w for w in model.warnings)

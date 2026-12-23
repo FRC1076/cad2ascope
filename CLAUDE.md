@@ -4,7 +4,7 @@
 
 ## Status
 
-As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit status), and v0.7.2 is the latest release. Later work added `cad2ascope drive`, FTC robots, the browser page and part weights; `docs/design-history/` has a note on each. Phase 7 (pilots) still needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists what waits on a person and where to start.
+As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit status), and v0.8.0 is the latest release. Later work added `cad2ascope drive`, FTC robots, the browser page and part weights; `docs/design-history/` has a note on each. Phase 7 (pilots) still needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists what waits on a person and where to start.
 
 **WPILib 2027 moves the field origin to the center, with +X toward blue.** `codegen.wpilib: 2027` picks that system for the sweep log, `drive` and the page; `sweep.field_for` is the one place that decides (`docs/design-history/wpilib-2027-plan.md`). Robots set to 2026 keep the blue-corner origin.
 
@@ -70,7 +70,7 @@ As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit stat
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 | `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
 | `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/design-history/local-app-plan.md) |
-| `app_static/` | The page. `tokens.css` (the colors and fonts, which style nothing by themselves), `theme.css`, `mechanisms.js` and `fonts/` are the same files as in cad2yaps's `web/`: change both copies together (docs/design-history/new-look-plan.md) |
+| `app_static/` | The page. `tokens.css` (the colors and fonts, which style nothing by themselves), `theme.css`, `mechanisms.js` and `fonts/` are the look that the cad2 tools share. cad2yaps takes them from the cad2ascope release it pins, so change them only here (docs/design-history/new-look-plan.md) |
 | `web.py` | What the browser page's Pyodide worker calls: JSON and bytes in and out (docs/design-history/web-preview-plan.md) |
 
 - `templates/robot-repo/`: the workflow, the Gradle task, and the student procedures (`docs/robot-model/`) that teams copy into robot repos.

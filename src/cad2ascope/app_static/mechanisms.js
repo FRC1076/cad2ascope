@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026, The Pioneer Robotics Developers
 // The list of a robot's mechanisms: what the CAD says about each one, and what the person can set.
-// The cad2 tools share this file. Keep the copies in cad2ascope and cad2yaps the same.
+// The cad2 tools share this file. This is the only copy to edit: cad2yaps takes it from the cad2ascope release it pins.
 //
 // A robot can have any number of mechanisms of any kind, so the list has one row per mechanism, not one per mate.
 // A row is a mate and the mates that move with it, or a set of copies such as six grabber wheels. It opens to show

@@ -105,6 +105,7 @@ class Job:
     sweep_log: str = ""  # the sweep log, relative to the job folder
     picture: str = ""  # the robot on a turntable, relative to the job folder
     position: dict = field(default_factory=dict)  # where the sweep log puts the robot: x, y (m), heading (degrees)
+    position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
     def public(self) -> dict:
@@ -249,6 +250,7 @@ def run_job(
             job.robot_folder = str(result.robot_folder)
             job.sweep_log = result.sweep_log
             job.position = result.position
+            job.position_help = result.position_help
             job.notes += result.notes
             job.warnings = result.warnings
             job.config_file = result.config_file

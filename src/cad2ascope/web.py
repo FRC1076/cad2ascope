@@ -100,6 +100,7 @@ def check(
             "notes": [*result.notes, VIEW_ONLY],
             "sweep_log": result.sweep_log,
             "position": result.position,
+            "position_help": result.position_help,
             "config_file": result.config_file,
             "picture": result.picture,
             "starter": mode == "starter",

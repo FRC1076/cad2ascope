@@ -37,7 +37,7 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 ## Part E. Show the robot on the 3D field
 
 1. Add a **3D Field** tab. Click the **+** button at the top of the window, and choose **3D Field**.
-2. Pick the field for this season. An FTC robot appears only on FTC fields, and an FRC robot appears only on FRC fields.
+2. Pick the field for this season. An FTC robot appears only on FTC fields, and an FRC robot appears only on FRC fields. If the config says `wpilib: 2027`, pick **Evergreen**: the 2026 field and older ones measure positions from a corner, so the robot would stand in the wrong place. P4 says how to use an older field.
 3. In the sidebar, open **NT** and drag `RobotPose` to the **Poses** section of the tab.
 4. Click the colored icon next to `RobotPose` in **Poses**, or right-click its name. Choose the robot model. Its name is the robot name in the config, for example `2027 Robot`.
 5. **Do not skip this step.** Drag `ComponentPoses` from the sidebar onto `RobotPose` in the **Poses** list. Then set its type to **Component**. Without this step, the robot turns, but no mechanism moves, because AdvantageScope has no positions for the moving parts.
@@ -66,6 +66,7 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 | What you see | What to do |
 | --- | --- |
 | The robot is not in the list in Part E, step 4 | Make sure that you selected the `advantagescope` folder in Part C, not a folder inside it or above it. Make sure that the field matches the robot: an FTC field for an FTC robot, an FRC field for an FRC robot. |
+| The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For any other robot, set **Coordinate System** to **Automatic** in the preferences. |
 | The robot turns, but no mechanism moves | Do Part E, step 5. If you did, make sure that the custom assets folder holds the newest model. |
 | AdvantageScope shows an older model | The custom assets folder still points at another model. Do Part C again with the right folder. |
 | There is no `sweep.wpilog` | Build the model again. Every build writes a sweep log. |
@@ -73,4 +74,4 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 ## Next steps
 
 - To see the mechanisms move with the real robot code, or to drive the model with a gamepad, see [P4](P4-view-model.md).
-- To put the robot somewhere else on the field in the sweep log, change the X, Y and heading boxes on the cad2ascope page. Or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name. X and Y are in meters from the blue corner (from the center on an FTC field), and the heading is in degrees.
+- To put the robot somewhere else on the field in the sweep log, change the X, Y and heading boxes on the cad2ascope page. Or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name. X and Y are in meters, and the heading is in degrees. P4 says where X and Y start for your robot.

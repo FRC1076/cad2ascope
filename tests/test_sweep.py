@@ -195,10 +195,10 @@ def test_default_position_is_the_field_center_and_can_be_moved(folders):
         sweep_log(manifest, Position(math.nan, 0, 0))
 
 
-def test_unknown_season_uses_the_newest_field(folders):
+def test_unknown_season_uses_the_newest_fields_size(folders):
     manifest = dict(read_manifest(folders["prismatic"]), wpilib=2027)
     log = sweep_log(manifest)
-    assert log.season == max(FIELDS) and "WPILib 2027 field" in log.notes[0]
+    assert log.season == 2027 and any("size of the WPILib 2027 field" in n for n in log.notes)
     assert sweep_log(dict(manifest, wpilib=2025)).position.x == FIELDS[2025][0] / 2
 
 

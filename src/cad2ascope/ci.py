@@ -6,8 +6,8 @@
    a named Version, or the workspace as a preview).
 2. Build the AdvantageScope folder and the sweep log, generate RobotModel.java and its test, render preview PNGs.
 3. Write the pull request body (report.md plus previews and a link to the sweep log) and delete the processed zip, so drops do not pile up.
-4. Tell the workflow what happened through $GITHUB_OUTPUT: mode, title, report path, and whether robot code
-   will need changes before it compiles.
+4. Tell the workflow what happened through $GITHUB_OUTPUT: mode, title, report path, whether robot code will need
+   changes before it compiles, and which Java version the robot project needs.
 
 The workflow then runs ./gradlew test and commits or opens a pull request. Nothing merges automatically.
 """
@@ -26,6 +26,10 @@ from cad2ascope.onshape import fetch
 from cad2ascope.render import preview_markdown, render_folder
 from cad2ascope.sweep import SweepLog
 
+JAVA_VERSIONS = {
+    2026: "17",
+    2027: "25",
+}  # by WPILib year; WPILib 2027's jars need Java 25 (readiness-checks.md section 1)
 BREAKING_MARK = "> **Robot code changes needed:**"
 
 
@@ -37,6 +41,7 @@ class CiResult:
     breaking: bool
     zip_removed: Path | None
     warnings: list[str]
+    java: str = "17"  # the Java version the robot project builds with, for the workflow's setup-java step
 
 
 def find_drop(drops: Path) -> Path | None:
@@ -116,7 +121,15 @@ def run_ci(
     if drop is not None:
         drop.unlink()
         removed = drop
-    return CiResult(mode, title, report_path, body.startswith(BREAKING_MARK), removed, list(result.model.warnings))
+    return CiResult(
+        mode,
+        title,
+        report_path,
+        body.startswith(BREAKING_MARK),
+        removed,
+        list(result.model.warnings),
+        JAVA_VERSIONS[cfg.codegen.wpilib],
+    )
 
 
 def sweep_markdown(sweep: SweepLog | None, link_base: str) -> str:
@@ -149,6 +162,7 @@ def write_github_output(result: CiResult, repo_root: Path, path: str | None = No
             result.report.relative_to(repo_root) if result.report.is_relative_to(repo_root) else result.report
         ).as_posix(),
         "breaking": "true" if result.breaking else "false",
+        "java": result.java,
         "zip_removed": result.zip_removed.relative_to(repo_root).as_posix() if result.zip_removed else "",
     }
     with open(target, "a", encoding="utf-8", newline="\n") as f:

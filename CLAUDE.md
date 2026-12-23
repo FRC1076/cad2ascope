@@ -6,7 +6,7 @@
 
 As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit status), and v0.7.2 is the latest release. Later work added `cad2ascope drive`, FTC robots, the browser page and part weights; `docs/design-history/` has a note on each. Phase 7 (pilots) still needs the student's Onshape edits and team decisions. `docs/maintainers/HUMAN-CHECKLIST.md` lists what waits on a person and where to start.
 
-**WPILib 2027 moves the field origin to the center.** The sweep log and `drive` still use the 2026 blue-corner origin. The plan for changing that is open for Bill's review in pull request #30.
+**WPILib 2027 moves the field origin to the center, with +X toward blue.** `codegen.wpilib: 2027` picks that system for the sweep log, `drive` and the page; `sweep.field_for` is the one place that decides (`docs/design-history/wpilib-2027-plan.md`). Robots set to 2026 keep the blue-corner origin.
 
 **The drop route is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route (`onshape.py`, `fetch`, the workflow's Run workflow button) stays in the code and its tests but is set aside: do not add features to it, and do not ask for the Onshape secrets, until Bill brings it back (PLAN §8.1, DECISIONS #17).
 

@@ -131,6 +131,6 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | `java_package` | `frc.robot.generated` | The Java package of the generated code. |
 | `output` | `src/main/java/frc/robot/generated/RobotModel.java` | Where `RobotModel.java` goes. |
 | `test_output` | `src/test/java/frc/robot/generated/RobotModelTest.java` | Where its test goes. |
-| `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages. |
+| `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.

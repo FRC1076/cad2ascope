@@ -51,11 +51,6 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17" # match the robot project's Java version
-
       - name: Reuse earlier Onshape exports
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -103,6 +98,12 @@ jobs:
         env:
           REPORT: ${{ steps.ci.outputs.report }}
         run: cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      # cad2ascope picks the version from codegen.wpilib in cad/advantagescope.yaml: 25 for WPILib 2027, otherwise 17.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.ci.outputs.java || '17' }}
 
       # A joint added or removed in CAD is supposed to break this until a programmer updates the subsystems
       # (procedure P3), so a failure here still lets the pull request open, and the job fails at the end.

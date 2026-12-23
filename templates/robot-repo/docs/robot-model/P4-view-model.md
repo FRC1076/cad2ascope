@@ -23,7 +23,18 @@ Every model update comes with `cad/previews/sweep.wpilog`, next to the preview i
 
 [P7](P7-see-model-in-advantagescope.md) gives the steps to open the sweep log and set up the 3D Field, one click at a time.
 
-To put the robot somewhere else on the field, change the X, Y and heading boxes on the cad2ascope page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name (X and Y in meters from the blue corner, heading in degrees), and open the new file. An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
+To put the robot somewhere else on the field, change the X, Y and heading boxes on the cad2ascope page, or run `cad2ascope sweep-log assets/advantagescope/Robot_1234_2027 --position 2 4 90` with your robot's folder name (X and Y in meters, heading in degrees), and open the new file.
+
+Where X and Y start depends on the robot:
+
+| Robot | X and Y start at | Heading that faces the red alliance |
+| --- | --- | --- |
+| WPILib 2026 | The blue corner | 0 |
+| WPILib 2027 (`wpilib: 2027` in the config) | The center of the field. X gets bigger toward the blue alliance. | 180 |
+
+For a WPILib 2027 robot, pick the **Evergreen** field in AdvantageScope 2027. To use the 2026 field or an older one, first open the preferences and set **Coordinate System** to **Center/Red**. Otherwise the robot stands in a corner. Set it back to **Automatic** when you look at a 2026 robot again.
+
+An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
 
 ## Drive the model with a gamepad
 
@@ -48,7 +59,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 
 | Action | Gamepad | Keyboard |
 | --- | --- | --- |
-| Drive across the field (field-relative, like swerve: up on the stick is always toward the red alliance) | Left stick | W A S D |
+| Drive across the field (field-relative, like swerve: up on the stick is always toward the red alliance, in every season) | Left stick | W A S D |
 | Turn in place | Right stick, left and right | Q and E |
 | Pick which mechanism to move | Left and right bumpers | 1 to 9 |
 | Move the picked mechanism down or up | Left and right triggers | Down and Up arrows |

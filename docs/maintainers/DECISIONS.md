@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-12-23 (v0.7.2 is the latest release; `docs/maintainers/HUMAN-CHECKLIST.md` lists who decides what). Of the twelve original decisions, six are decided, #5 to #8 and #12 are open, and #10 is deferred. Twelve more came up later: #13, #14 and #16 are open, and #15 and #17 to #24 are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-12-23 (v0.7.2 is the latest release; `docs/maintainers/HUMAN-CHECKLIST.md` lists who decides what). Of the twelve original decisions, six are decided, #5 to #8 and #12 are open, and #10 is deferred. Seventeen more came up later: #13, #14, #16 and #28 are open, and the rest are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -28,5 +28,10 @@ Status as of 2026-12-23 (v0.7.2 is the latest release; `docs/maintainers/HUMAN-C
 | 22 | Build FTC codegen (an FTC SDK version of the generated Java) now, or wait | Bill | Before FTC codegen work starts | Decided | Wait for the 2027-28 FTC control system, 2026-12-02. FTC moves to Systemcore that season; if FTC teams then write WPILib Java, today's output may serve them. Revisit when FIRST publishes the FTC software details (docs/design-history/ftc-plan.md item 3). |
 | 23 | Whether the sweep log ends with every mechanism moving at once | Bill | Before the next release | Decided | No, 2026-12-21. The step looked like a fault on the demo robot, and it drives mechanisms to their limits at the same time, which the real robot may never do. Each signal still moves on its own. This changes step 4 of docs/design-history/sweep-log-plan.md. |
 | 24 | What to do when the export puts a subassembly in the wrong place by moving it twice | Bill | Any time | Decided | Repair it and warn, 2026-12-23. cad2ascope moves the subassembly back and names it in the build output and `report.md`, so someone checks it in the preview images. Plan: `docs/design-history/moved-twice-plan.md`. |
+| 25 | What picks the field coordinates for a robot: `codegen.wpilib`, or a separate setting | Bill | Before the 2027 kickoff | Decided | `codegen.wpilib`, 2026-12-23. `2027` means WPILib's 2027 system: the origin is the center of the field and +X points to the blue alliance. Robots set to 2026 don't change. Plan: `docs/design-history/wpilib-2027-plan.md`. |
+| 26 | Which way "up on the stick" drives in `cad2ascope drive` for a 2027 robot | Bill | Before the 2027 kickoff | Decided | Toward the red alliance, as before, 2026-12-23. That is -X in 2027 coordinates. Plan: `docs/design-history/wpilib-2027-plan.md`. |
+| 27 | How the robot-repo workflow gets Java 25 for a 2027 robot project | Bill | Before the 2027 robot repo is set up | Decided | Automatically, from `codegen.wpilib`, 2026-12-23. Plan: `docs/design-history/wpilib-2027-plan.md`. |
+| 28 | Vision in 2027: Systemcore's built-in vision, PhotonVision, or both | Vision lead | Before that part is built | Open | It decides whether cad2ascope also writes each camera's pose as a `Pose3d` for Systemcore's built-in vision. Plan: `docs/design-history/wpilib-2027-plan.md`. |
+| 29 | Build the 2027 field position now, or wait for WPILib's 2027 beta | Bill | Any time | Decided | Now, 2026-12-23. Plan: `docs/design-history/wpilib-2027-plan.md`. |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

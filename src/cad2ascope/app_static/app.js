@@ -219,6 +219,7 @@
     $("sweep-text").hidden = !job.assets;
     $("sweep-text-zip").hidden = !!job.assets;
     Object.entries(boxes).forEach(([key, id]) => ($(id).value = round(job.position[key])));
+    $("pos-help").textContent = job.position_help;
     $("sweep-link").href = job.url(job.sweep_log);
     $("sweep-status").textContent = "";
     $("drive-status").textContent = "";
@@ -239,8 +240,8 @@
       const res = await engine.sweepLog(lastJob, x, y, heading);
       lastJob.position = res.position;
       $("sweep-link").href = lastJob.url(lastJob.sweep_log);
-      const said = [...res.warnings, ...res.notes];
-      $("sweep-status").textContent = said.length ? said.join(" ") : "Ready: the robot is where the boxes say.";
+      const said = res.warnings.length ? res.warnings : ["Ready: the robot is where the boxes say."];
+      $("sweep-status").textContent = [...said, ...res.notes].join(" ");
     } catch (e) {
       $("sweep-status").textContent = e.message;
     } finally {

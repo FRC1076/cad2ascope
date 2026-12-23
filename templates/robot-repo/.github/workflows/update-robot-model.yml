@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CAD2ASCOPE_REF: v0.7.0 # the cad2ascope release this repo uses (always a release tag, never main); change it to upgrade
+  CAD2ASCOPE_REF: v0.7.1 # the cad2ascope release this repo uses (always a release tag, never main); change it to upgrade
   ONSHAPE_BASE_URL: ${{ vars.ONSHAPE_BASE_URL }}
 
 jobs:

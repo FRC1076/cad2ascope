@@ -22,12 +22,12 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
 1. In Onshape, select the `AdvantageScope` configuration. Right-click the assembly tab and choose **Export**. Pick **URDF**, geometry **GLTF** and resolution **Coarse**. Leave "Export rigid subassemblies as a single link" **off**. Download the zip.
 2. List what the export contains:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.0 cad2ascope inspect export.zip
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.1 cad2ascope inspect export.zip
    ```
    Every `j_` mate must show as "MOVES". The notes at the end list parts that are grounded or not mated, and closed loops that Onshape cut. Fix these in Onshape (P5).
 3. Write a starter settings file:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.0 cad2ascope init export.zip --name "1234 2027"
+   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.1 cad2ascope init export.zip --name "1234 2027"
    ```
    This command writes `cad/advantagescope.yaml`, with one signal for each `j_` mate.
 4. Edit `cad/advantagescope.yaml` with whoever owns the robot code:
@@ -37,7 +37,7 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    - Set `zero_offset_deg` or `zero_offset_m` if the code's zero is not the CAD's zero.
    - If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen`. WPILib 2027 renamed its packages.
    - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/config.md` in cad2ascope).
-5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.0 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.
+5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.7.1 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.
 6. Connect `RobotVisualizer` in `RobotContainer`. In each subsystem's `periodic()`, add `visualizer.set(Signal.X, position)`. Then run `./gradlew test`.
 7. **Repo settings (a mentor does these once):**
    - Copy `update-robot-model.yml` into `.github/workflows/`.

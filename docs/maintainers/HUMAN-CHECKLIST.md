@@ -1,6 +1,6 @@
 # What needs a person
 
-Status as of 2026-12-23. The latest release is v0.7.2. Everything below needs a person: an action, a check on a real computer, or a decision.
+Status as of 2026-12-23. The latest release is v0.8.0. Everything below needs a person: an action, a check on a real computer, or a decision.
 
 **Exporting by hand is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route is set aside, so the items that only it needed are under "Deferred" at the end and block nothing.
 
@@ -179,7 +179,7 @@ The [README](../../README.md) leaves open whether the living Claude Doc plan or 
 
 ## 15. Bill: tag a cad2ascope release (decision #15): done
 
-Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. `v0.1.0` was tagged on 2026-11-30, and the latest release is `v0.7.2` (2026-12-23). The workflow template, the Gradle task, the README and the student procedures all pin the latest release. CLAUDE.md, "Releasing", has the steps for the next one; each release still needs Bill's yes.
+Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. `v0.1.0` was tagged on 2026-11-30, and the latest release is `v0.8.0` (2026-12-23). The workflow template, the Gradle task, the README and the student procedures all pin the latest release. CLAUDE.md, "Releasing", has the steps for the next one; each release still needs Bill's yes.
 
 ## 16. Bill: the camera FOV rule (decision #14)
 

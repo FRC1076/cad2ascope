@@ -105,7 +105,7 @@ To see the options of a command, run `cad2ascope <command> --help`. An error sto
 
 ## Status
 
-cad2ascope is tested on small made-up robots and on real exports of FRC Team 1076's 2025 and 2026 robots. The next step is for Team 1076 to try it with students on those robots. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`), and FRC and FTC robots. Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time. To report a problem, open an issue on [GitHub](https://github.com/FRC1076/cad2ascope/issues).
+cad2ascope is tested on small made-up robots and on real exports of FRC Team 1076's 2025 and 2026 robots. The next step is for Team 1076 to try it with students on those robots. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`), and FRC and FTC robots. On the WPILib 2027 beta, logging with AdvantageKit has to wait for AdvantageKit's own beta version ([what works today](docs/config.md#codegen)). Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time. To report a problem, open an issue on [GitHub](https://github.com/FRC1076/cad2ascope/issues).
 
 ## Development
 

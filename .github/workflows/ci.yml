@@ -46,7 +46,7 @@ jobs:
         run: |
           export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
-          uv run pytest
+          uv run pytest -rs
 
   windows-test:
     # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cad2ascope.ascope import config_json, manifest_json, write_json
-from cad2ascope.cameras import Camera, Frame, find_cameras, find_frames
+from cad2ascope.cameras import Camera, Frame, check_cameras, find_cameras, find_frames
 from cad2ascope.config import Config, load_config
 from cad2ascope.connectors import repair_connectors
 from cad2ascope.errors import CadError
@@ -63,7 +63,9 @@ def analyze(export_path: str | Path, config: Config, repo_root: Path) -> tuple[M
     """Everything except writing files; also what `codegen` will reuse in Phase 3."""
     with load_export(export_path) as export:
         model = read_model(export, config)
-        return model, find_cameras(model, repo_root), find_frames(model)
+        cameras = find_cameras(model, repo_root)
+        check_cameras(export, model, cameras)
+        return model, cameras, find_frames(model)
 
 
 def build(
@@ -89,6 +91,7 @@ def build(
         step("Finding the moving parts")
         model = read_model(export, config)
         cameras = find_cameras(model, repo_root)
+        check_cameras(export, model, cameras)
         frames = find_frames(model)
         step("Placing the parts")
         groups = place_groups(model, export)

@@ -44,14 +44,15 @@
     <li>Each moving mechanism: one <b>Revolute</b> or <b>Slider</b> mate named <code>j_lowercase_name</code>, unique, <b>with limits</b>. No Planar, Cylindrical, Parallel or Ball.</li>
     <li>Closed loops (four-bars): fasten all but one joint in AdvantageScope.</li>
     <li>Stages driven by one motor: link the Sliders with a linear relation.</li>
-    <li>Cameras: connector <code>cam_NAME</code> at the lens center (+X out of the lens, +Z up). Measured points: <code>frame_name</code>.</li>
+    <li>Cameras: click the center of the lens's front face and name the connector <code>cam_NAME</code>. The blue Z arrow points out of the lens; don't turn it. Tell the programmer about sideways, upside-down, straight-up or straight-down cameras.</li>
+    <li>Measured points: connector <code>frame_name</code>.</li>
     <li>Pose every <code>j_</code> mate at code zero and save Named Position <code>ascope_zero</code>.</li>
   </ul>
   <h2>On a team laptop (needs uv)</h2>
   <ol>
     <li>Export: right-click assembly tab &rarr; Export &rarr; URDF, GLTF, Coarse, rigid subassemblies <b>off</b>.</li>
     <li><code>uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope inspect export.zip</code>: every <code>j_</code> mate says MOVES; fix any Notes.</li>
-    <li><code>&hellip; cad2ascope init export.zip --name "1234 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions.</li>
+    <li><code>&hellip; cad2ascope init export.zip --name "1234 2027"</code> writes <code>cad/advantagescope.yaml</code>. Fill in signals, ratios, directions, and <code>roll</code> for turned cameras.</li>
     <li><code>&hellip; cad2ascope run --zip export.zip</code>, then wire <code>RobotVisualizer</code> and <code>visualizer.set(...)</code> calls; <code>./gradlew test</code>.</li>
     <li>Mentor: copy the workflow, allow Actions to write and open pull requests, add <code>cad/drops/.gitkeep</code>, add <code>!cad/drops/*.zip</code> to <code>.gitignore</code>.</li>
     <li>Do P2 once to confirm.</li>
@@ -124,6 +125,8 @@
       <tr><td>&hellip;in the wrong place (&hellip;</td><td>cad2ascope already moved them back; check them in the preview images</td></tr>
       <tr><td>&hellip;off the part&hellip;</td><td>cad2ascope moved the connector back onto its part; check it. Was it off the part on purpose? Add it again on a part right at that spot</td></tr>
       <tr><td>&hellip;cannot tell whether the mate connector&hellip;</td><td>Check it in AdvantageScope; if it is wrong, add it again in Onshape on a small part right next to it</td></tr>
+      <tr><td>&hellip;looks steeply up&hellip; / &hellip;looks into the robot&hellip;</td><td>Put the camera connector on the front of the lens, blue Z arrow out</td></tr>
+      <tr><td>&hellip;so cad2ascope cannot tell how it is turned&hellip;</td><td>Add the camera under <code>cameras</code>, <code>roll</code> in the config</td></tr>
       <tr><td>&hellip;closed loop(s) of mates&hellip;</td><td>Fasten all but one joint of the loop</td></tr>
       <tr><td>&hellip;can move in Onshape but is not a j_ mate&hellip;</td><td>Fine if you do not animate it; else rename <code>j_&hellip;</code> and add to config</td></tr>
       <tr><td>&hellip;Did you mean&hellip;</td><td>Fix the joint name spelling</td></tr>

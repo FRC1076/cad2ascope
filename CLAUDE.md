@@ -57,6 +57,7 @@ As of 2026-12-23: Phases 0 to 6 are merged (PLAN §11 has each phase's exit stat
 | `transforms.py` | 4x4 math and AdvantageScope rotation sequences (fixed axes, list order; Phase 0 B1) |
 | `grouping.py` | Articulated vs frozen joints, component groups and order, T0, checks on listed joints, warning summaries |
 | `cameras.py` | `cam_` and `frame_` connectors, PhotonVision calibration, the FOV rule (Phase 0 B5) |
+| `connectors.py` | Put back camera, frame and origin connectors that the export left off their part (docs/design-history/connectors-plan.md) |
 | `meshes.py` | Load and place meshes in robot frame; write `.glb` with normals and base-color materials |
 | `moved_twice.py` | Find and put back subassemblies whose meshes the export already placed on the robot (docs/design-history/moved-twice-plan.md) |
 | `reduce.py` | Filter parts, weld, per-part triangle cap, merge by color, `NOSIMPLIFY` (Phase 2) |

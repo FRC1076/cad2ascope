@@ -1,6 +1,6 @@
 # Decisions
 
-Status as of 2026-12-25 (v0.8.0 is the latest release; `docs/maintainers/HUMAN-CHECKLIST.md` lists who decides what). Of the twelve original decisions, six are decided, #5 to #8 and #12 are open, and #10 is deferred. Eighteen more came up later: #13, #14, #16 and #28 are open, and the rest are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
+Status as of 2026-12-25 (v0.8.0 is the latest release; `docs/maintainers/HUMAN-CHECKLIST.md` lists who decides what). Of the twelve original decisions, six are decided, #5 to #8 and #12 are open, and #10 is deferred. Nineteen more came up later: #13, #14, #16 and #28 are open, and the rest are decided. Claude Code should treat an "Open" item as a question to raise when its phase arrives, not as something to decide alone.
 
 | # | Decision | Owner | Needed by | Status | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -34,5 +34,6 @@ Status as of 2026-12-25 (v0.8.0 is the latest release; `docs/maintainers/HUMAN-C
 | 28 | Vision in 2027: Systemcore's built-in vision, PhotonVision, or both | Vision lead | Before that part is built | Open | It decides whether cad2ascope also writes each camera's pose as a `Pose3d` for Systemcore's built-in vision. Plan: `docs/design-history/wpilib-2027-plan.md`. |
 | 29 | Build the 2027 field position now, or wait for WPILib's 2027 beta | Bill | Any time | Decided | Now, 2026-12-23. Plan: `docs/design-history/wpilib-2027-plan.md`. |
 | 30 | What to do when the export leaves a camera, frame or origin connector off its part | Bill | Any time | Decided | Put it back and warn, 2026-12-25. When cad2ascope can't tell, it leaves the connector where the export says and warns. The origin moves only if the whole robot agrees. Plan: `docs/design-history/connectors-plan.md`. |
+| 31 | How a camera connector is placed | Bill | 0.9.0 | Decided | On the front of the lens with Z pointing out, as Onshape places it, 2026-12-25. cad2ascope works out up from the robot, and `cameras.roll` covers cameras that are mounted sideways, upside down, or straight up or down. New configs say `view_axis: z`. A config that doesn't say keeps the old rule (X out, Z up). Plan: `docs/design-history/camera-rule-plan.md`. |
 
 Added scope from review: generate PhotonVision robot-to-camera transforms and other measured mount frames from CAD (PLAN §4 C7, §7.4, §10.3 item 7, Phase 3).

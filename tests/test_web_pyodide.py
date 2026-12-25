@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -86,17 +87,29 @@ def _native(job: dict, work: Path) -> dict:
 @pytest.fixture(scope="module")
 def browser(tmp_path_factory):
     site = _site()
-    jobs_file = tmp_path_factory.mktemp("pyodide") / "jobs.json"
-    jobs_file.write_text(json.dumps(_jobs()), encoding="utf-8", newline="\n")
-    res = subprocess.run(
-        ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=900,
-    )
-    assert res.returncode == 0, res.stderr[-4000:]
-    return json.loads(res.stdout.strip().splitlines()[-1])
+    jobs = _jobs()
+    work = tmp_path_factory.mktemp("pyodide")
+    n = min(4, os.cpu_count() or 1, len(jobs))
+
+    def run(k: int) -> dict:  # every nth job, in a Pyodide of its own
+        jobs_file = work / f"jobs-{k}.json"
+        jobs_file.write_text(json.dumps(jobs[k::n]), encoding="utf-8", newline="\n")
+        res = subprocess.run(
+            ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=900,
+        )
+        assert res.returncode == 0, res.stderr[-4000:]
+        return json.loads(res.stdout.strip().splitlines()[-1])
+
+    with ThreadPoolExecutor(n) as pool:
+        parts = list(pool.map(run, range(n)))
+    results = [None] * len(jobs)
+    for k, part in enumerate(parts):
+        results[k::n] = part["results"]
+    return {"python": parts[0]["python"], "results": results}
 
 
 def test_runs_in_pyodides_python(browser):

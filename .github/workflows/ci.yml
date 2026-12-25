@@ -58,13 +58,14 @@ jobs:
     # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).
     # Golden files make the output match the Linux and macOS bytes. The Java compile tests skip here; the Linux job
     # runs them. Running them side by side on one Windows runner makes each one about three times slower, so they are
-    # split over three runners.
+    # split over four runners.
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: app, tests: tests/test_app.py }
+          - { part: app builds, tests: tests/test_app.py -k check_matches }
+          - { part: app, tests: tests/test_app.py -k 'not check_matches' }
           - { part: web, tests: tests/test_web.py tests/test_mechanisms_page.py tests/test_field_2027.py }
           # Everything else, so a new test file runs here without being listed.
           - part: the rest
@@ -87,7 +88,11 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.windows-tests.result }}" = success
+      # A pull request needs a success. On main the parts may be skipped on purpose, and that isn't a failure.
+      - env:
+          RESULT: ${{ needs.windows-tests.result }}
+          EVENT: ${{ github.event_name }}
+        run: test "$RESULT" = success || { test "$RESULT" = skipped && test "$EVENT" = push; }
 
   windows-setup:
     # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this

@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The tests run in one process per processor, so numpy must not start more threads in each of them.
+  OPENBLAS_NUM_THREADS: 1
+
 jobs:
   tested:
     # "Protect main" lets a pull request merge only after its checks pass. When the merge has exactly the files that the
@@ -70,15 +74,30 @@ jobs:
         run: |
           export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
-          uv run pytest -rs
+          # One process per processor (pytest-xdist). It's only for CI, so it isn't in uv.lock.
+          uv run --with pytest-xdist==3.8.0 pytest -rs -n auto
 
-  windows-test:
+  windows-tests:
+    name: Windows tests (${{ matrix.part }})
     # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).
     # Golden files make the output match the Linux and macOS bytes. The Java compile tests skip here; the Linux job
-    # runs them.
+    # runs them. Running them side by side on one Windows runner makes each one about three times slower, so they are
+    # split over four runners.
     needs: tested
     if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: app builds, tests: tests/test_app.py -k check_matches }
+          - { part: app, tests: tests/test_app.py -k 'not check_matches' }
+          - { part: web, tests: tests/test_web.py tests/test_mechanisms_page.py tests/test_field_2027.py }
+          # Everything else, so a new test file runs here without being listed.
+          - part: the rest
+            tests: >-
+              --ignore=tests/test_app.py --ignore=tests/test_web.py
+              --ignore=tests/test_mechanisms_page.py --ignore=tests/test_field_2027.py
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -87,7 +106,19 @@ jobs:
       - name: Install
         run: uv sync --locked --all-extras
       - name: Test
-        run: uv run pytest
+        run: uv run pytest ${{ matrix.tests }}
+
+  windows-test:
+    # "Protect main" requires a check with this name. It passes only if every part above passed.
+    needs: windows-tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # A pull request needs a success. On main the parts may be skipped on purpose, and that isn't a failure.
+      - env:
+          RESULT: ${{ needs.windows-tests.result }}
+          EVENT: ${{ github.event_name }}
+        run: test "$RESULT" = success || { test "$RESULT" = skipped && test "$EVENT" = push; }
 
   windows-setup:
     # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this

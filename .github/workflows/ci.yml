@@ -21,7 +21,31 @@ env:
   OPENBLAS_NUM_THREADS: 1
 
 jobs:
+  tested:
+    # "Protect main" lets a pull request merge only after its checks pass. When the merge has exactly the files that the
+    # pull request ended with, those checks already covered them, so the jobs below are skipped. They run when main had
+    # moved on in the meantime. On a pull request this job is skipped and everything runs.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      same: ${{ steps.compare.outputs.same }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: compare
+        run: |
+          merged=$(git rev-parse 'HEAD^{tree}')
+          if pr=$(git rev-parse -q --verify 'HEAD^2^{tree}') && [ "$pr" = "$merged" ]; then
+            echo "Same files as the pull request, which passed these checks. Nothing to test again."
+            echo "same=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not a merge, or main had other changes. Testing."
+          fi
+
   test:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,6 +89,8 @@ jobs:
     # Golden files make the output match the Linux and macOS bytes. The Java compile tests skip here; the Linux job
     # runs them. Running them side by side on one Windows runner makes each one about three times slower, so they are
     # split over four runners.
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -104,6 +130,8 @@ jobs:
     # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this
     # checkout (not the pinned tag, which a release branch hasn't pushed yet). It exits 1 here because WPILib,
     # AdvantageScope and Claude Code aren't installed; the step checks what the script itself should have done.
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

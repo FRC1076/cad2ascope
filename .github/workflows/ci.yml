@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The tests run in one process per processor, so numpy must not start more threads in each of them.
+  OPENBLAS_NUM_THREADS: 1
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -47,7 +51,7 @@ jobs:
           export WPILIB_MAVEN=~/.cad2ascope-m2 CAD2ASCOPE_REQUIRE_JAVA=1
           export WPILIB_MAVEN_2027=~/.cad2ascope-m2-2027 JAVA_HOME_2027="$JAVA_HOME_25_X64" CAD2ASCOPE_REQUIRE_JAVA_2027=1
           # One process per processor (pytest-xdist). It's only for CI, so it isn't in uv.lock.
-          uv run --with pytest-xdist==3.8.0 pytest -rs -n auto
+          uv run --with pytest-xdist==3.8.0 pytest -rs -n auto --durations=25
 
   windows-test:
     # The same tests on Windows, where Python's defaults differ (cp1252 text, CRLF line endings, backslash paths).
@@ -62,7 +66,7 @@ jobs:
       - name: Install
         run: uv sync --locked --all-extras
       - name: Test
-        run: uv run --with pytest-xdist==3.8.0 pytest -n auto
+        run: uv run --with pytest-xdist==3.8.0 pytest -n auto --durations=25
 
   windows-setup:
     # Runs scripts/setup-windows.ps1 in Windows PowerShell 5.1 on a clean runner, installing cad2ascope from this

@@ -130,29 +130,36 @@ def load_cached(export: Export, path: Path) -> list[tuple[trimesh.Trimesh, tuple
     return export.mesh_cache[path]
 
 
+def bounds_in_frame(export: Export, frame_from_world: np.ndarray, axes=(0, 1, 2)) -> np.ndarray | None:
+    """The robot's lowest and highest vertex along each of ``axes`` at the export pose: a (2, n) array.
+
+    ``frame_from_world`` turns the export's root frame into the frame to measure in. None if nothing is visible.
+    """
+    robot, axes = export.robot, list(axes)
+    low, high = np.full(len(axes), math.inf), np.full(len(axes), -math.inf)
+    for link_name, pose in robot.world_poses().items():
+        for visual in robot.links[link_name].visuals:
+            path = export.resolve_mesh(visual.mesh)
+            scale = make_transform()
+            scale[:3, :3] = np.diag(visual.scale)
+            rows = (frame_from_world @ pose @ visual.origin @ scale)[axes]
+            for mesh, _color in load_cached(export, path):
+                points = np.asarray(mesh.vertices) @ rows[:, :3].T + rows[:, 3]
+                if len(points):
+                    low, high = np.minimum(low, points.min(axis=0)), np.maximum(high, points.max(axis=0))
+    return None if low[0] > high[0] else np.array([low, high])
+
+
 def heights_in_frame(export: Export, frame: str) -> tuple[float, float] | None:
     """Lowest and highest vertex z of every visible part at the export pose, in the frame of link ``frame``.
 
     grouping.build_model uses these to tell whether ``ascope_origin``'s +Z points down. None if the frame is not in
     the export (build_model reports that) or nothing is visible.
     """
-    robot = export.robot
-    if frame not in robot.links:
+    if frame not in export.robot.links:
         return None
-    world = robot.world_poses()
-    frame_from_world = invert(world[frame])
-    z_min, z_max = math.inf, -math.inf
-    for link_name, pose in world.items():
-        for visual in robot.links[link_name].visuals:
-            path = export.resolve_mesh(visual.mesh)
-            scale = make_transform()
-            scale[:3, :3] = np.diag(visual.scale)
-            row = (frame_from_world @ pose @ visual.origin @ scale)[2]
-            for mesh, _color in load_cached(export, path):
-                z = np.asarray(mesh.vertices) @ row[:3] + row[3]
-                if len(z):
-                    z_min, z_max = min(z_min, float(z.min())), max(z_max, float(z.max()))
-    return None if z_min > z_max else (z_min, z_max)
+    box = bounds_in_frame(export, invert(export.robot.world_poses()[frame]), axes=[2])
+    return None if box is None else (float(box[0, 0]), float(box[1, 0]))
 
 
 def place_groups(model: Model, export: Export, warnings: Warnings | None = None) -> list[GroupMesh]:

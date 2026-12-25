@@ -152,20 +152,21 @@ def _camera_pose(model: Model, link: str, name: str, warnings: Warnings) -> np.n
     cfg, pose = model.config.cameras, model.link_pose(link)
     if cfg.view_axis == "x":
         return pose
-    view = pose[:3, 2]
-    if _is_vertical(view) and name not in cfg.roll:
+    view, roll = pose[:3, 2], cfg.roll_of(name)
+    if _is_vertical(view) and roll is None:
         warnings.add(
             f"Camera {name} looks straight {'up' if view[2] > 0 else 'down'}, so cad2ascope cannot tell how it is turned. "
             "It put the top of the image toward the front of the robot. Add the camera under cameras.roll in the config: "
             "0 if that is right, or how many degrees clockwise it is turned, seen from behind the camera."
         )
-    if view[2] > math.sin(math.radians(STEEP_DEG)):
+    # A roll entry for a camera that looks straight up says that it really does.
+    if view[2] > math.sin(math.radians(STEEP_DEG)) and not (_is_vertical(view) and roll is not None):
         warnings.add(
             f"Camera {name} looks steeply up. The blue Z arrow of {link} must point out of the lens, because the config "
             "says view_axis: z. If the red X arrow does, set the connector again in Onshape on the front of the lens. "
             "Or, if every camera on this robot was placed that way, use view_axis: x in the config."
         )
-    return make_transform(level_camera(view, cfg.roll.get(name, 0.0)), pose[:3, 3])
+    return make_transform(level_camera(view, roll or 0.0), pose[:3, 3])
 
 
 def check_cameras(export: Export, model: Model, cameras: list[Camera], warnings: Warnings | None = None) -> None:
@@ -281,10 +282,10 @@ def find_cameras(model: Model, repo_root: Path, warnings: Warnings | None = None
         pose = _camera_pose(model, link, name, warnings)
         cams.append(Camera(name, link, pose, component, (w, h), ascope_fov(w, h, fy), hfov, source))
     for name in cfg.roll:
-        if name not in {c.name for c in cams}:
+        if name.lower() not in {c.name.lower() for c in cams}:
             warnings.add(
                 f"cameras.roll in the config names {name}, but the export has no {cfg.frame_prefix}{name} connector. "
-                "Check the spelling, including capital letters."
+                "Check the spelling."
             )
     return cams
 

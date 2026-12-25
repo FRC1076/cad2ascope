@@ -13,7 +13,7 @@ Onshape points a new mate connector's Z arrow (blue) out of the face you click. 
 **Click the center of the lens's front face, and name the connector `cam_NAME`.** Z points out of the lens, and nothing has to be turned.
 
 - **Which way is up.** The connector's X and Y are ignored, because on a round lens they can point anywhere. The top of the camera is the direction nearest the robot's up. "Up" is measured after an upside-down `ascope_origin` is turned over.
-- **Sideways and upside-down cameras** get an entry under `cameras.roll`: degrees clockwise, seen from behind the camera. This is WPILib's roll.
+- **Sideways and upside-down cameras** get an entry under `cameras.roll`: degrees clockwise, seen from behind the camera. This is WPILib's roll. Capital letters in the name don't matter, because Onshape's export writes names in lowercase.
 - **Straight up or down** (within 5°) has no nearest side, so the top of the image goes toward the front of the robot. A warning asks for a `roll` entry, and `0` accepts it.
 - **`frame_` connectors keep their rule.**
 
@@ -23,7 +23,7 @@ What cad2ascope writes doesn't change. AdvantageScope, PhotonVision and the gene
 
 `cameras.view_axis` picks the rule. `cad2ascope init`, the page and the app write `z` in a new config. A config that doesn't say means `x`, the old rule, so no existing robot changes. Its report suggests switching. `roll` with the old rule is an error, because there the connector itself says which way is up.
 
-The risk is an old connector with a new config, which happens when someone makes a new config from an old export. Its Z points up, so the camera seems to look at the ceiling. A warning says so for any camera that looks more than 45° up, and names both fixes.
+The risk is an old connector with a new config, which happens when someone makes a new config from an old export. Its Z points up, so the camera seems to look at the ceiling. A warning says so for any camera that looks more than 45° up, and names both fixes. A camera within 5° of straight up that has a `roll` entry is left out, because the entry says it is meant to.
 
 ## Seeing mistakes
 

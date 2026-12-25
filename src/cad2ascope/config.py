@@ -80,6 +80,10 @@ class CamerasConfig:
     view_axis: str = "x"  # the connector's axis that points out of the lens; new config files say "z"
     roll: dict[str, float] = field(default_factory=dict)  # camera name -> degrees, clockwise from behind the camera
 
+    def roll_of(self, camera: str) -> float | None:
+        """The camera's roll entry, or None. Capital letters don't matter: Onshape's export writes names in lowercase."""
+        return next((degrees for name, degrees in self.roll.items() if name.lower() == camera.lower()), None)
+
 
 @dataclass(frozen=True)
 class CodegenConfig:
@@ -203,6 +207,13 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         view_axis=c.get("view_axis", "x"),
         roll={name: float(degrees) for name, degrees in (c.get("roll") or {}).items()},
     )
+    seen: dict[str, str] = {}
+    for name in cameras.roll:
+        if (first := seen.setdefault(name.lower(), name)) != name:
+            raise CadError(
+                f"{source} has 1 problem(s):\n  - cameras.roll lists the same camera twice, as {first} and {name}. "
+                "Capital letters don't matter in camera names, so keep only one."
+            )
     if cameras.roll and cameras.view_axis == "x":
         raise CadError(
             f"{source} has 1 problem(s):\n  - cameras.roll works only with view_axis: z. With view_axis: x, the "

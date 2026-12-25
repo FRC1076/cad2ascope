@@ -107,6 +107,24 @@ def test_roll_settles_a_straight_down_camera(tmp_path, roll):
     assert warnings == []
 
 
+@pytest.mark.parametrize("pitch", [0, -25, 90, -90], ids=["level", "tilted", "down", "up"])
+def test_roll_finds_the_camera_whatever_the_capital_letters(tmp_path, pitch):
+    """Onshape's export writes names in lowercase, and PhotonVision names are often in capitals."""
+    true = pose((0.45, 0.0, 0.5), pitch=pitch)
+    robot, connectors = robot_with(true, true @ Z_OUT @ pose(yaw=70))
+    if pitch == -90:
+        true = true @ pose(roll=180)  # looking straight up, roll 0 has the top of the image toward the front
+    found, warnings = cameras(tmp_path, robot, connectors, view_axis="z", roll={"TEST": 90})
+    np.testing.assert_allclose(found["test"], true @ pose(roll=90), atol=1e-9)
+    assert warnings == []  # for the camera that looks straight up, not even that it looks steeply up
+
+
+def test_a_steep_camera_still_warns_with_a_roll_entry(tmp_path):
+    robot, connectors = robot_with(TILTED["front"])  # an old connector: Z is 65 degrees up
+    _, warnings = cameras(tmp_path, robot, connectors, view_axis="z", roll={"test": 90})
+    assert any("looks steeply up" in w for w in warnings)
+
+
 def test_up_is_the_robots_up_when_the_origin_was_upside_down(tmp_path):
     true = TILTED["front"]
     robot, connectors = robot_with(true, true @ Z_OUT @ pose(yaw=37))
@@ -143,10 +161,15 @@ def test_roll_without_the_new_rule_is_an_error():
         parse_config(yaml.safe_load(config_text(roll={"test": 90})))
 
 
+def test_one_camera_twice_under_roll_is_an_error():
+    with pytest.raises(CadError, match="lists the same camera twice, as FRONT and front"):
+        parse_config(yaml.safe_load(config_text(view_axis="z", roll={"FRONT": 90, "front": 0})))
+
+
 def test_roll_for_a_camera_that_is_not_there_warns(tmp_path):
     robot, connectors = robot_with(TILTED["level"], TILTED["level"] @ Z_OUT)
-    _, warnings = cameras(tmp_path, robot, connectors, view_axis="z", roll={"Test": 90})
-    assert any("cameras.roll in the config names Test, but the export has no cam_Test" in w for w in warnings)
+    _, warnings = cameras(tmp_path, robot, connectors, view_axis="z", roll={"tset": 90})
+    assert any("cameras.roll in the config names tset, but the export has no cam_tset" in w for w in warnings)
 
 
 # ------------------------------------------------------------------------------------------------- mistakes

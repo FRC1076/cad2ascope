@@ -48,11 +48,18 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      # The compiled wheel depends only on the script (which pins Pyodide) and the version in uv.lock.
+      - name: Cache the compiled fast-simplification wheel
+        id: fs-wheel
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fs
+          key: fs-wheel-${{ hashFiles('scripts/build-pyodide-wheel.sh', 'uv.lock') }}
       - name: Compile fast-simplification for Pyodide
-        shell: bash  # with pipefail, so a failed build stops here
-        run: scripts/build-pyodide-wheel.sh "$RUNNER_TEMP/fs" | tail -n 1 > "$RUNNER_TEMP/fs-wheel.txt"
+        if: steps.fs-wheel.outputs.cache-hit != 'true'
+        run: scripts/build-pyodide-wheel.sh "$RUNNER_TEMP/fs"
       - name: Build the site
-        run: uv run --locked python scripts/build-web.py --fs-wheel "$(cat "$RUNNER_TEMP/fs-wheel.txt")" --out _site
+        run: uv run --locked python scripts/build-web.py --fs-wheel "$(ls "$RUNNER_TEMP"/fs/*.whl)" --out _site
       - uses: actions/setup-node@v4
         with:
           node-version: 22

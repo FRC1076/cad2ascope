@@ -38,7 +38,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # never cancel a publish
 
 jobs:
   build:

@@ -167,16 +167,8 @@ def origin_is_flipped(heights: Heights, origin: str, warnings: Warnings) -> bool
     return -z_min > z_max
 
 
-def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heights] = None) -> Model:
-    """Group the robot into a base model and components. Raises CadError for anything the student must fix.
-
-    ``heights`` is (z_min, z_max) of every visible part in the origin frame (meshes.heights_in_frame), or a function
-    returning it. A function is called only after the joint and origin checks, so a problem in the config is
-    reported before any mesh is read. With heights, an origin connector whose +Z points down is turned over; without
-    them (bare-URDF unit tests), no check is made.
-    """
-    warnings = Warnings()
-
+def check_names(robot: Robot, cfg: Config) -> None:
+    """Raise CadError if the joints or the origin in the config don't fit the export. Reads no meshes."""
     problems: list[str] = []
     for name, jc in cfg.joints.items():
         problems += _check_listed_joint(name, jc, robot.joints.get(name), robot, cfg)
@@ -195,6 +187,18 @@ def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heigh
             "subassembly, export with 'Export rigid subassemblies as a single link' turned off."
         )
 
+
+def build_model(robot: Robot, cfg: Config, heights: Heights | Callable[[], Heights] = None) -> Model:
+    """Group the robot into a base model and components. Raises CadError for anything the student must fix.
+
+    ``heights`` is (z_min, z_max) of every visible part in the origin frame (meshes.heights_in_frame), or a function
+    returning it. A function is called only after the joint and origin checks, so a problem in the config is
+    reported before any mesh is read. With heights, an origin connector whose +Z points down is turned over; without
+    them (bare-URDF unit tests), no check is made.
+    """
+    check_names(robot, cfg)
+    warnings = Warnings()
+    origin = cfg.robot.origin_frame
     world = robot.world_poses()
     for note in onshape_notes(robot, origin):
         warnings.add(note)

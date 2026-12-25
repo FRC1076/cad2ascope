@@ -35,5 +35,6 @@ For current documentation, see [docs/README.md](../README.md).
 | [misplaced-parts-plan.md](misplaced-parts-plan.md) | A warning for subassemblies that the export puts in the wrong place. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
 | [moved-twice-plan.md](moved-twice-plan.md) | Putting back subassemblies that Onshape's export moves twice. |
+| [connectors-plan.md](connectors-plan.md) | Putting back mate connectors that Onshape's export leaves off their part. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |
 | [wpilib-2027-plan.md](wpilib-2027-plan.md) | WPILib 2027 and Systemcore: the field position measured from the center, and what else changes. |

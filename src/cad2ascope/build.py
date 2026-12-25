@@ -12,9 +12,10 @@ from pathlib import Path
 from cad2ascope.ascope import config_json, manifest_json, write_json
 from cad2ascope.cameras import Camera, Frame, find_cameras, find_frames
 from cad2ascope.config import Config, load_config
+from cad2ascope.connectors import repair_connectors
 from cad2ascope.errors import CadError
 from cad2ascope.export import Export, load_export
-from cad2ascope.grouping import Model, build_model
+from cad2ascope.grouping import Model, build_model, check_names
 from cad2ascope.mass import group_masses, set_masses
 from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
 from cad2ascope.moved_twice import repair_moved_twice
@@ -45,11 +46,13 @@ class BuildResult:
 
 
 def read_model(export: Export, config: Config) -> Model:
-    """The robot in an open export, with misplaced subassemblies put back and every warning added.
+    """The robot in an open export, with misplaced subassemblies and connectors put back and every warning added.
 
     Tools built on cad2ascope should call this instead of ``build_model``, so they get the same repairs.
     """
+    check_names(export.robot, config)  # so a mistake in the config is reported before any mesh is read
     notes = repair_moved_twice(export)  # before anything looks at where the parts are
+    notes += repair_connectors(export, config)  # measured against the parts, so after they are in place
     model = build_model(export.robot, config, lambda: heights_in_frame(export, config.robot.origin_frame))
     for note in notes:
         model.warnings.add(note)

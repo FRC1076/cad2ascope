@@ -24,6 +24,13 @@ Confirmed on three raw exports (2026-12-23, docs/design-history/moved-twice-plan
 
 6. A subassembly can arrive as one link with many meshes even when that option is off. Sometimes its meshes and center
    of mass are already in the root link's frame, so the link's frame moves them twice. moved_twice.py puts them back.
+
+Confirmed on twelve raw exports (2026-12-25, docs/design-history/connectors-plan.md):
+
+7. The joint of a mate connector does not always hold its place on its part. Often it is written so that the
+   connector's frame in the root link's frame is really its frame in the part's mesh file. Its true place is then
+   link frame x visual origin x that frame. Other connectors in the same export are right, and nothing marks which are
+   which. connectors.py tells them apart and puts them back.
 """
 
 from __future__ import annotations

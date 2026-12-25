@@ -58,8 +58,12 @@ The check for Z pointing down ([origin-flip-plan.md](origin-flip-plan.md)) runs 
 
 The joint names and the origin in the config are now checked before any mesh is read. Before, `build_model` did it, which would now be too late to report a config mistake first.
 
+The warning gives how far each connector moved, and says what to do if it was off its part on purpose.
+
 ## Limits
 
+- **A right connector can be moved.** If a connector is off its part on purpose and near the export's root, and its part was drawn around its own middle, the export is the same as for a misplaced one. For example, a `frame_` at the middle of the robot that belongs to a wheel is moved onto the wheel. The robot origin has an extra check for this. Cameras and frames don't, because nothing about the robot says where they should be. The way out is to add the connector on a part that is right at that spot.
+- We considered moving a `frame_` only when other connectors in the same export are misplaced too. We didn't, because it settles little: the Kitbot has right and misplaced connectors in one export, and a lone misplaced frame would stay wrong. In the real exports, misplaced connectors are far more common than right ones.
 - A `frame_` point far out in the air, away from its part, can't be told apart by distance alone. It stays, with a warning.
 - A connector on a very large part can land inside the part's box by chance when it is misplaced. It stays, with a warning.
 - `cad2ascope inspect` doesn't mention the fault, because it reads no meshes.

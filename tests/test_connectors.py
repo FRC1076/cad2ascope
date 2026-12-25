@@ -151,8 +151,12 @@ def test_misplaced_connectors_go_back(tmp_path, off):
     check(places)
     assert len(notes) == 1
     s = "s" if len(off) > 1 else ""
-    assert f"Onshape's export left {len(off)} mate connector{s} off the part" in notes[0]
-    assert all(name in notes[0] for name in off)
+    assert f"seems to have left {len(off)} mate connector{s} off the part" in notes[0]
+    for name in off:  # with how far each one moved, from its place in the mesh file
+        part, mesh, place = CONNECTORS[name]
+        frame, visuals = ROBOT[part]
+        written = invert(frame @ visuals[mesh][1]) @ place
+        assert f"{name} by {np.linalg.norm((place - written)[:3, 3]) * 1000:.0f} mm" in notes[0]
 
 
 # A small cube at the middle of the robot, but the export's own frame is off to the side and turned.
@@ -193,6 +197,26 @@ def test_an_origin_that_could_be_either_warns_and_stays(tmp_path):
     places, notes = read(write(tmp_path / "r", connectors, robot=robot))
     check(places, connectors, robot)
     assert len(notes) == 1 and "cannot tell whether the mate connector ascope_origin" in notes[0]
+
+
+def test_a_connector_off_its_part_on_purpose_can_move_and_the_warning_says_so(tmp_path):
+    """Right in Onshape: a point at the middle of the robot, on a wheel that was drawn around its own middle.
+
+    The export is the same as for a connector at the middle of the wheel that lost its place, so it can't be told
+    apart. This pins what happens, and that the student hears how far it moved and how to fix it.
+    """
+    connectors = CONNECTORS | {"frame_mid": ("wheel", 0, np.eye(4))}
+    places, notes = read(write(tmp_path / "r", connectors))
+    np.testing.assert_allclose(places["frame_mid"], ROBOT["wheel"][0], atol=1e-9)  # moved onto the wheel
+    assert len(notes) == 1
+    assert "frame_mid by 357 mm" in notes[0]
+    assert "If you put a connector away from its part on purpose, it is now in the wrong place" in notes[0]
+    assert "nothing needs to change" not in notes[0]
+    # The fix in the warning works: the same point, on a part that is there.
+    robot = ROBOT | {"hub": (np.eye(4), [("housing", pose((-0.3, -0.1, -0.2)))])}
+    places, notes = read(write(tmp_path / "fixed", CONNECTORS | {"frame_mid": ("hub", 0, np.eye(4))}, robot=robot))
+    np.testing.assert_allclose(places["frame_mid"], np.eye(4), atol=1e-9)
+    assert not any("frame_mid by" in n for n in notes)
 
 
 def test_a_part_at_the_root_reads_the_same_both_ways(tmp_path):

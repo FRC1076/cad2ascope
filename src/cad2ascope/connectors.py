@@ -10,6 +10,9 @@ readings are measured against the part: the right one is on or near its surface.
 Only the connectors cad2ascope uses are looked at: cameras, frames and the robot origin. A connector moves only when
 one reading is clearly right. When neither is, it stays as written and a warning says so.
 
+A connector that is off its part on purpose, near the export's root, can look exactly like a misplaced one, and then it
+is moved. Nothing in the export tells the two apart, so the warning gives each distance and says what to do.
+
 The origin places everything else, and is often meant to be off its part (on the floor, under a bellypan). So it moves
 only if the robot also says so: the new place is a sensible robot origin (near the middle and the bottom of the robot)
 and the old one is not. An origin that is already sensible stays.
@@ -157,23 +160,25 @@ def repair_connectors(export: Export, config: Config) -> list[str]:
             verdict = _check_origin(export, verdict, world[name], place)
         if verdict == "moved":
             joint.origin = invert(world[joint.parent]) @ place
-            moved.append(name)
+            moved.append((name, float(np.linalg.norm(place[:3, 3] - world[name][:3, 3]))))
         elif verdict == "unclear":
             unclear.append((name, joint.parent, world[name], place))
     return _notes(moved, unclear, origin)
 
 
-def _notes(moved: list[str], unclear: list[tuple], origin: str) -> list[str]:
+def _notes(moved: list[tuple[str, float]], unclear: list[tuple], origin: str) -> list[str]:
     notes = []
     if moved:
         many = len(moved) > 1
         check = "Check the camera views and frames in AdvantageScope."
-        if origin in moved:
+        if any(name == origin for name, _distance in moved):
             check = f"{origin} places the whole robot, so check in the preview images that the robot stands on the floor, facing forward."
+        shown = ", ".join(f"{name} by {distance * 1000:.0f} mm" for name, distance in moved)
         notes.append(
-            f"Onshape's export left {len(moved)} mate connector{'s' if many else ''} off the part "
-            f"{'they are' if many else 'it is'} on ({_shown(moved)}). cad2ascope put {'them' if many else 'it'} back, "
-            f"so nothing needs to change in Onshape. {check}"
+            f"Onshape's export seems to have left {len(moved)} mate connector{'s' if many else ''} off the part "
+            f"{'they are' if many else 'it is'} on, so cad2ascope moved {'them' if many else 'it'} back onto the part: "
+            f"{shown}. {check} If you put a connector away from its part on purpose, it is now in the wrong place: in "
+            "Onshape, add it again on a part that is right at that spot, and export again."
         )
     for name, part, written, place in unclear:
         if place is None:
@@ -187,7 +192,3 @@ def _notes(moved: list[str], unclear: list[tuple], origin: str) -> list[str]:
             "small part right next to it, and export again."
         )
     return notes
-
-
-def _shown(names: list[str]) -> str:
-    return ", ".join(names[:6]) + (" ..." if len(names) > 6 else "")

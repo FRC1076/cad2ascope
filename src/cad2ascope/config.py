@@ -77,6 +77,8 @@ class CamerasConfig:
     fallback_resolution: tuple[int, int] | None = None
     fallback_fov_deg: float | None = None
     baseline: str | None = None
+    view_axis: str = "x"  # the connector's axis that points out of the lens; new config files say "z"
+    roll: dict[str, float] = field(default_factory=dict)  # camera name -> degrees, clockwise from behind the camera
 
 
 @dataclass(frozen=True)
@@ -198,7 +200,14 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         fallback_resolution=tuple(fb["resolution"]) if "resolution" in fb else None,
         fallback_fov_deg=fb.get("fov_deg"),
         baseline=c.get("baseline"),
+        view_axis=c.get("view_axis", "x"),
+        roll={name: float(degrees) for name, degrees in (c.get("roll") or {}).items()},
     )
+    if cameras.roll and cameras.view_axis == "x":
+        raise CadError(
+            f"{source} has 1 problem(s):\n  - cameras.roll works only with view_axis: z. With view_axis: x, the "
+            "connector's own Z arrow says which way is up. Turn it in Onshape, or remove cameras.roll."
+        )
     g = data.get("codegen") or {}
     defaults = CodegenConfig()
     codegen = CodegenConfig(

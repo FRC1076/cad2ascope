@@ -105,11 +105,13 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 
 ## `cameras`
 
-Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the lens center, with +X out of the lens and +Z up.
+Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the center of the front face of the lens. With `view_axis: z`, its Z arrow points out of the lens, which is where Onshape puts it, and cad2ascope works out which way is up. AdvantageScope and the generated Java always get WPILib's camera frame: +X out of the lens, +Z up.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `frame_prefix` | `cam_` | The start of every camera connector's name. |
+| `view_axis` | `x` | Which arrow of the connector points out of the lens: `z` or `x`. `cad2ascope init` and the cad2ascope page write `z` in a new config. `x` is the older rule, where the connector also has to be turned so that Z points up. It is the default so that older robots don't change. |
+| `roll` | none | For cameras that are not mounted upright, with `view_axis: z` only: each camera's name and the degrees it is turned clockwise, seen from behind the camera. For example `{FRONT_LEFT: 90, REAR: 180}`. A camera that looks straight up or down needs an entry too. There, `0` means that the top of the image is toward the front of the robot. |
 | `photonvision_calibrations` | none | A folder of PhotonVision calibration files named `<NAME> Calibration.json`. cad2ascope reads each camera's resolution and field of view from its file. |
 | `fallback` | 1280 × 800, 70° | The resolution and horizontal field of view for a camera that has no calibration file, for example `{resolution: [1280, 800], fov_deg: 70}`. |
 | `baseline` | none | A file of the camera positions that are typed by hand in the robot code. The report then says how far CAD and code disagree. [spec/camera-baseline.example.yaml](../spec/camera-baseline.example.yaml) shows the format. Remove it once CAD and code agree. |

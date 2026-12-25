@@ -342,6 +342,7 @@ def init_text(
         "",
         "cameras:",
         "  frame_prefix: cam_",
+        "  view_axis: z                        # the connector's blue Z arrow points out of the lens",
         "  photonvision_calibrations: assets/photonvision",
         "  fallback: {resolution: [1280, 800], fov_deg: 70}",
         "",

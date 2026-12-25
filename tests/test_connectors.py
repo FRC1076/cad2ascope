@@ -19,7 +19,7 @@ from cad2ascope.build import build, read_model
 from cad2ascope.config import load_config
 from cad2ascope.connectors import distance_to_surface
 from cad2ascope.export import load_export
-from cad2ascope.transforms import axis_rotation, invert, make_transform
+from cad2ascope.transforms import axis_rotation, invert, make_transform, matrix_to_sequence
 
 CONFIG = """
 robot: {name: Connectors, folder: Robot_Connectors, origin_frame: ascope_origin}
@@ -38,8 +38,8 @@ def pose(xyz=(0, 0, 0), yaw=0.0, pitch=0.0, roll=0.0) -> np.ndarray:
 
 
 def _origin(t: np.ndarray) -> str:
-    r, p, y = np.arctan2(t[2, 1], t[2, 2]), -np.arcsin(np.clip(t[2, 0], -1, 1)), np.arctan2(t[1, 0], t[0, 0])
-    xyz, rpy = (" ".join(repr(float(v)) for v in vals) for vals in (t[:3, 3], (r, p, y)))
+    rpy = [np.radians(step["degrees"]) for step in matrix_to_sequence(t[:3, :3])]  # x, y, z: the same as URDF's rpy
+    xyz, rpy = (" ".join(repr(float(v)) for v in vals) for vals in (t[:3, 3], rpy))
     return f'<origin xyz="{xyz}" rpy="{rpy}"/>'
 
 

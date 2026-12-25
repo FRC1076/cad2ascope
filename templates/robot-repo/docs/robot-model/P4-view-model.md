@@ -86,5 +86,6 @@ Good to know:
 
 - The view is fixed to the robot frame. A camera on a moving mechanism (an elevator or turret) will not follow the mechanism unless the robot code logs a **Camera Override** pose; the sweep log and the drive do not.
 - The view's width is set so it frames the scene the way the real camera does, so you can hold it next to the camera's stream.
-- If the horizon is tilted, or the view points the wrong way, fix the `cam_` connector in Onshape: +X out of the lens, +Z toward the top of the image (P1).
+- If the view points the wrong way, fix the `cam_` connector in Onshape: put it on the front of the lens, with the blue Z arrow pointing out (P1 A7). If the picture is sideways or upside down, add the camera under `roll` in the config (P1 B4). `report.md` says in words which way each camera looks.
+- If the config has no `view_axis: z`, the robot uses the older rule: +X out of the lens, +Z toward the top of the image.
 - Each AdvantageScope window keeps its own view. Pop out a second 3D Field window to watch the field and the camera at the same time.

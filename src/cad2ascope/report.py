@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from cad2ascope.cameras import looks
 from cad2ascope.errors import CadError
 
 TOLERANCE_MM = 10.0  # PLAN §10.3 item 7
@@ -123,6 +124,29 @@ def _mass_section(manifest: dict) -> list[str]:
     return lines
 
 
+def _camera_directions(manifest: dict) -> list[str]:
+    """Where each camera is and which way it looks, in words a student can check against the real robot."""
+    cams = manifest.get("cameras", [])
+    if not cams:
+        return []
+    lines = ["Check each camera against the real robot. Positions are in mm from the robot's origin.", ""]
+    lines += ["| Camera | Looks | Forward | Left | Up |", "| --- | --- | --- | --- | --- |"]
+    for c in cams:
+        t = _matrix(c["T"])
+        x, y, z = (f"{round(v * 1000) + 0}" for v in t[:3, 3])
+        lines.append(f"| {c['name']} | {looks(t)} | {x} | {y} | {z} |")
+    lines.append("")
+    if manifest.get("camera_view_axis") == "x":
+        lines.append(
+            "This robot uses the older camera rule: the red X arrow of each `cam_` connector points out of the lens. The "
+            "newer rule is easier, because Onshape already points the blue Z arrow out of the face you click. To switch, "
+            "put every `cam_` connector on the front of its lens again, and set `view_axis: z` under `cameras` in the config, "
+            "both in the same update."
+        )
+        lines.append("")
+    return lines
+
+
 def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray] | None = None) -> str:
     lines: list[str] = []
     src = manifest["source"]
@@ -188,6 +212,7 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
             lines.append("")
 
     section("Cameras", "cameras")
+    lines += _camera_directions(manifest)
     section("Frames", "frames")
 
     if baseline:

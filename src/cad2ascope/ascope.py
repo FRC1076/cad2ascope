@@ -171,6 +171,7 @@ def manifest_json(
             for c, mass in zip(model.components, masses[1:], strict=True)
         ],
         "frozen_joints": [j.name for j in model.frozen],
+        "camera_view_axis": cfg.cameras.view_axis,
         "cameras": [
             {
                 "name": cam.name,

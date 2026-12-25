@@ -12,8 +12,14 @@ This procedure prepares the Onshape main assembly so that cad2ascope can build t
 4. **Moving mates.** Give each mechanism that moves in AdvantageScope one **Revolute** or **Slider** mate. Do not use Planar, Cylindrical, Parallel or Ball mates, because they cannot move in the model. Name the mate `j_` plus a lowercase name with underscores, such as `j_elevator_stage1`. Each name must be unique in the whole assembly. Give each mate limits.
 5. **No loops.** A closed loop is a linkage, such as a four-bar, whose parts connect back to each other. If a moving mechanism is a closed loop, fasten all but one of its joints in the `AdvantageScope` configuration.
 6. **Linked stages.** If one motor drives several stages, link the stage Sliders with an Onshape linear relation.
-7. **Cameras and measured points.** At the lens center of each camera, add a mate connector named `cam_` plus the camera's PhotonVision name. Point +X out of the lens and +Z up. At each point that the robot code measures from, add a mate connector named `frame_` plus a name, such as `frame_turret_pivot`.
-8. **Zero pose.** Move every `j_` mate to the position that the robot code calls zero. Save this position as a Named Position called `ascope_zero`.
+7. **Cameras.** For each camera, add a mate connector at the center of the front face of the lens. Name it `cam_` plus the camera's PhotonVision name. The blue Z arrow must point out of the lens, which is where Onshape puts it. You don't have to turn the connector, because cad2ascope works out which way is up.
+
+   ![Two side views of a camera. Right: the connector is on the front of the lens and its blue Z arrow points out of the lens. Wrong: the connector is on top of the camera, so its Z arrow points at the ceiling.](images/p1-camera-connector.svg)
+
+   - If a camera is mounted sideways or upside down, or looks straight up or down, tell the programmer (B4).
+   - If the robot already has a `cad/advantagescope.yaml` with no `view_axis: z` in it, that robot uses the older rule: +X out of the lens and +Z up. To switch, place every camera connector again and add `view_axis: z` under `cameras`, both in the same update.
+8. **Measured points.** At each point that the robot code measures from, add a mate connector named `frame_` plus a name, such as `frame_turret_pivot`.
+9. **Zero pose.** Move every `j_` mate to the position that the robot code calls zero. Save this position as a Named Position called `ascope_zero`.
 
 ## B. On a team laptop (programmer)
 
@@ -35,6 +41,7 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    - Set each `ratio`. A ratio is measured against the part that the joint is mated to.
    - Set `direction: -1` where the CAD and the code turn opposite ways.
    - Set `zero_offset_deg` or `zero_offset_m` if the code's zero is not the CAD's zero.
+   - If a camera is mounted sideways or upside down, or looks straight up or down, add it under `cameras`, `roll`. Give the degrees that it is turned clockwise, seen from behind the camera. For example: `roll: {FRONT_LEFT: 90}`. Upside down is 180.
    - If the robot code uses WPILib 2027, add `wpilib: 2027` under `codegen`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. This one setting covers all three. AdvantageKit had no version for the WPILib 2027 beta on 2026-12-23. If that is still true, use WPILib's `Telemetry` in `RobotVisualizer.java`; the comment at the top of the file shows how.
    - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/config.md` in cad2ascope).
 5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.8.0 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.

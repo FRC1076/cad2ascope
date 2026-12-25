@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request, or a second event for the same push, cancels that pull request's earlier run.
+# Runs on main never cancel each other.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # The tests run in one process per processor, so numpy must not start more threads in each of them.
   OPENBLAS_NUM_THREADS: 1

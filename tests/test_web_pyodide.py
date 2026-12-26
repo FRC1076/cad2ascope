@@ -94,8 +94,9 @@ def browser(tmp_path_factory):
     def run(k: int) -> dict:  # every nth job, in a Pyodide of its own
         jobs_file = work / f"jobs-{k}.json"
         jobs_file.write_text(json.dumps(jobs[k::n]), encoding="utf-8", newline="\n")
+        raster = [str(ROOT / "tests" / "raster_reference.py")] if k == 0 else []  # once is enough
         res = subprocess.run(
-            ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file)],
+            ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file), *raster],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -109,11 +110,17 @@ def browser(tmp_path_factory):
     results = [None] * len(jobs)
     for k, part in enumerate(parts):
         results[k::n] = part["results"]
-    return {"python": parts[0]["python"], "results": results}
+    return {**parts[0], "results": results}
 
 
 def test_runs_in_pyodides_python(browser):
     assert browser["python"].startswith("3.")
+
+
+def test_hard_triangles_match_the_old_method(browser):
+    """Same-depth ties and slivers, where 32-bit integers or another numpy build could change a picture."""
+    assert browser["int_bytes"] == 4  # the reason to run it here as well as in tests/test_render.py
+    assert browser["raster_differences"] == []
 
 
 @pytest.mark.parametrize("i", range(len(_jobs())), ids=[*VALID, "starter", "linked", "invalid"])

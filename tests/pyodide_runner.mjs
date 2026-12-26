@@ -4,16 +4,17 @@
 // the files of a built site (scripts/build-web.py). tests/test_web_pyodide.py starts it and compares the results
 // with the same calls in native Python.
 //
-// Usage: node tests/pyodide_runner.mjs <site folder> <jobs.json>
+// Usage: node tests/pyodide_runner.mjs <site folder> <jobs.json> [raster_reference.py]
 // jobs.json: [{"zip": path, "mode": ..., "config_text": ..., "robot_name": ...}, ...]
-// Prints one JSON object: {"python": version, "results": [{"job": {...} | "error": ..., "files": {rel: sha256}}]}
+// With tests/raster_reference.py, also draws its hard triangles the old and the new way here.
+// Prints one JSON object: {"python": version, "int_bytes": 4, "raster_differences": [...], "results": [{"job": {...} | "error": ..., "files": {rel: sha256}}]}
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [site, jobsPath] = process.argv.slice(2).map((p) => resolve(p));
+const [site, jobsPath, rasterPath] = process.argv.slice(2).map((p) => resolve(p));
 const info = JSON.parse(readFileSync(`${site}/site-info.json`, "utf8"));
 const { loadPyodide } = await import(pathToFileURL(`${site}/pyodide/pyodide.mjs`).href);
 const py = await loadPyodide({ indexURL: `${site}/pyodide/` });
@@ -57,4 +58,10 @@ for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   pair.destroy();
   results.push({ job: out, files, download: { name, sha256: createHash("sha256").update(data).digest("hex") } });
 }
-console.log(JSON.stringify({ python: py.runPython("import sys; sys.version.split()[0]"), results }));
+const summary = { python: py.runPython("import sys; sys.version.split()[0]"), results };
+if (rasterPath) {
+  py.FS.writeFile("/lib/cad2ascope/raster_reference.py", readFileSync(rasterPath, "utf8"));
+  summary.int_bytes = py.runPython("import numpy; numpy.dtype(int).itemsize");
+  summary.raster_differences = JSON.parse(py.runPython("import json, raster_reference; json.dumps(raster_reference.differences())"));
+}
+console.log(JSON.stringify(summary));

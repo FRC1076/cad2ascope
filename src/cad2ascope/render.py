@@ -19,7 +19,7 @@ import json
 import math
 import struct
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -130,72 +130,118 @@ def _camera(points: np.ndarray, width: int, height: int):
     return basis, scale, center
 
 
-def _fill(t, d, c, px, py, width, height, zbuf, cbuf) -> None:
-    """Test candidate pixels (px, py: one row per triangle) against triangles t (n, 3, 2); keep the nearest."""
-    cx, cy = px + 0.5, py + 0.5
-    (x0, y0), (x1, y1), (x2, y2) = (t[:, i, :].T for i in range(3))
-    den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-    ok_den = np.abs(den) > 1e-12
-    den = np.where(ok_den, den, 1.0)
-    w0 = ((y1 - y2)[:, None] * (cx - x2[:, None]) + (x2 - x1)[:, None] * (cy - y2[:, None])) / den[:, None]
-    w1 = ((y2 - y0)[:, None] * (cx - x2[:, None]) + (x0 - x2)[:, None] * (cy - y2[:, None])) / den[:, None]
-    w2 = 1 - w0 - w1
-    inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0) & ok_den[:, None]
-    inside &= (px >= 0) & (py >= 0) & (px < width) & (py < height)
-    ti, fi = np.nonzero(inside)
-    if not len(ti):
-        return
-    pix = (py[ti, fi] * width + px[ti, fi]).astype(np.int64)
-    z = w0[ti, fi] * d[ti, 0] + w1[ti, fi] * d[ti, 1] + w2[ti, fi] * d[ti, 2]
-    order = np.lexsort((z, pix))
-    pix, z, ti = pix[order], z[order], ti[order]
-    first = np.ones(len(pix), dtype=bool)
-    first[1:] = pix[1:] != pix[:-1]
-    pix, z, ti = pix[first], z[first], ti[first]
-    closer = z < zbuf[pix]
-    zbuf[pix[closer]] = z[closer]
-    cbuf[pix[closer]] = c[ti[closer]]
+SIZE_GROUPS = np.array([2, 4, 8, 16, 32, 64, 128, 256])  # pixels
+BLOCK = 250_000  # most pixels (or pixel rows) worked on at once, which is what limits the memory used
 
 
-BATCH_MAX_PX = 256  # triangles up to this size on screen are drawn in vectorized batches
+def _blocks(counts: np.ndarray, most: int) -> Iterator[slice]:
+    """Slices that split ``counts`` in order, each adding up to at most ``most`` (or holding a single item)."""
+    ends = np.cumsum(counts, dtype=np.int64)
+    start = 0
+    while start < len(ends):
+        done = ends[start - 1] if start else 0
+        stop = max(start + 1, int(np.searchsorted(ends, done + most, side="right")))
+        yield slice(start, stop)
+        start = stop
+
+
+def _count_up(first: np.ndarray, counts: np.ndarray) -> np.ndarray:
+    """first[0], first[0] + 1, ... (counts[0] numbers), then the same for first[1], and so on."""
+    before = np.cumsum(counts) - counts
+    return np.repeat(first - before, counts) + np.arange(counts.sum())
 
 
 def _rasterize(tri: np.ndarray, depth: np.ndarray, shade: np.ndarray, width: int, height: int, zbuf, cbuf) -> None:
     """Draw triangles (n, 3, 2) in pixel coordinates, with per-corner depth (n, 3) interpolated across each
-    triangle and one color per triangle, into the z-buffer and color buffer."""
+    triangle and one color per triangle, into the z-buffer and color buffer.
+
+    A pixel belongs to a triangle when its center has three weights (one per corner, adding up to 1) that are all at
+    least 0. Most CAD triangles are long and thin, so testing every pixel of the square around one is slow. Instead,
+    work out which stretch of each pixel row the triangle can cover, and test only those pixels.
+    """
     if not len(tri):
         return
     lo = np.floor(tri.min(axis=1)).astype(int)
     hi = np.ceil(tri.max(axis=1)).astype(int)
-    size = np.maximum(hi - lo, 1).max(axis=1)
-    keep = (hi[:, 0] >= 0) & (hi[:, 1] >= 0) & (lo[:, 0] < width) & (lo[:, 1] < height)
-    # Small and medium triangles: one test grid of k x k pixels per triangle, grouped by size (powers of two).
-    k, lower = 2, 0
-    while lower < BATCH_MAX_PX:
-        sel = np.flatnonzero(keep & (size > lower) & (size <= k))
-        if len(sel):
-            ox, oy = np.meshgrid(np.arange(k + 1), np.arange(k + 1), indexing="xy")
-            for chunk in np.array_split(sel, len(sel) * (k + 1) ** 2 // 4_000_000 + 1):
-                px = lo[chunk, 0, None] + ox.ravel()[None, :]
-                py = lo[chunk, 1, None] + oy.ravel()[None, :]
-                _fill(tri[chunk], depth[chunk], shade[chunk], px, py, width, height, zbuf, cbuf)
-        lower, k = k, k * 2
-    # Large triangles (few): test only their bounding box, clipped to the image, one at a time.
-    for i in np.flatnonzero(keep & (size > BATCH_MAX_PX)):
-        x_lo, y_lo = max(lo[i, 0], 0), max(lo[i, 1], 0)
-        x_hi, y_hi = min(hi[i, 0], width - 1), min(hi[i, 1], height - 1)
-        gx, gy = np.meshgrid(np.arange(x_lo, x_hi + 1), np.arange(y_lo, y_hi + 1), indexing="xy")
-        _fill(
-            tri[i : i + 1],
-            depth[i : i + 1],
-            shade[i : i + 1],
-            gx.ravel()[None, :],
-            gy.ravel()[None, :],
-            width,
-            height,
-            zbuf,
-            cbuf,
-        )
+    on_picture = (hi[:, 0] >= 0) & (hi[:, 1] >= 0) & (lo[:, 0] < width) & (lo[:, 1] < height)
+    x, y = tri[:, :, 0], tri[:, :, 1]
+    den = (y[:, 1] - y[:, 2]) * (x[:, 0] - x[:, 2]) + (x[:, 2] - x[:, 1]) * (y[:, 0] - y[:, 2])  # twice the area
+    keep = np.flatnonzero(on_picture & (np.abs(den) > 1e-12))
+    # Where two surfaces are at exactly the same depth, the triangle drawn first keeps the pixel. Parts that touch do
+    # this often, so the order is part of how a picture looks: smaller size groups first, then the order in the file.
+    group = np.searchsorted(SIZE_GROUPS, (hi - lo)[keep].max(axis=1))
+    order = np.argsort(group, kind="stable")
+    keep, group = keep[order], group[order]
+    x, y, den, lo, hi, depth, shade = (a[keep] for a in (x, y, den, lo, hi, depth, shade))
+    # Look at the whole square of the size group, not only up to the farthest corner. A triangle with almost no area
+    # can cover a pixel just past its end, through rounding, and earlier versions drew those pixels too.
+    hi = np.maximum(hi, lo + np.append(SIZE_GROUPS, 0)[group][:, None])
+
+    # The weights of corners 0 and 1 at a pixel center are (ex * (cx - x2) + ey * (cy - y2)) / den.
+    ex = np.stack([y[:, 1] - y[:, 2], y[:, 2] - y[:, 0]])
+    ey = np.stack([x[:, 2] - x[:, 1], x[:, 0] - x[:, 2]])
+    top = np.maximum(lo[:, 1], 0)
+    rows = np.maximum(np.minimum(hi[:, 1], height - 1) - top + 1, 0)
+    for block in _blocks(rows, BLOCK):
+        n = rows[block]
+        t = np.repeat(np.arange(block.start, block.stop), n)  # the triangle each row belongs to
+        py = _count_up(top[block], n)
+        row_part = ey[:, t] * (py + 0.5 - y[t, 2])  # the part of each weight that is the same along the row
+        left, right = _row_spans(ex[:, t], row_part, den[t], lo[t, 0], hi[t, 0], x[t, 2], width)
+        n = np.maximum(right - left + 1, 0)
+        some = n > 0
+        t, py, left, n, row_part = t[some], py[some], left[some], n[some], row_part[:, some]
+        for part in _blocks(n, BLOCK):
+            m = n[part]
+            px = _count_up(left[part], m)
+            ti = np.repeat(t[part], m)
+            cx = px + 0.5 - x[ti, 2]
+            w0 = (ex[0, ti] * cx + np.repeat(row_part[0, part], m)) / den[ti]
+            w1 = (ex[1, ti] * cx + np.repeat(row_part[1, part], m)) / den[ti]
+            w2 = 1 - w0 - w1
+            inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+            w0, w1, w2, ti = w0[inside], w1[inside], w2[inside], ti[inside]
+            z = w0 * depth[ti, 0] + w1 * depth[ti, 1] + w2 * depth[ti, 2]
+            pix = (np.repeat(py[part], m) * width + px)[inside]
+            _keep_nearest(pix, z, shade, ti, zbuf, cbuf)
+
+
+def _row_spans(ex, row_part, den, lo, hi, x2, width) -> tuple[np.ndarray, np.ndarray]:
+    """First and last pixel that each triangle could cover in each row. An empty row has its last before its first.
+
+    Along a row, each weight is ``slope * (cx - x2) + start``, so it is at least 0 on one side of a crossing point.
+    The span may be a little too wide, because the caller tests every pixel in it, but it must never be too narrow.
+    So it stops where a weight is below -slack, with slack far larger than the rounding error in that weight.
+    """
+    left, right = lo.astype(float), hi.astype(float)
+    reach = hi - lo + 1.0
+    slope, start = ex / den, row_part / den
+    slack = 1e-9 * (1 + np.abs(slope).sum(axis=0) * reach + np.abs(start).sum(axis=0))
+    slopes = (slope[0], slope[1], -slope[0] - slope[1])
+    starts = (start[0], start[1], 1 - start[0] - start[1])
+    for a, b in zip(slopes, starts, strict=True):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            crossing = x2 - 0.5 - (b + slack) / a
+        left = np.where(a > 0, np.maximum(left, crossing), left)
+        right = np.where(a < 0, np.minimum(right, crossing), right)
+    # Clip before turning into integers: a crossing can be too far away to fit in one.
+    return (
+        np.clip(np.ceil(left), 0, width).astype(int),
+        np.clip(np.floor(right), -1, width - 1).astype(int),
+    )
+
+
+def _keep_nearest(pix, z, shade, ti, zbuf, cbuf) -> None:
+    """Put candidate points (pixel number, depth, triangle) into the buffers where they are nearer than what is there."""
+    closer = z < zbuf[pix]
+    pix, z, ti = pix[closer], z[closer], ti[closer]
+    order = np.lexsort((z, pix))  # by pixel, then nearest first; points at the same depth keep their order
+    pix, z, ti = pix[order], z[order], ti[order]
+    first = np.ones(len(pix), dtype=bool)
+    first[1:] = pix[1:] != pix[:-1]
+    pix, ti = pix[first], ti[first]
+    zbuf[pix] = z[first]
+    cbuf[pix] = shade[ti]
 
 
 def render(meshes: list[Mesh], width: int = 960, height: int = 720, supersample: int = 2) -> np.ndarray:
@@ -355,7 +401,8 @@ def render_folder(
     zero = [0.0] * len(signals)
     step(f"Drawing preview 1 of {total}, and the zero-pose check")
     img_zero = render(at(zero), width, height)
-    (out_dir / "preview_zero.png").write_bytes(png_bytes(img_zero))
+    png_zero = png_bytes(img_zero)
+    (out_dir / "preview_zero.png").write_bytes(png_zero)
     previews.append(Preview("preview_zero.png", "All mechanisms at zero"))
     if turntable:
         step("Drawing the robot on a turntable")
@@ -386,7 +433,9 @@ def render_folder(
             values = list(zero)
             values[signals.index(name)] = value
             file = f"preview_{name}_{label}.png"
-            (out_dir / file).write_bytes(png_bytes(render(at(values), width, height)))
+            # Many mechanisms start at 0. With every signal at 0, the picture is the first one again.
+            png = png_zero if values == zero else png_bytes(render(at(values), width, height))
+            (out_dir / file).write_bytes(png)
             previews.append(
                 Preview(file, f"{name} at its {'lowest' if label == 'min' else 'highest'} limit ({value:.3g})")
             )

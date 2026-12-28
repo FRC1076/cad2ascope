@@ -222,6 +222,7 @@ def run_job(
     config_text: str,
     robot_name: str = "",
     links: dict | None = None,
+    wpilib: int | None = None,
 ) -> None:
     """Build, render and write report.md in the job folder. Errors end up in job.error for the page to show."""
     from cad2ascope.check import run_check
@@ -240,6 +241,7 @@ def run_job(
                 repo_root=state.repo_root,
                 robot_name=robot_name,
                 links=links,
+                wpilib=wpilib,
                 baseline_note=" Start the app inside the robot repo to include it.",
                 progress=stage,
             )
@@ -487,7 +489,8 @@ class Handler(BaseHTTPRequestHandler):
         links = body.get("links")
         if not isinstance(links, dict) or not all(isinstance(v, dict) for v in links.values()):
             links = None
-        args = (self.state, job, zip_path, mode, text, name, links)
+        wpilib = body.get("wpilib") if body.get("wpilib") in (2026, 2027) else None
+        args = (self.state, job, zip_path, mode, text, name, links, wpilib)
         threading.Thread(target=run_job, args=args, daemon=True).start()
         self._json({"job": job_id})
 

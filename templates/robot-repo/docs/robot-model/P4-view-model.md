@@ -32,7 +32,9 @@ Where X and Y start depends on the robot:
 | WPILib 2026 | The blue corner | 0 |
 | WPILib 2027 (`wpilib: 2027` in the config) | The center of the field. X gets bigger toward the blue alliance. | 180 |
 
-For a WPILib 2027 robot, pick the **Evergreen** field in AdvantageScope 2027. To use the 2026 field or an older one, first open the preferences and set **Coordinate System** to **Center/Red**. Otherwise the robot stands in a corner. Set it back to **Automatic** when you look at a 2026 robot again.
+For a WPILib 2027 robot, pick the **Evergreen** field in AdvantageScope 2027. To use the 2026 field or an older one, first open the preferences and set **Coordinate System** to **Center/Red**. Otherwise the robot stands in a corner. AdvantageScope 2026 can't show a 2027 robot in the right place.
+
+For a WPILib 2026 robot, pick the **2026** field and leave **Coordinate System** on **Automatic**. Don't pick Evergreen in AdvantageScope 2027: the robot would stand in the far corner, by the blue wall.
 
 An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
 

@@ -129,8 +129,8 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `java_package` | `frc.robot.generated` | The Java package of the generated code. |
-| `output` | `src/main/java/frc/robot/generated/RobotModel.java` | Where `RobotModel.java` goes. |
-| `test_output` | `src/test/java/frc/robot/generated/RobotModelTest.java` | Where its test goes. |
+| `output` | the folder of `java_package`, under `src/main/java` | Where `RobotModel.java` goes. If the repo already has the file in `frc/robot/generated`, it stays there, and cad2ascope says how to move it. |
+| `test_output` | the folder of `java_package`, under `src/test/java` | Where its test goes, with the same rule. |
 | `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
 **On the WPILib 2027 beta (checked 2026-12-28, in simulation):**

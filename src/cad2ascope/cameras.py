@@ -93,10 +93,13 @@ def find_cameras(model: Model, repo_root: Path, warnings: Warnings | None = None
     warnings = warnings if warnings is not None else model.warnings
     folder = (repo_root / cfg.photonvision_calibrations) if cfg.photonvision_calibrations else None
     if folder is not None and not folder.is_dir():
-        warnings.add(
-            f"The PhotonVision calibration folder {cfg.photonvision_calibrations!r} does not exist, so every camera "
-            "uses the fallback resolution and field of view. Fix cameras.photonvision_calibrations in the config."
-        )
+        # A new config names this folder even for a robot without cameras, which doesn't need it.
+        if any(link != cfg.frame_prefix for link in frame_links(model.robot, cfg.frame_prefix)):
+            warnings.add(
+                f"The PhotonVision calibration folder {cfg.photonvision_calibrations!r} does not exist, so every "
+                "camera uses the fallback resolution and field of view. Fix cameras.photonvision_calibrations in "
+                "the config."
+            )
         folder = None
     cams: list[Camera] = []
     for link in frame_links(model.robot, cfg.frame_prefix):

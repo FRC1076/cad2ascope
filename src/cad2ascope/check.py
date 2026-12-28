@@ -45,9 +45,11 @@ This model is for viewing only. The robot code uses the model that the robot rep
 To see it in AdvantageScope:
 1. Unzip this file.
 2. In AdvantageScope: App > Use Custom Assets Folder, and pick the "advantagescope" folder from the zip.
-3. Open a 3D Field tab and choose the robot "{robot}".
+3. File > Open Log(s)..., and pick previews/sweep.wpilog. It moves every mechanism, with no robot code.
+4. Open a 3D Field tab, and pick the field for the robot's season (for 2027, Evergreen).
+   Drag RobotPose to Poses, then drag ComponentPoses onto it.
+5. Click the icon next to RobotPose and choose the robot "{robot}".
 
-previews/sweep.wpilog moves every mechanism through its range with no robot code: File > Open Log(s)...
 report.md is the report, and previews/ holds the preview images.
 advantagescope.yaml is the config used to build this model. If cad2ascope made it from the export, edit its signals
 and ratios to match the robot code, and commit it to the robot repo as cad/advantagescope.yaml.
@@ -81,6 +83,7 @@ def run_check(
     previous_manifest: bytes | None = None,
     robot_name: str = "",
     links: dict | None = None,
+    wpilib: int | None = None,
     baseline_note: str = "",
     progress: Callable[[str], None] | None = None,
 ) -> CheckResult:
@@ -90,7 +93,8 @@ def run_check(
     - "repo": the file ``repo_config`` in the checkout at ``repo_root`` (cad2ascope app started in a robot repo);
     - "text": ``config_text``, an uploaded config or one read from a robot repo on GitHub;
     - "starter": made from the export, as `cad2ascope init` does, named ``robot_name`` if given.
-      ``links`` says which mates move together and which move in reverse (inspect_cmd.init_text).
+      ``links`` says which mates move together and which move in reverse, and ``wpilib`` is its season
+      (inspect_cmd.init_text).
 
     ``previous_manifest`` is the robot's last committed manifest.json, so the report says what moved since then.
     In repo mode it is read from the checkout. ``baseline_note`` ends the note shown when an uploaded config's camera
@@ -126,7 +130,7 @@ def run_check(
         if len(name) > 60:
             raise CadError("The robot name is too long. Use 60 characters or fewer, for example 2026 Robot.")
         with load_export(zip_path) as export:
-            text = init_text(export.robot, name=name or None, links=links)
+            text = init_text(export.robot, name=name or None, links=links, wpilib=wpilib)
         config_path = out_dir / CONFIG_FILE
         config_path.write_text(text, encoding="utf-8", newline="\n")
     else:

@@ -253,6 +253,15 @@ def test_calibration_file_is_used(tmp_path):
     assert any("No calibration file for camera TURRET" in w for w in result.warnings)
 
 
+@pytest.mark.parametrize(("prefix", "warned"), [("cam_", True), ("nocam_", False)])
+def test_missing_calibration_folder_matters_only_with_cameras(prefix, warned, tmp_path):
+    data = yaml.safe_load((FIXTURES / "nested_chain" / "advantagescope.yaml").read_text(encoding="utf-8"))
+    data["cameras"].update(photonvision_calibrations="assets/photonvision", frame_prefix=prefix)
+    result = build_with(tmp_path, data, fixture="nested_chain")
+    assert bool(result.cameras) == warned
+    assert any("calibration folder" in w for w in result.warnings) == warned
+
+
 def test_fallback_fov_means_true_horizontal(tmp_path):
     result = build_with(
         tmp_path,

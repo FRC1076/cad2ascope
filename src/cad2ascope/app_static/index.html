@@ -20,7 +20,7 @@
     <div class="spread" id="cover">
       <div class="words">
         <h1>cad2<br>ascope</h1>
-        <p>Turn your Onshape robot into a model that moves in AdvantageScope, with preview images and a report.</p>
+        <p>Turn your Onshape robot CAD into a model that can be added to AdvantageScope. Your robot's mechanisms can be visualized as designed, and cameras show up, too!</p>
         <button type="button" id="back" hidden>Back to the result</button>
       </div>
       <figure><img src="static/cover.svg" alt="" width="640" height="482"></figure>
@@ -57,6 +57,13 @@
           <label class="field" id="robot-name-row">Robot name
             <input type="text" id="robot-name" maxlength="60" placeholder="the assembly's name" autocomplete="off">
           </label>
+          <label class="field" id="season-row">Season
+            <select id="season">
+              <option value="2027" selected>2027</option>
+              <option value="2026">2026</option>
+            </select>
+          </label>
+          <p class="small" id="season-help">Pick 2026 if the robot code uses WPILib 2026, or if you will look at the robot in AdvantageScope 2026. The two seasons measure field positions from different places.</p>
           <select id="robot-list" aria-label="Robot" hidden></select>
           <input type="file" id="config-file" accept=".yaml,.yml" aria-label="Robot config file" hidden>
           <p id="config-picked" hidden></p>
@@ -132,12 +139,12 @@
           <ol class="steps" id="download" hidden>
             <li>Download the zip and unzip it. It also holds the previews, the report, the sweep log and the config.</li>
             <li>In AdvantageScope, choose <b>App &gt; Use Custom Assets Folder</b> and pick the <code>advantagescope</code> folder from the zip.</li>
-            <li>Open a 3D Field tab and choose the robot.</li>
+            <li>Open the sweep log and a <b>3D Field</b> tab, and pick the field for the robot's season (for 2027, <b>Evergreen</b>). Drag <code>RobotPose</code> to <b>Poses</b>, then drag <code>ComponentPoses</code> onto it. To choose the robot, click the icon next to <code>RobotPose</code>.</li>
           </ol>
           <div id="local-assets" hidden>
             <ol class="steps">
               <li>In AdvantageScope, choose <b>App &gt; Use Custom Assets Folder</b> and pick this folder.</li>
-              <li>Open a 3D Field tab and choose the robot.</li>
+              <li>Open the sweep log and a <b>3D Field</b> tab, and pick the field for the robot's season (for 2027, <b>Evergreen</b>). Drag <code>RobotPose</code> to <b>Poses</b>, then drag <code>ComponentPoses</code> onto it. To choose the robot, click the icon next to <code>RobotPose</code>.</li>
             </ol>
             <div class="actions">
               <code class="path" id="assets-path"></code>

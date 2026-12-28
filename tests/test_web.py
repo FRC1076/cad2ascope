@@ -23,6 +23,7 @@ from cad2ascope.errors import CadError
 from cad2ascope.export import load_export
 from cad2ascope.inspect_cmd import init_text
 from cad2ascope.render import render_folder
+from cad2ascope.sweep import BLUE_CORNER_NOTE
 from test_fixtures import FIXTURES, INDEX
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,7 +48,7 @@ def test_check_matches_build_and_render(work, tmp_path):
     assert "error" not in job, job
     assert job["zero_check_pixels"] == 0 and job["robot_folder"] == "advantagescope/Robot_coupled"
     assert job["sweep_log"] == "previews/sweep.wpilog" and job["config_file"] == "advantagescope.yaml"
-    assert not job["starter"] and job["notes"] == [web.VIEW_ONLY]
+    assert not job["starter"] and job["notes"] == [BLUE_CORNER_NOTE, web.VIEW_ONLY]
 
     ref = tmp_path / "ref"
     result = build(

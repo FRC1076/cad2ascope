@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from cad2ascope.config import CONFIG_NAME, parse_config
+from cad2ascope.config import CONFIG_NAME, CodegenConfig, parse_config
 from cad2ascope.errors import CadError
 from cad2ascope.export import load_export, onshape_notes
 from cad2ascope.urdf import Joint, Robot
@@ -260,11 +260,13 @@ def init_text(
     folder: str | None = None,
     onshape_url: str | None = None,
     links: dict | None = None,
+    wpilib: int | None = None,
 ) -> str:
     """A starter cad/advantagescope.yaml with one entry per movable j_ mate. Validates against the schema.
 
     ``links`` holds the page's choices, {joint: {"with": another joint or "", "reverse": bool, "ratio": number}}. Linked
     joints share the other joint's signal. A joint it leaves out keeps what the export says, and so does a ratio.
+    ``wpilib`` is the season, 2026 or 2027. The config always names it, because the robot's place on the field depends on it.
     """
     name = name or robot.name
     folder = folder or "Robot_" + (re.sub(r"[^A-Za-z0-9_\-]", "_", name).strip("_") or "robot")
@@ -351,6 +353,7 @@ def init_text(
         "",
         "codegen:",
         "  java_package: frc.robot.generated",
+        f"  wpilib: {wpilib or CodegenConfig.wpilib}            # season of the robot code: 2026 or 2027",
         "",
     ]
     text = "\n".join(out)

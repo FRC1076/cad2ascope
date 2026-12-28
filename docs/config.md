@@ -131,13 +131,13 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `java_package` | `frc.robot.generated` | The Java package of the generated code. |
-| `output` | `src/main/java/frc/robot/generated/RobotModel.java` | Where `RobotModel.java` goes. |
-| `test_output` | `src/test/java/frc/robot/generated/RobotModelTest.java` | Where its test goes. |
+| `output` | the folder of `java_package`, under `src/main/java` | Where `RobotModel.java` goes. If the repo already has the file in `frc/robot/generated`, it stays there, and cad2ascope says how to move it. |
+| `test_output` | the folder of `java_package`, under `src/test/java` | Where its test goes, with the same rule. |
 | `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
-**On the WPILib 2027 beta (checked 2026-12-23):**
+**On the WPILib 2027 beta (checked 2026-12-28, in simulation):**
 - **Works:** the model, the sweep log and `cad2ascope drive` in AdvantageScope 2027, and the generated `RobotModel.java` and its test.
-- **Compiles, not yet tried on a running robot program:** `RobotVisualizer.java` with WPILib's `Telemetry`. The comment at the top of the file gives the lines to swap in.
-- **Doesn't work yet:** logging with AdvantageKit, which `RobotVisualizer.java` uses unless you change it. AdvantageKit has no version for the beta. Wait for one, or use `Telemetry`.
+- **Works in a running robot program:** `RobotVisualizer.java` with AdvantageKit `27.0.0-beta-1` or newer, exactly as cad2ascope writes it. It also works with WPILib's `Telemetry`. The comment at the top of the file gives the lines to swap in.
+- **Not tried yet:** a real robot, and AdvantageKit's log replay.
 
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.

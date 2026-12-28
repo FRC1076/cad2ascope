@@ -17,6 +17,7 @@ import math
 import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -177,8 +178,7 @@ def test_quaternion_is_normalized_with_positive_w():
 
 @pytest.mark.parametrize("year", YEARS)
 def test_visualizer_and_sweep_templates_compile(year, tmp_path):
-    """Compiles only. For 2027 it does not show that AdvantageKit runs: alpha 7 calls WPILib methods that the beta
-    removed (docs/maintainers/readiness-checks.md section 5)."""
+    """Compiles only. docs/maintainers/readiness-checks.md section 6 has the check in a running 2027 robot program."""
     from cad2ascope.codegen import robot_code_templates, visualizer_package
 
     model, cams, frames = _model("coupled", year)
@@ -239,3 +239,38 @@ def test_run_writes_code_and_keeps_hand_owned_files(tmp_path, capsys):
     vis.write_text("// edited by the software team", encoding="utf-8", newline="\n")
     assert main(args) == 0
     assert vis.read_text(encoding="utf-8") == "// edited by the software team"
+
+
+@pytest.mark.parametrize("already_there", [False, True])
+def test_files_follow_java_package_unless_the_repo_has_them(already_there, tmp_path):
+    from cad2ascope.codegen import output_paths, write
+    from cad2ascope.config import CodegenConfig
+
+    codegen = CodegenConfig(java_package="first.robot.generated")
+    main_java, test_java = tmp_path / "src/main/java", tmp_path / "src/test/java"
+    if already_there:  # written by cad2ascope 0.8.0
+        old = CodegenConfig(
+            output="src/main/java/frc/robot/generated/RobotModel.java", java_package="frc.robot.generated"
+        )
+        assert write("old", "old", SimpleNamespace(codegen=old), tmp_path).warnings == []
+    written = write("new", "new", SimpleNamespace(codegen=codegen), tmp_path)
+    robot = "frc/robot" if already_there else "first/robot"
+    assert written.generated == [
+        main_java / robot / "generated/RobotModel.java",
+        test_java / robot / "generated/RobotModelTest.java",
+    ]
+    assert len(list(tmp_path.rglob("RobotModel.java"))) == len(list(tmp_path.rglob("RobotVisualizer.java"))) == 1
+    if not already_there:
+        assert written.warnings == []
+        return
+    assert len(written.warnings) == 1 and "from frc/robot to first/robot" in written.warnings[0]
+    # After the move that the warning describes, the files follow the package.
+    for root in (main_java, test_java):
+        (root / "first").mkdir()
+        (root / "frc/robot").rename(root / "first/robot")
+    moved = write("new", "new", SimpleNamespace(codegen=codegen), tmp_path)
+    assert moved.warnings == [] and moved.created == []
+    assert moved.generated[0] == main_java / "first/robot/generated/RobotModel.java"
+    # A path in the config always wins.
+    typed = CodegenConfig(java_package="first.robot.generated", output="a/RobotModel.java")
+    assert output_paths(typed, tmp_path)[0] == tmp_path / "a/RobotModel.java"

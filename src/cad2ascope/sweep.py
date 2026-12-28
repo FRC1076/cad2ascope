@@ -71,7 +71,14 @@ CENTERED_FROM = 2027
 CENTERED_NOTE = (
     "This robot uses WPILib 2027 field positions, measured from the center of the field. In AdvantageScope 2027, pick "
     "the Evergreen field. On the 2026 field or an older one, set Coordinate System to Center/Red in AdvantageScope's "
-    "preferences first, or the robot stands in the wrong place."
+    "preferences first, or the robot stands in the wrong place. AdvantageScope 2026 can't show it in the right place."
+)
+# AdvantageScope 27.0.0-beta-1 reads positions on its Evergreen field from the center ("center-red"). AdvantageScope
+# 26.0.0 has a field with the same name that reads them from the blue corner ("wall-blue"), and it leaves
+# Center/Red out of its preferences. Both checked 2026-12-28.
+BLUE_CORNER_NOTE = (
+    "This robot uses WPILib 2026 field positions, measured from the blue corner. In AdvantageScope, pick the 2026 field. "
+    "On AdvantageScope 2027's Evergreen field, the robot would stand in the far corner, by the blue wall."
 )
 
 
@@ -148,7 +155,7 @@ class Field:
 def field_for(manifest: dict, season: int | None = None) -> tuple[Field, list[str]]:
     """The field for a built robot: the FTC field when its config says robot.ftc, else the FRC field for the season
     (the manifest's WPILib year unless ``season`` is given), in that year's WPILib field coordinates. Notes say which
-    coordinates a 2027 robot uses, and when the size of an unknown season's field fell back."""
+    AdvantageScope field fits those coordinates, and when the size of an unknown season's field fell back."""
     if (manifest.get("robot") or {}).get("ftc"):
         half = FTC_FIELD_M / 2
         return Field("FTC field", None, -half, half, -half, half, ftc=True), []
@@ -157,7 +164,7 @@ def field_for(manifest: dict, season: int | None = None) -> tuple[Field, list[st
     if year is not None and year >= CENTERED_FROM:
         x, y = length / 2, width / 2
         return Field(f"{year} field", year, -x, x, -y, y, red_is_minus_x=True), [CENTERED_NOTE, *notes]
-    return Field(f"{used} field", used, 0.0, length, 0.0, width), notes
+    return Field(f"{used} field", used, 0.0, length, 0.0, width), [BLUE_CORNER_NOTE, *notes]
 
 
 def _ease(u: float) -> float:

@@ -144,7 +144,7 @@
       const res = await send("check", {
         zip, zipName: safeName(zipFile),
         mode, configText, robotName: options.robotName || "", previousManifest,
-        links: options.links ? JSON.stringify(options.links) : "",
+        links: options.links ? JSON.stringify(options.links) : "", wpilib: options.wpilib || 0,
       }, stage, transfer);
       const job = res.job;
       const urls = {};

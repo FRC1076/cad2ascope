@@ -6,10 +6,10 @@ This procedure shows the robot's cad2ascope model in AdvantageScope, with its me
 
 1. Pull the latest robot code (or download the repo), so you have the newest `assets/advantagescope` folder.
 2. In AdvantageScope, choose **App > Use Custom Assets Folder** and select the repo's `assets/advantagescope` folder. You only do this once per computer.
-3. Open a log file or connect to the robot or simulator.
+3. Open a log file or connect to the robot or simulator. To start the simulator, run `./gradlew simulateJava` in the robot repo, or `./gradlew run` for WPILib 2027.
 4. Add a **3D Field** tab. Choose this season's robot model from the robot list.
 5. Drag the robot's pose onto the field: the `Pose2d` or `Pose3d` the drive code logs (ask whoever owns the robot code for its name).
-6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions.
+6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions. In the sidebar, it is in **RealOutputs** (under **AdvantageKit** when you are connected to a robot or simulator). If the robot code logs with WPILib's `Telemetry`, it is under **Telemetry**.
 7. Optional: drag the robot pose on again as a **ghost**, and give it `RobotModel/Setpoint` as components to see where each mechanism is trying to go.
 8. Camera views: right-click the 3D field to look through a robot camera (see [Look through a robot camera](#look-through-a-robot-camera) below). Compare it with the PhotonVision stream to catch a wrong mount angle.
 
@@ -32,7 +32,9 @@ Where X and Y start depends on the robot:
 | WPILib 2026 | The blue corner | 0 |
 | WPILib 2027 (`wpilib: 2027` in the config) | The center of the field. X gets bigger toward the blue alliance. | 180 |
 
-For a WPILib 2027 robot, pick the **Evergreen** field in AdvantageScope 2027. To use the 2026 field or an older one, first open the preferences and set **Coordinate System** to **Center/Red**. Otherwise the robot stands in a corner. Set it back to **Automatic** when you look at a 2026 robot again.
+For a WPILib 2027 robot, pick the **Evergreen** field in AdvantageScope 2027. To use the 2026 field or an older one, first open the preferences and set **Coordinate System** to **Center/Red**. Otherwise the robot stands in a corner. AdvantageScope 2026 can't show a 2027 robot in the right place.
+
+For a WPILib 2026 robot, pick the **2026** field and leave **Coordinate System** on **Automatic**. Don't pick Evergreen in AdvantageScope 2027: the robot would stand in the far corner, by the blue wall.
 
 An FTC robot (`ftc: true` in the config) starts at the center of the FTC field instead, and its X and Y are measured from that center; pick this season's FTC field in the 3D Field tab.
 
@@ -49,7 +51,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
    Or open the cad2ascope page on a laptop with the same command, but with `cad2ascope app` at the end, and click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.
 3. In AdvantageScope, choose **File > Connect to Simulator** (then **Default** if it asks). The drive window says "AdvantageScope: connected" when it works.
-4. Set up the 3D Field exactly as for the sweep log ([P7](P7-see-model-in-advantagescope.md), Part E): `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar under **NT**, with the same names as in the sweep log, so a tab you set up for the sweep log works for a drive too, and the other way round.
+4. Set up the 3D Field exactly as for the sweep log ([P7](P7-see-model-in-advantagescope.md), Part E): `RobotPose` in **Poses** with this season's robot model, and **don't skip** adding `ComponentPoses` to it as a **Component**. The entries are in the sidebar, under **NT** or, in AdvantageScope 2027, right at the top level, with the same names as in the sweep log, so a tab you set up for the sweep log works for a drive too, and the other way round.
 5. Drive. The gamepad works even while AdvantageScope is in front; the keyboard works only while the drive window is in front, so click it first.
 
    The drive window shows whether AdvantageScope is connected, which gamepad it found, the speed range, the picked mechanism and its value, and where the robot is. It also lists the controls.

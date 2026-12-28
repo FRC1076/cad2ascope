@@ -88,8 +88,8 @@ class CamerasConfig:
 @dataclass(frozen=True)
 class CodegenConfig:
     java_package: str = "frc.robot.generated"
-    output: str = "src/main/java/frc/robot/generated/RobotModel.java"
-    test_output: str = "src/test/java/frc/robot/generated/RobotModelTest.java"
+    output: str | None = None  # None: the folder of java_package (codegen.output_paths)
+    test_output: str | None = None
     wpilib: int = 2026  # WPILib year the generated Java targets; 2027 renamed the packages to org.wpilib
 
 

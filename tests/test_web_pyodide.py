@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -48,7 +49,9 @@ def _jobs() -> list[dict]:
         }
         for n in VALID
     ]
-    jobs.append({"zip": str(FIXTURES / "nested_chain.zip"), "mode": "starter", "robot_name": "Browser Bot"})
+    jobs.append(
+        {"zip": str(FIXTURES / "nested_chain.zip"), "mode": "starter", "robot_name": "Browser Bot", "wpilib": 2027}
+    )
     links = {"j_elevator_carriage": {"with": "", "reverse": True}}
     jobs.append({"zip": str(FIXTURES / "coupled.zip"), "mode": "starter", "links": json.dumps(links)})
     jobs.append({"zip": str(FIXTURES / "invalid_two_parents.zip"), "mode": "starter"})
@@ -68,6 +71,7 @@ def _native(job: dict, work: Path) -> dict:
                 job.get("config_text", ""),
                 job.get("robot_name", ""),
                 links=job.get("links", ""),
+                wpilib=job.get("wpilib", 0),
             )
         )
         if "error" in out:
@@ -86,21 +90,40 @@ def _native(job: dict, work: Path) -> dict:
 @pytest.fixture(scope="module")
 def browser(tmp_path_factory):
     site = _site()
-    jobs_file = tmp_path_factory.mktemp("pyodide") / "jobs.json"
-    jobs_file.write_text(json.dumps(_jobs()), encoding="utf-8", newline="\n")
-    res = subprocess.run(
-        ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=900,
-    )
-    assert res.returncode == 0, res.stderr[-4000:]
-    return json.loads(res.stdout.strip().splitlines()[-1])
+    jobs = _jobs()
+    work = tmp_path_factory.mktemp("pyodide")
+    n = min(4, os.cpu_count() or 1, len(jobs))
+
+    def run(k: int) -> dict:  # every nth job, in a Pyodide of its own
+        jobs_file = work / f"jobs-{k}.json"
+        jobs_file.write_text(json.dumps(jobs[k::n]), encoding="utf-8", newline="\n")
+        raster = [str(ROOT / "tests" / "raster_reference.py")] if k == 0 else []  # once is enough
+        res = subprocess.run(
+            ["node", str(ROOT / "tests" / "pyodide_runner.mjs"), str(site), str(jobs_file), *raster],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=900,
+        )
+        assert res.returncode == 0, res.stderr[-4000:]
+        return json.loads(res.stdout.strip().splitlines()[-1])
+
+    with ThreadPoolExecutor(n) as pool:
+        parts = list(pool.map(run, range(n)))
+    results = [None] * len(jobs)
+    for k, part in enumerate(parts):
+        results[k::n] = part["results"]
+    return {**parts[0], "results": results}
 
 
 def test_runs_in_pyodides_python(browser):
     assert browser["python"].startswith("3.")
+
+
+def test_hard_triangles_match_the_old_method(browser):
+    """Same-depth ties and slivers, where 32-bit integers or another numpy build could change a picture."""
+    assert browser["int_bytes"] == 4  # the reason to run it here as well as in tests/test_render.py
+    assert browser["raster_differences"] == []
 
 
 @pytest.mark.parametrize("i", range(len(_jobs())), ids=[*VALID, "starter", "linked", "invalid"])

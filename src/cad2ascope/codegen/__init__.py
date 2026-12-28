@@ -383,11 +383,44 @@ class Written:
     generated: list[Path]
     created: list[Path]  # hand-owned files written for the first time
     kept: list[Path]  # hand-owned files that already existed and were left alone
+    warnings: list[str]
+
+
+def output_paths(codegen, repo_root: Path) -> tuple[Path, Path, list[str]]:
+    """Where RobotModel.java and its test go, and any warnings.
+
+    A path the config doesn't set follows java_package. Before 0.9.0 it was always under frc/robot/generated, so a
+    file that is already there stays: a second copy would stop the robot code from compiling.
+    """
+    package = codegen.java_package.replace(".", "/")
+    paths, stayed = [], []
+    for setting, source, name in (
+        (codegen.output, "src/main/java", "RobotModel.java"),
+        (codegen.test_output, "src/test/java", "RobotModelTest.java"),
+    ):
+        path = f"{source}/{package}/{name}"
+        old = f"{source}/frc/robot/generated/{name}"
+        if setting is not None:
+            path = setting
+        elif path != old and (repo_root / old).is_file() and not (repo_root / path).is_file():
+            path = old
+            stayed.append(name)
+        paths.append(repo_root / path)
+    warnings = []
+    if stayed:
+        folder = codegen.java_package.rsplit(".", 1)[0].replace(".", "/")
+        warnings.append(
+            f"{' and '.join(stayed)} stayed in frc/robot/generated, because the repo already has "
+            f"{'them' if len(stayed) > 1 else 'it'} there. The package {codegen.java_package} belongs in "
+            f"{package}. To move the files, move everything cad2ascope wrote from frc/robot to {folder}, "
+            "under both src/main/java and src/test/java."
+        )
+    return paths[0], paths[1], warnings
 
 
 def write(java: str, test: str, cfg, repo_root: Path) -> Written:
     """Write the generated files (always) and the hand-owned templates (only if missing)."""
-    out_java, out_test = repo_root / cfg.codegen.output, repo_root / cfg.codegen.test_output
+    out_java, out_test, warnings = output_paths(cfg.codegen, repo_root)
     for path, text in ((out_java, java), (out_test, test)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
@@ -401,10 +434,11 @@ def write(java: str, test: str, cfg, repo_root: Path) -> Written:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
             created.append(path)
-    return Written([out_java, out_test], created, kept)
+    return Written([out_java, out_test], created, kept, warnings)
 
 
 __all__ = [
+    "output_paths",
     "robot_code_templates",
     "visualizer_package",
     "fk",

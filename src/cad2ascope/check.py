@@ -45,9 +45,10 @@ This model is for viewing only. The robot code uses the model that the robot rep
 To see it in AdvantageScope:
 1. Unzip this file.
 2. In AdvantageScope: App > Use Custom Assets Folder, and pick the "advantagescope" folder from the zip.
-3. Open a 3D Field tab and choose the robot "{robot}".
+3. File > Open Log(s)..., and pick previews/sweep.wpilog. It moves every mechanism, with no robot code.
+4. Open a 3D Field tab, and pick this season's field. Drag RobotPose to Poses, then drag ComponentPoses onto it.
+5. Click the icon next to RobotPose and choose the robot "{robot}".
 
-previews/sweep.wpilog moves every mechanism through its range with no robot code: File > Open Log(s)...
 report.md is the report, and previews/ holds the preview images.
 advantagescope.yaml is the config used to build this model. If cad2ascope made it from the export, edit its signals
 and ratios to match the robot code, and commit it to the robot repo as cad/advantagescope.yaml.

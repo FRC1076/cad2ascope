@@ -121,4 +121,24 @@ CI now fetches WPILib `2027.1-1.0-beta` (2026-12-19) in place of alpha-8, and fa
 
 So a robot program built on `LoggedRobot` should stop with a `NoSuchMethodError` as it starts. That is read from the jars and the source; no robot program was run. WPILib's [list of library versions](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version) agrees: it shows no AdvantageKit for the beta. `Logger.recordOutput`, the only AdvantageKit method the visualizer calls, is not the problem.
 
-**Not checked:** a running robot program on the beta, with either logging library; what AdvantageScope shows from `Telemetry`; and `updateRobotModel.gradle` in a 2027 robot project.
+**Not checked then, and done in section 6:** a running robot program on the beta, with either logging library; what AdvantageScope shows from `Telemetry`; and `updateRobotModel.gradle` in a 2027 robot project.
+
+## 6. A running robot program on the WPILib 2027 beta (2026-12-27)
+
+These were the open checks from section 5. They were done on Ubuntu 26.04 with the WPILib `2027.1-1.0-beta` installer, its AdvantageScope 27.0.0-beta-1, and cad2ascope v0.8.0. Each robot project came from WPILib's 2027 command-based template and ran in simulation (`./gradlew run`; the 2027 GradleRIO removed `simulateJava`).
+
+| Checked | Result |
+| --- | --- |
+| A made-up robot (two-stage elevator, arm, one camera), logged with WPILib's `Telemetry` lines | The model stands at midfield on the Evergreen field, and the elevator and arm follow the simulated mechanisms. The camera is in the view menu. |
+| The same robot on `LoggedRobot`, with AdvantageKit `27.0.0-beta-1` and `RobotVisualizer.java` exactly as generated | It starts, and `SweepRobotModel` moves the mechanisms. |
+| FIRST's 2026 Kitbot, from a real Onshape export, with `Telemetry` | The robot drives and three rollers turn. Its mates had no `j_` names and it had no `ascope_origin`, so those were added to a copy of the export. |
+| `./gradlew updateRobotModel -Pzip=export.zip` under Gradle 9.4.1 | Works, with no change to `updateRobotModel.gradle`. |
+| The generated JUnit tests, run by Gradle | 7 of 7 pass for the made-up robot, 6 of 6 for the Kitbot (it has no camera). |
+
+**AdvantageKit has a version for the beta.** `27.0.0-beta-1` came out on 2026-12-24 (UTC), so section 5's warning about alpha 7 no longer applies. `scripts/fetch-java-deps.py` now uses it.
+
+**Where the poses are in AdvantageScope's sidebar:** `Telemetry` puts them under **Telemetry**, as `RobotModel/Measured`. AdvantageKit puts them under **AdvantageKit**, then **RealOutputs**.
+
+**New projects use a different package.** WPILib's 2027 project creator uses `first.robot`, not `frc.robot`. With `java_package: first.robot.generated` alone, the files still go to `src/main/java/frc/robot/`, because `output` and `test_output` have their own defaults. Setting all three puts them in the right folders.
+
+**Not checked:** a real robot, AdvantageKit's log replay, a gamepad, and Commands v3.

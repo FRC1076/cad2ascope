@@ -14,7 +14,7 @@ Most items wait on items 1 and 2. The Onshape edits on the 2026 copy unblock:
 - the camera review (9);
 - Phase 0's last two answers.
 
-The decisions (12, 14, 16, 22, 23) can be made any time. Item 18 waits for an AdvantageKit version for the WPILib 2027 beta; the WPILib half is done.
+The decisions (12, 14, 16, 22, 23) can be made any time. Item 18 is done for the WPILib 2027 beta; it comes back with the next WPILib version.
 
 ## Checklist
 
@@ -47,7 +47,7 @@ The decisions (12, 14, 16, 22, 23) can be made any time. Item 18 waits for an Ad
 
 **At and after the 2027 kickoff**
 - [ ] 17. Set up the 2027 robot repo with `wpilib: 2027` under `codegen`
-- [ ] 18. Ask for the WPILib 2027 pins to be updated: WPILib is on the beta (done 2026-12-23); AdvantageKit when it has a version for the beta
+- [ ] 18. Ask for the WPILib 2027 pins to be updated: WPILib is on the beta (done 2026-12-23), and so is AdvantageKit (done 2026-12-27); next, a newer beta or the release
 
 **Deferred: the Onshape API route (set aside 2026-11-29)**
 - [ ] 13. Bill: decision #10 (which laptops may hold the key)
@@ -166,7 +166,7 @@ From [DECISIONS.md](DECISIONS.md):
 - **#5 load-time target:** the Mac measurement is in; the team laptop measurement is item 10.
 - **#6 plain commits or Git LFS:** each update adds about 13 to 15 MB.
 - **#7 whether to animate swerve steering.**
-- **#8 AdvantageKit `Logger` or WPILib `Telemetry` for 2027:** both compile against the WPILib 2027 beta, but AdvantageKit has no version for it yet (item 18). The generated 2027 `RobotVisualizer` uses AdvantageKit, and its header comment gives the two `Telemetry` lines to swap in ([readiness-checks.md](readiness-checks.md) §3 and §5).
+- **#8 AdvantageKit `Logger` or WPILib `Telemetry` for 2027:** both work in a simulated robot program on the WPILib 2027 beta, AdvantageKit from `27.0.0-beta-1`. The generated 2027 `RobotVisualizer` uses AdvantageKit, and its header comment gives the two `Telemetry` lines to swap in ([readiness-checks.md](readiness-checks.md) §6).
 - **#12 where the shared AdvantageScope layout file lives.**
 
 ## 23. Vision lead: vision in 2027 (decision #28)
@@ -197,12 +197,12 @@ At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-mo
 - **Field position.** WPILib 2027 measures from the center of the field. The sweep log, `cad2ascope drive` and the page do the same for this robot. In AdvantageScope 27, pick the Evergreen field. On the 2026 field, set Coordinate System to Center/Red in the preferences first, or the robot stands in the corner by the blue wall. Checked in 27.0.0-beta-1 on a Mac, 2026-12-23.
 - **Java.** The workflow uses Java 25 by itself. Copy `update-robot-model.yml` from the release that the robot repo pins.
 
-**Still to check:** that `updateRobotModel.gradle` runs under Gradle 9 in a new 2027 robot project, and the vision lead's decision #28.
+**Still to check:** the vision lead's decision #28. (`updateRobotModel.gradle` runs under Gradle 9 in a new 2027 robot project: [readiness-checks.md](readiness-checks.md) §6.)
 
 ## 18. Ask for the WPILib 2027 pins to be updated
 
-cad2ascope's CI tests the generated code against the WPILib 2027 beta, `2027.1-1.0-beta` (`scripts/fetch-java-deps.py`), since 2026-12-23. The results are in [readiness-checks.md](readiness-checks.md) §5. Two events need a new pin. Each time, ask Claude Code to move it and rerun the tests:
-- **AdvantageKit has a version for the beta.** Its newest, 27.0.0-alpha-7, was built before the beta. WPILib's [list of library versions](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version) shows no AdvantageKit for the beta (2026-12-23). Until there is one, a robot project on the beta can't log with AdvantageKit.
+cad2ascope's CI tests the generated code against the WPILib 2027 beta, `2027.1-1.0-beta` (`scripts/fetch-java-deps.py`), since 2026-12-23. It has used AdvantageKit `27.0.0-beta-1`, the first version for that beta, since 2026-12-27. The results are in [readiness-checks.md](readiness-checks.md) §5 and §6. Each time one of them has a newer version, ask Claude Code to move the pin and rerun the tests:
+- **AdvantageKit publishes a newer version.** WPILib's [list of library versions](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version) says which one goes with which WPILib.
 - **WPILib publishes a newer beta or the 2027 release.** A renamed class or method then shows up in cad2ascope's CI, not in the robot code.
 
 ## Deferred: the Onshape API route

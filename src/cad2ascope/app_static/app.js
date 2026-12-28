@@ -194,6 +194,8 @@
     showSweep(job);
     $("robot-weight").value = ""; // the last robot's weight is not this one's
     showNumbers();
+    $("robot-length").value = $("robot-width").value = "";
+    showCameras();
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
@@ -351,6 +353,36 @@
   }
   $("robot-weight").addEventListener("change", showNumbers);
   $("weight-unit").addEventListener("change", () => $("robot-weight").value && showNumbers());
+
+  // ---------------------------------------------------------------------------------------------- cameras
+  // A link that opens frc-camera-pose with the robot's cameras placed (docs/design-history/camera-link-plan.md). Its
+  // setup goes after the #, which browsers don't send to the server.
+  const CAMERA_POSE = "https://mikegrundvig.github.io/frc-camera-pose/";
+  const SIZE = { in: { meters: 0.0254, normal: 35.5 }, cm: { meters: 0.01, normal: 90 } };
+
+  function showCameras() {
+    const found = lastJob.camera_link;
+    $("cameras").hidden = !(found && found.cameras.length);
+    if ($("cameras").hidden) return;
+    $("cameras-warnings").replaceChildren(...found.warnings.map((w) => element("li", w)));
+    const { meters, normal } = SIZE[$("size-unit").value];
+    const robot = {};
+    let problem = "";
+    for (const [key, id] of [["lengthMeters", "robot-length"], ["widthMeters", "robot-width"]]) {
+      const box = $(id);
+      box.placeholder = String(normal);
+      const size = box.value.trim() === "" ? normal * meters : Number(box.value) * meters;
+      // frc-camera-pose takes 10 to 60 inches, and changes any other size without saying so.
+      if (box.validity.badInput || !(size >= 0.254 && size <= 1.524)) problem = "The length and width must be between 10 and 60 inches (25.4 and 152.4 cm).";
+      robot[key] = Number(size.toFixed(4));
+    }
+    const link = $("cameras-link");
+    if (problem) link.removeAttribute("href");
+    else link.href = `${CAMERA_POSE}#${encodeURIComponent(JSON.stringify({ robot, cameras: found.cameras }))}`;
+    $("cameras-status").textContent = problem;
+  }
+  ["robot-length", "robot-width"].forEach((id) => $(id).addEventListener("input", showCameras));
+  $("size-unit").addEventListener("change", showCameras);
 
   // ---------------------------------------------------------------------------------------------- drive
   // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.

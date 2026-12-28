@@ -108,6 +108,7 @@ def check(
             "position_help": result.position_help,
             "config_file": result.config_file,
             "picture": result.picture,
+            "camera_link": result.camera_link,
             "starter": mode == "starter",
         }
     )

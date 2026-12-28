@@ -54,6 +54,17 @@ PathPlanner and Choreo ask for the robot's mass and its moment of inertia (MOI),
 
 These are starting values. When the robot can drive, measure its inertia the way [PathPlanner](https://pathplanner.dev/robot-config.html) or [Choreo](https://choreo.autos/usage/estimating-moi/) describes, and use that instead.
 
+## Check your cameras
+
+If the CAD has `cam_` connectors (P1, step 7), the page shows **Check your cameras** after a build.
+
+1. **Type the robot's length and width**, with bumpers. If you leave them blank, the page uses 35.5 inches.
+2. **Read the warnings**, if there are any. They say what the next page can't show.
+3. **Click Check my cameras.** It opens [frc-camera-pose](https://github.com/mikegrundvig/frc-camera-pose), a free page by Michael Grundvig, with your cameras already placed. It shows which AprilTags each camera sees and how much of the field they cover.
+4. **If you find a better spot**, move the `cam_` connector in Onshape. Changes you make on that page don't come back to the CAD.
+
+It has the 2024 to 2026 fields. The link holds your cameras' names, positions and lenses, and the robot's size, but no CAD.
+
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 
 **Tips.**

@@ -110,6 +110,7 @@ class Job:
     position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
+    camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose
     masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
 
     def public(self) -> dict:
@@ -263,6 +264,7 @@ def run_job(
             job.config_file = result.config_file
             job.picture = result.picture
             job.masses = result.masses
+            job.camera_link = result.camera_link
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"

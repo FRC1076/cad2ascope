@@ -71,6 +71,7 @@ class CheckResult:
     position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to out_dir, or "" when it is the repo's own file
     picture: str = ""  # the robot on a turntable, relative to out_dir
+    camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose (camera_link.py)
     masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
 
 
@@ -103,9 +104,11 @@ def run_check(
     baseline is dropped (it lives in the robot repo, which the check cannot see).
     """
     from cad2ascope.build import build
+    from cad2ascope.camera_link import camera_link
     from cad2ascope.export import load_export
     from cad2ascope.inspect_cmd import init_text
     from cad2ascope.render import preview_markdown, render_folder
+    from cad2ascope.sweep import read_manifest
 
     stage = progress or (lambda _msg: None)
     notes: list[str] = []
@@ -176,6 +179,7 @@ def run_check(
         position_help=position_help,
         config_file=config_file,
         picture=PICTURE,
+        camera_link=camera_link(read_manifest(result.folder)),
         masses=result.masses,
     )
 

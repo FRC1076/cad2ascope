@@ -204,6 +204,25 @@
         </details>
       </section>
 
+      <section class="step" id="cameras" hidden>
+        <div class="words">
+          <h2>Check your cameras</h2>
+          <p>See which AprilTags each camera can see, and how much of the field your cameras cover. The link opens <b>frc-camera-pose</b> with your cameras where the CAD has them. It's a free page by Michael Grundvig, not part of cad2ascope.</p>
+          <p>It has the 2024 to 2026 fields. Changes you make there don't come back to your CAD.</p>
+          <p class="small">The link holds your cameras' names, positions and lenses, and the robot's size, but no CAD. Your browser doesn't send that part to the site when it opens the page. Anyone you give the link to can read it.</p>
+        </div>
+        <div class="panel">
+          <div class="size-row">
+            <label>Length, with bumpers<input type="number" id="robot-length" min="0" step="any" inputmode="decimal"></label>
+            <label>Width, with bumpers<input type="number" id="robot-width" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit<select id="size-unit"><option value="in" selected>in</option><option value="cm">cm</option></select></label>
+          </div>
+          <ul class="warnings" id="cameras-warnings"></ul>
+          <div class="actions"><a class="button main" id="cameras-link" target="_blank" rel="noopener noreferrer">Check my cameras</a></div>
+          <p id="cameras-status" role="status"></p>
+        </div>
+      </section>
+
       <section class="whole">
         <h2>Check each mechanism at its limits</h2>
         <div class="previews" id="previews"></div>

@@ -43,6 +43,17 @@ Linked mates move by the same amount. If one should move further, such as a roll
 
 If you export the same robot again, the page keeps your choices. If you choose another robot's export, they start over. To change something after a build, click **Change the settings**. **Back to the result** returns to the last build until you start a new one.
 
+## Copy the robot numbers
+
+PathPlanner and Choreo ask for the robot's mass and its moment of inertia (MOI), which says how hard the robot is to turn. After a build, the page works them out from the CAD under **Robot numbers**.
+
+1. **Type the robot's real weight**, with bumpers and battery. If the robot isn't built yet, type the weight you are aiming for. The CAD is almost always too light, because it leaves out wiring and some parts have no material.
+2. **Read the warnings.** If much of the weight isn't in the CAD, or the bumpers aren't, the turning inertia is only a rough estimate.
+3. **Click Copy** next to the mass and the turning inertia, and paste each one into PathPlanner or Choreo.
+4. **For simulation code**, open **Numbers for each mechanism**. It gives each mechanism's moving mass and travel, and for one that turns, its inertia about the pivot.
+
+These are starting values. When the robot can drive, measure its inertia the way [PathPlanner](https://pathplanner.dev/robot-config.html) or [Choreo](https://choreo.autos/usage/estimating-moi/) describes, and use that instead.
+
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 
 **Tips.**

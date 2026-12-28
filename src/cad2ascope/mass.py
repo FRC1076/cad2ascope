@@ -35,6 +35,11 @@ from cad2ascope.urdf import Inertial, Link
 
 # kg/m^3. Parts with no material come out near 1. The lightest real material seen in an export was bumper foam at 9.6.
 NO_MATERIAL_DENSITY = 5.0
+# kg/m^3. The most a part with no material plausibly weighs, for robot_numbers.py: about aluminum, and close to a
+# battery (6 kg in 2.2 liters) and a CIM motor. A bumper is plywood and foam: FIRST's 2026 Kitbot draws 26 liters of
+# them, which would be 70 kg of aluminum.
+FULL_DENSITY = 2700.0
+BUMPER_DENSITY = 300.0
 
 
 @dataclass
@@ -59,6 +64,9 @@ class GroupMass:
     no_mass: list[str] = field(default_factory=list)  # parts the export gives no usable mass for
     set_mass: int = 0  # parts whose weight came from a SetMass
     no_material: list[tuple[str, float]] = field(default_factory=list)  # (part, volume in m^3)
+    # The same parts as one body, as heavy as they plausibly are: (mass, center, inertia), or None. For
+    # robot_numbers.py, which fills them when the robot's real weight is known. Not in manifest.json.
+    no_material_body: tuple[float, np.ndarray, np.ndarray] | None = None
 
 
 def _volume(link: Link, export: Export) -> float:
@@ -80,7 +88,7 @@ def _volume(link: Link, export: Export) -> float:
     return total
 
 
-def _combine(bodies: list[tuple[float, np.ndarray, np.ndarray]]) -> tuple[float, np.ndarray | None, np.ndarray | None]:
+def combine(bodies: list[tuple[float, np.ndarray, np.ndarray]]) -> tuple[float, np.ndarray | None, np.ndarray | None]:
     """(mass, center, inertia about the center) of several (mass, center, inertia about its own center)."""
     mass = sum(m for m, _, _ in bodies)
     if mass <= 0:
@@ -105,6 +113,10 @@ def set_masses(cfg: MassConfig) -> list[SetMass]:
             pattern = re.compile(rf"(?:{names})(?:__\d+_)?(?:_\d+)*")
             out.append(SetMass(known["part"], "cad2ascope", kilograms(known["weight"]), pattern))
     return out
+
+
+def is_bumper(link_name: str) -> bool:
+    return "bumper" in link_name.lower()
 
 
 def _find(link: Link, weights: list[SetMass]) -> SetMass | None:
@@ -139,7 +151,7 @@ def group_masses(model: Model, export: Export, weights: list[SetMass] | None = N
     out = []
     for links in [model.base_links, *(c.links for c in model.components)]:
         group = GroupMass()
-        bodies = []
+        bodies, light = [], []
         for name in links:
             link = model.robot.links[name]
             if not link.visuals:
@@ -161,6 +173,11 @@ def group_masses(model: Model, export: Export, weights: list[SetMass] | None = N
             bodies.append((inertial.mass, pose[:3, 3], r @ inertial.inertia @ r.T))
             if weight is None and inertial.mass < NO_MATERIAL_DENSITY * (volume := _volume(link, export)):
                 group.no_material.append((name, volume))
-        group.mass, group.center, group.inertia = _combine(bodies)
+                m, center, inertia = bodies[-1]
+                full = volume * (BUMPER_DENSITY if is_bumper(name) else FULL_DENSITY)
+                light.append((full, center, inertia * (full / m)))
+        group.mass, group.center, group.inertia = combine(bodies)
+        if light:
+            group.no_material_body = combine(light)
         out.append(group)
     return out

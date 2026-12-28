@@ -192,6 +192,8 @@
     $("config-out").hidden = $("config-link").hidden = !madeConfig;
     if (madeConfig) $("config-link").href = job.url(job.config_file);
     showSweep(job);
+    $("robot-weight").value = ""; // the last robot's weight is not this one's
+    showNumbers();
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
@@ -260,6 +262,95 @@
     await pending;
     $("sweep-link").click();
   });
+
+  // ---------------------------------------------------------------------------------------------- robot numbers
+  // Mass and inertia to copy into other tools (docs/design-history/robot-numbers-plan.md).
+  const POUND = 0.45359237; // kg
+  let numbersAsked = 0;
+
+  function element(tag, text, ...children) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    el.append(...children);
+    return el;
+  }
+
+  function copyButton(value, what) {
+    const b = element("button", "Copy");
+    b.type = "button";
+    b.setAttribute("aria-label", `Copy the ${what}`);
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        b.textContent = "Copied";
+        setTimeout(() => (b.textContent = "Copy"), 1500);
+      } catch (e) { /* clipboard blocked: the number is still selectable */ }
+    });
+    return b;
+  }
+
+  async function showNumbers() {
+    const job = lastJob;
+    const asked = ++numbersAsked; // only the newest answer is shown
+    const box = $("robot-weight");
+    $("numbers-status").textContent = "";
+    // A number box gives "" for text it can't read, so ask the box whether something is wrong with it.
+    const typed = box.value.trim();
+    try {
+      if (box.validity.badInput) throw new Error("The robot's weight must be a number above 0.");
+      const kg = typed === "" ? null : Number(typed) * ($("weight-unit").value === "lb" ? POUND : 1);
+      const n = await engine.numbers(job, kg);
+      if (asked === numbersAsked) fillNumbers(n);
+    } catch (e) {
+      if (asked !== numbersAsked) return;
+      // Old numbers next to a new weight would be wrong, so take them away.
+      $("numbers-main").replaceChildren();
+      $("numbers-warnings").replaceChildren();
+      $("numbers-mechanisms").hidden = true;
+      $("numbers-status").textContent = e.message;
+    }
+  }
+
+  function fillNumbers(n) {
+    const mass = n.mass_kg.toFixed(2);
+    const inertia = n.inertia.toFixed(3);
+    const [low, high] = n.inertia_range;
+    const cm = (v) => Math.abs(v * 100).toFixed(1);
+    const side = (v, plus, minus) => (Math.abs(v) < 0.0005 ? "" : `${cm(v)} cm ${v > 0 ? plus : minus}`);
+    const [x, y, z] = n.center_of_mass;
+    const off = [side(x, "forward", "back"), side(y, "left", "right")].filter(Boolean).join(" and ");
+    const moves = high - low >= 0.0005 ? `${low.toFixed(3)} to ${high.toFixed(3)} as each mechanism moves on its own` : "";
+    const rows = [
+      ["Mass", `${mass} kg`, `${(n.mass_kg / POUND).toFixed(1)} lb`, copyButton(mass, "mass")],
+      ["Turning inertia (MOI)", `${inertia} kg·m²`, moves, copyButton(inertia, "turning inertia")],
+      ["Balance point", `${cm(z)} cm up`, off ? `${off} of the robot's center` : "at the robot's center", ""],
+    ];
+    $("numbers-main").replaceChildren(...rows.map(([name, value, more, copy]) => {
+      const dd = element("dd", "", element("b", value));
+      if (more) dd.append(element("small", more));
+      return element("div", "", element("dt", name), dd, copy);
+    }));
+    $("numbers-warnings").replaceChildren(...n.warnings.map((w) => element("li", w)));
+
+    const deg = (rad) => `${((rad * 180) / Math.PI).toFixed(1)}°`;
+    const travel = (m) => (m.travel ? m.travel.map((v) => (m.slides ? `${v.toFixed(3)} m` : deg(v))).join(" to ") : "no limits in the CAD");
+    const table = element("table", "",
+      element("thead", "", element("tr", "", ...["Mechanism", "Moving mass", "Travel, 0 as exported", "Pivot to balance point", "Inertia about the pivot"].map((t) => element("th", t)))),
+      element("tbody", "", ...n.mechanisms.map((m) => {
+        const name = element("th", "", element("code", m.joint));
+        name.scope = "row";
+        const none = m.slides ? "it slides" : "no weight";
+        return element("tr", "", name, ...[
+          `${m.mass_kg.toFixed(3)} kg`, travel(m),
+          m.pivot_distance_m === null ? none : `${m.pivot_distance_m.toFixed(3)} m`,
+          m.pivot_inertia === null ? none : `${m.pivot_inertia.toPrecision(3)} kg·m²`,
+        ].map((t) => element("td", t)));
+      })));
+    $("numbers-table").replaceChildren(table);
+    $("numbers-mechanisms").hidden = !n.mechanisms.length;
+  }
+  $("robot-weight").addEventListener("change", showNumbers);
+  $("weight-unit").addEventListener("change", () => $("robot-weight").value && showNumbers());
 
   // ---------------------------------------------------------------------------------------------- drive
   // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.

@@ -17,6 +17,8 @@ from pathlib import Path
 
 from cad2ascope.check import CheckResult, bundle, clear, list_mechanisms, rewrite_sweep_log, run_check
 from cad2ascope.errors import CadError
+from cad2ascope.robot_numbers import robot_numbers
+from cad2ascope.sweep import read_manifest
 
 WORK = Path("/work")
 VIEW_ONLY = (
@@ -138,6 +140,19 @@ def sweep_log(x, y, heading) -> str:
         return _error(e)
     _last.position = res["position"]
     return json.dumps(res)
+
+
+def numbers(robot_mass=None) -> str:
+    """The last check's mass and inertia for other tools (robot_numbers), as JSON, or {"error": …}.
+
+    ``robot_mass`` is the robot's real mass in kg, or None to use the CAD's.
+    """
+    if _last is None:
+        return json.dumps({"error": "Build a model first."})
+    try:
+        return json.dumps(robot_numbers(read_manifest(_last.robot_folder), _last.masses, robot_mass))
+    except BaseException as e:  # noqa: BLE001
+        return _error(e)
 
 
 def download() -> tuple[str, bytes]:

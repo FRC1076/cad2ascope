@@ -147,6 +147,22 @@ def test_a_new_robot_stands_at_the_center_of_its_seasons_field(season, year, x, 
     assert result.position["x"] == pytest.approx(x)
 
 
+@pytest.mark.parametrize(("year", "used"), [(None, 2026), (2026, 2026), (2027, 2027)])
+def test_an_uploaded_config_keeps_its_own_season(year, used, tmp_path):
+    """The page sends its Season box with every build, but only a new robot uses it. The page's sample robot is
+    this fixture with its own config, which names no season, so it is a 2026 robot."""
+    other = 2026 if used == 2027 else 2027
+    result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "text", _config(year), wpilib=other)
+    assert read_manifest(result.robot_folder)["wpilib"] == used
+    # The note, the position boxes and the sweep log agree about where the robot stands.
+    note = CENTERED_NOTE if used == 2027 else BLUE_CORNER_NOTE
+    assert [n for n in result.notes if n in (CENTERED_NOTE, BLUE_CORNER_NOTE)] == [note]
+    poses = wpilog.read((tmp_path / "out" / result.sweep_log).read_bytes())[1]["NT:/RobotPose"].records
+    x, y = wpilog.unpack_poses(poses[0][1])[0][:2]
+    assert (x, y) == pytest.approx((0, 0) if used == 2027 else (LENGTH / 2, WIDTH / 2))
+    assert (x, y) == pytest.approx((result.position["x"], result.position["y"]))
+
+
 @pytest.mark.parametrize(("year", "java"), [(None, "17"), (2026, "17"), (2027, "25")])
 def test_the_workflow_learns_which_java_the_robot_needs(year, java, tmp_path, monkeypatch):
     repo = tmp_path / "repo"

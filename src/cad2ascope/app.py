@@ -52,6 +52,7 @@ STATIC = {
     "theme.css": "text/css",
     "style.css": "text/css",
     "cover.svg": "image/svg+xml",
+    "icon.svg": "image/svg+xml",
     **{
         f"fonts/{name}-normal.woff2": "font/woff2"
         for name in (

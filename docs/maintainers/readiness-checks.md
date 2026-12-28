@@ -125,7 +125,7 @@ So a robot program built on `LoggedRobot` should stop with a `NoSuchMethodError`
 
 ## 6. A running robot program on the WPILib 2027 beta (2026-12-27)
 
-These were the open checks from section 5. They were done on Ubuntu 26.04 with the WPILib `2027.1-1.0-beta` installer, its AdvantageScope 27.0.0-beta-2, and cad2ascope v0.8.0. Each robot project came from WPILib's 2027 command-based template and ran in simulation (`./gradlew run`; the 2027 GradleRIO removed `simulateJava`).
+These were the open checks from section 5. They were done on Ubuntu 26.04 with the WPILib `2027.1-1.0-beta` installer, its AdvantageScope 27.0.0-beta-1, and cad2ascope v0.8.0. Each robot project came from WPILib's 2027 command-based template and ran in simulation (`./gradlew run`; the 2027 GradleRIO removed `simulateJava`).
 
 | Checked | Result |
 | --- | --- |

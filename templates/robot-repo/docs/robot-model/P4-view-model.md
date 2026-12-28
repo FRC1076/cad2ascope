@@ -6,10 +6,10 @@ This procedure shows the robot's cad2ascope model in AdvantageScope, with its me
 
 1. Pull the latest robot code (or download the repo), so you have the newest `assets/advantagescope` folder.
 2. In AdvantageScope, choose **App > Use Custom Assets Folder** and select the repo's `assets/advantagescope` folder. You only do this once per computer.
-3. Open a log file or connect to the robot or simulator.
+3. Open a log file or connect to the robot or simulator. To start the simulator, run `./gradlew simulateJava` in the robot repo, or `./gradlew run` for WPILib 2027.
 4. Add a **3D Field** tab. Choose this season's robot model from the robot list.
 5. Drag the robot's pose onto the field: the `Pose2d` or `Pose3d` the drive code logs (ask whoever owns the robot code for its name).
-6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions.
+6. Drag `RobotModel/Measured` onto that robot as its **components**. The mechanisms now move with the logged positions. In the sidebar, it is in **RealOutputs** (under **AdvantageKit** when you are connected to a robot or simulator). If the robot code logs with WPILib's `Telemetry`, it is under **Telemetry**.
 7. Optional: drag the robot pose on again as a **ghost**, and give it `RobotModel/Setpoint` as components to see where each mechanism is trying to go.
 8. Camera views: right-click the 3D field to look through a robot camera (see [Look through a robot camera](#look-through-a-robot-camera) below). Compare it with the PhotonVision stream to catch a wrong mount angle.
 

@@ -18,7 +18,7 @@ from cad2ascope.build import build
 from cad2ascope.check import rewrite_sweep_log, run_check
 from cad2ascope.cli import main
 from cad2ascope.drive import DRIVE_SPEED, STEP_S, Driver, Inputs
-from cad2ascope.sweep import CENTERED_NOTE, FIELDS, Position, field_for, read_manifest, sweep_log
+from cad2ascope.sweep import BLUE_CORNER_NOTE, CENTERED_NOTE, FIELDS, Position, field_for, read_manifest, sweep_log
 from test_fixtures import FIXTURES
 
 FIXTURE = "coupled"
@@ -111,7 +111,7 @@ def test_2026_robots_and_older_builds_keep_the_blue_corner(built):
     old = {k: v for k, v in built[2026].items() if k != "wpilib"}  # a build from before the manifest had the year
     for manifest in (built[None], built[2026], old):
         fld, notes = field_for(manifest)
-        assert (fld.name, fld.x_min, fld.y_min, notes) == ("2026 field", 0.0, 0.0, [])
+        assert (fld.name, fld.x_min, fld.y_min, notes) == ("2026 field", 0.0, 0.0, [BLUE_CORNER_NOTE])
         assert fld.center == Position(LENGTH / 2, WIDTH / 2, 0.0) and "blue corner" in fld.help()
         assert sweep_log(manifest).data == sweep_log(built[2026]).data
 
@@ -129,9 +129,38 @@ def test_the_page_gets_the_position_and_how_to_read_it(year, x, words, tmp_path)
     result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "text", _config(year))
     assert result.position["x"] == pytest.approx(x) and words in result.position_help
     assert (CENTERED_NOTE in result.notes) is (year == 2027)
+    assert (BLUE_CORNER_NOTE in result.notes) is (year == 2026)
     moved = rewrite_sweep_log(result.robot_folder, tmp_path / "out", -1, 2, 90)
     assert moved["position"] == {"x": -1.0, "y": 2.0, "heading": 90.0}
     assert bool(moved["warnings"]) is (year == 2026)  # X -1 is off the field only when X starts at the blue wall
+
+
+@pytest.mark.parametrize(
+    ("season", "year", "x"), [(None, 2026, LENGTH / 2), (2026, 2026, LENGTH / 2), (2027, 2027, 0.0)]
+)
+def test_a_new_robot_stands_at_the_center_of_its_seasons_field(season, year, x, tmp_path):
+    """The page asks for the season. The config it makes says it, so the robot repo gets the same one."""
+    result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "starter", wpilib=season)
+    assert read_manifest(result.robot_folder)["wpilib"] == year
+    config = yaml.safe_load((tmp_path / "out" / result.config_file).read_text(encoding="utf-8"))
+    assert config["codegen"]["wpilib"] == year
+    assert result.position["x"] == pytest.approx(x)
+
+
+@pytest.mark.parametrize(("year", "used"), [(None, 2026), (2026, 2026), (2027, 2027)])
+def test_an_uploaded_config_keeps_its_own_season(year, used, tmp_path):
+    """The page sends its Season box with every build, but only a new robot uses it. The page's sample robot is
+    this fixture with its own config, which names no season, so it is a 2026 robot."""
+    other = 2026 if used == 2027 else 2027
+    result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "text", _config(year), wpilib=other)
+    assert read_manifest(result.robot_folder)["wpilib"] == used
+    # The note, the position boxes and the sweep log agree about where the robot stands.
+    note = CENTERED_NOTE if used == 2027 else BLUE_CORNER_NOTE
+    assert [n for n in result.notes if n in (CENTERED_NOTE, BLUE_CORNER_NOTE)] == [note]
+    poses = wpilog.read((tmp_path / "out" / result.sweep_log).read_bytes())[1]["NT:/RobotPose"].records
+    x, y = wpilog.unpack_poses(poses[0][1])[0][:2]
+    assert (x, y) == pytest.approx((0, 0) if used == 2027 else (LENGTH / 2, WIDTH / 2))
+    assert (x, y) == pytest.approx((result.position["x"], result.position["y"]))
 
 
 @pytest.mark.parametrize(("year", "java"), [(None, "17"), (2026, "17"), (2027, "25")])

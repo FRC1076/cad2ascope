@@ -25,7 +25,7 @@
     $("config-file").hidden = mode !== "text";
     $("config-picked").hidden = mode !== "text" || !configText;
     $("robot-list").hidden = mode !== "list";
-    $("robot-name-row").hidden = mode !== "starter";
+    $("robot-name-row").hidden = $("season-row").hidden = $("season-help").hidden = mode !== "starter";
     $("config-repo").hidden = mode !== "repo";
     if (mode === "starter" && zipFile && listedZip !== zipFile) listMechanisms();
     showMechanisms();
@@ -147,7 +147,7 @@
     $("progress").scrollIntoView({ behavior: "smooth", block: "nearest" });
     try {
       const mode = configMode();
-      const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), robot: robots[Number($("robot-list").value)] };
+      const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), wpilib: Number($("season").value), robot: robots[Number($("robot-list").value)] };
       const job = await engine.check(zipFile, mode, configText, (stage, seconds) => {
         $("stage").textContent = stage || "Working";
         $("elapsed").textContent = seconds ? `${Math.round(seconds)} s so far. ${info.time_hint || "A big robot takes about a minute."}` : "";

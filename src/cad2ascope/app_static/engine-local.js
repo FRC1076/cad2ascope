@@ -34,7 +34,7 @@
       });
     },
 
-    // configMode: "repo" | "text" | "starter" (options.robotName names a starter's robot, and
+    // configMode: "repo" | "text" | "starter" (options.robotName and options.wpilib name a starter's robot and season, and
     // options.links says which of its mates move together: { joint: { with, reverse } }). onStage(text, seconds)
     // is called while it runs. Resolves to the finished check; rejects with an Error whose message is cad2ascope's own.
     async check(zipFile, configMode, configText, onStage, options = {}) {
@@ -46,7 +46,7 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           upload: up.upload, config: configMode, config_text: configText || "", robot_name: options.robotName || "",
-          links: options.links || null,
+          links: options.links || null, wpilib: options.wpilib || null,
         }),
       });
       for (;;) {

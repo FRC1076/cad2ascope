@@ -6,7 +6,7 @@ This procedure opens a robot model that cad2ascope built, and shows its mechanis
 
 ## Part A. Install AdvantageScope (once per computer)
 
-1. If the computer has the WPILib installer for this season, AdvantageScope is already installed. Look for **AdvantageScope** in the Start menu or the Applications folder.
+1. If the computer has the WPILib installer for this season, AdvantageScope is already installed. Look for **AdvantageScope** in the Start menu (Windows), the Applications folder (Mac) or the applications menu (Linux).
 2. If it is not installed, download it from the AdvantageScope releases page: https://github.com/Mechanical-Advantage/AdvantageScope/releases. Pick the file for your computer, and install it.
 
 ## Part B. Get the model folder
@@ -15,7 +15,7 @@ AdvantageScope loads robot models from a folder that you choose, called the cust
 
 - **From the web page (P6):**
   1. After the build, click **Download the model (zip)**. The browser saves a zip file named `cad2ascope-Robot_<name>.zip` in your Downloads folder.
-  2. Unzip it. On Windows, right-click the zip and choose **Extract All**. On a Mac, double-click the zip.
+  2. Unzip it. On Windows, right-click the zip and choose **Extract All**. On a Mac, double-click the zip. On Linux, right-click it and choose **Extract** or **Extract Here**.
   3. Open the unzipped folder. The model folder is the `advantagescope` folder inside it. The sweep log is `previews/sweep.wpilog`.
 - **From `cad2ascope app` on a laptop:** after the build, the page shows the path of the model folder. Click **Copy** to copy the path, or **Open folder** to open it. Click **Download sweep log** to save the sweep log.
 - **From `cad2ascope run` or `cad2ascope build` on a laptop:** the model folder is `assets/advantagescope` in the robot repo. The sweep log is `cad/previews/sweep.wpilog`.
@@ -39,7 +39,7 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 1. Add a **3D Field** tab. Click the **+** button at the top of the window, and choose **3D Field**.
 2. Pick the field for this season. An FTC robot appears only on FTC fields, and an FRC robot appears only on FRC fields. If the config says `wpilib: 2027`, pick **Evergreen**: the 2026 field and older ones measure positions from a corner, so the robot would stand in the wrong place. P4 says how to use an older field.
 3. In the sidebar, open **NT** if it is there, and drag `RobotPose` to the **Poses** section of the tab.
-4. Click the colored icon next to `RobotPose` in **Poses**, or right-click its name. Choose the robot model. Its name is the robot name in the config, for example `2027 Robot`.
+4. Click the colored icon next to `RobotPose` in **Poses**, or right-click its name. Choose the robot model. Its name is the robot name in the config, for example `2027 Robot`. AdvantageScope may start with a different robot, such as its own **KitBot**.
 5. **Do not skip this step.** Drag `ComponentPoses` from the sidebar onto `RobotPose` in the **Poses** list. Then set its type to **Component**. Without this step, the robot turns, but no mechanism moves, because AdvantageScope has no positions for the moving parts.
 
 ## Part F. Watch the mechanisms move
@@ -66,7 +66,7 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 | What you see | What to do |
 | --- | --- |
 | The robot is not in the list in Part E, step 4 | Make sure that you selected the `advantagescope` folder in Part C, not a folder inside it or above it. Make sure that the field matches the robot: an FTC field for an FTC robot, an FRC field for an FRC robot. |
-| The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For any other robot, set **Coordinate System** to **Automatic** in the preferences. |
+| The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For a 2026 robot, pick the **2026** field, not Evergreen in AdvantageScope 2027, and set **Coordinate System** to **Automatic** in the preferences. The season is `wpilib` in the config. For a new robot on the cad2ascope page, it is the **Season** box. |
 | The robot turns, but no mechanism moves | Do Part E, step 5. If you did, make sure that the custom assets folder holds the newest model. |
 | AdvantageScope shows an older model | The custom assets folder still points at another model. Do Part C again with the right folder. |
 | There is no `sweep.wpilog` | Build the model again. Every build writes a sweep log. |

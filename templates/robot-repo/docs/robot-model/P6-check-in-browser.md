@@ -8,7 +8,7 @@ Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy
 
 1. **Export from Onshape** as in P2, step 1: configuration `AdvantageScope`, Named Position `ascope_zero`, **URDF**, **GLTF**, **Coarse**. Keep the zip in your Downloads folder.
 2. **Pick the robot's config.** The config is the settings file that says which mates move and what the robot is called. Pick one of these:
-   - **New robot.** cad2ascope makes a config from the export. This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`. Every mate named `j_…` moves.
+   - **New robot.** cad2ascope makes a config from the export. This is the first choice, and the page picks it for you. Use it for a robot that has no repo or config yet, or for a quick look. Type the robot's name, such as `2027 Robot`, and pick its **Season**. Pick 2026 if the robot code uses WPILib 2026, or if you will look at the robot in AdvantageScope 2026. Every mate named `j_…` moves.
    - **Robot with a repo**: upload the robot repo's `cad/advantagescope.yaml`.
    - **A robot from the list**, if the page shows a list and your robot is in it. The page reads the config from the robot repo on GitHub. The report then says what changed since the model that the robot code uses now.
 3. **Choose the export zip**, or drag it onto the page. For a new robot, review what moves first (see below). Then click **Build the model**. Keep the tab open and in front while it works, because a background tab runs slower. A big robot can take a few minutes.

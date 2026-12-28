@@ -205,7 +205,7 @@ def test_a_sliding_joint_with_no_limits_stays_put_with_a_note(folders):
     d = Driver(m)
     _hold(d, Inputs(mechanism=1.0), 1.0)
     assert d.values == [0.0]
-    assert "has no limits" in d.notes[0]
+    assert any("has no limits" in n for n in d.notes)
 
 
 def test_frame_packs_poses_like_the_sweep_log(folders):

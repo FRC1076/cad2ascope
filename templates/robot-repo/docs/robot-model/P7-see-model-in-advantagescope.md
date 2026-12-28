@@ -66,7 +66,7 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 | What you see | What to do |
 | --- | --- |
 | The robot is not in the list in Part E, step 4 | Make sure that you selected the `advantagescope` folder in Part C, not a folder inside it or above it. Make sure that the field matches the robot: an FTC field for an FTC robot, an FRC field for an FRC robot. |
-| The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For any other robot, set **Coordinate System** to **Automatic** in the preferences. |
+| The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For a 2026 robot, pick the **2026** field, not Evergreen in AdvantageScope 2027, and set **Coordinate System** to **Automatic** in the preferences. The season is `wpilib` in the config. For a new robot on the cad2ascope page, it is the **Season** box. |
 | The robot turns, but no mechanism moves | Do Part E, step 5. If you did, make sure that the custom assets folder holds the newest model. |
 | AdvantageScope shows an older model | The custom assets folder still points at another model. Do Part C again with the right folder. |
 | There is no `sweep.wpilog` | Build the model again. Every build writes a sweep log. |

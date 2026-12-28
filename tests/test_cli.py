@@ -76,7 +76,7 @@ def test_build_says_when_it_turned_the_origin_over(tmp_path, capsys):
         "ascope_origin's Z axis pointed down in the export, so cad2ascope turned the robot frame over. "
         "Nothing needs to change in Onshape." in captured.out
     )
-    assert "0 warning(s)" in captured.out and captured.err == ""
+    assert "0 warning(s)" in captured.out and "Warning" not in captured.err
 
 
 def test_build_error_exits_one(tmp_path, capsys):

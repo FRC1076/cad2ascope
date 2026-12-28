@@ -65,11 +65,13 @@ def check(
     previous_manifest: str = "",
     progress=None,
     links: str = "",
+    wpilib: int = 0,
 ) -> str:
     """Run one check on the export at ``zip_path``. Returns JSON: the page's job fields, or {"error": …}.
 
     ``previous_manifest`` is the path of the robot's committed manifest.json, if the page fetched one.
     ``links`` is JSON text: which mates of a new robot move together (inspect_cmd.init_text).
+    ``wpilib`` is a new robot's season, 2026 or 2027.
     """
     global _last
     _last = None
@@ -83,6 +85,7 @@ def check(
             previous_manifest=Path(previous_manifest).read_bytes() if previous_manifest else None,
             robot_name=robot_name,
             links=json.loads(links) if links else None,
+            wpilib=wpilib or None,
             baseline_note=" The workflow's report includes it.",
             progress=progress,
         )

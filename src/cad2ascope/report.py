@@ -15,6 +15,7 @@ import numpy as np
 import yaml
 
 from cad2ascope.errors import CadError
+from cad2ascope.systemcore import report_section
 
 TOLERANCE_MM = 10.0  # PLAN §10.3 item 7
 TOLERANCE_DEG = 1.0
@@ -211,6 +212,8 @@ def render(manifest: dict, previous: dict | None, baseline: dict[str, np.ndarray
                 ok = d <= TOLERANCE_MM and a <= TOLERANCE_DEG
                 lines.append(f"| {name} | {d:.1f} mm | {a:.2f}° | {'pass' if ok else '**check**'} |")
         lines.append("")
+
+    lines += report_section(manifest)
 
     # 3. Components
     lines.append("## Moving components")

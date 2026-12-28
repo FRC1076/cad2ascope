@@ -196,6 +196,7 @@
     showNumbers();
     $("robot-length").value = $("robot-width").value = "";
     showCameras();
+    showSystemcore();
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
@@ -383,6 +384,24 @@
   }
   ["robot-length", "robot-width"].forEach((id) => $(id).addEventListener("input", showCameras));
   $("size-unit").addEventListener("change", showCameras);
+
+  // ---------------------------------------------------------------------------------------------- systemcore
+  // Each camera's place on the robot for Systemcore's vision (docs/design-history/systemcore-cameras-plan.md).
+  function showSystemcore() {
+    const found = lastJob.systemcore;
+    $("systemcore").hidden = !(found && found.cameras.length);
+    if ($("systemcore").hidden) return;
+    $("systemcore-warnings").replaceChildren(...found.warnings.map((w) => element("li", w)));
+    const row = (names, values) => names.map((n, i) => element("div", "", element("dt", n), element("dd", String(values[i]))));
+    $("systemcore-cameras").replaceChildren(...found.cameras.map((c) => {
+      const numbers = element("dl", "", ...row(["Forward, m", "Left, m", "Up, m"], c.position), ...row(["Roll, °", "Pitch, °", "Yaw, °"], c.angles));
+      numbers.className = "six";
+      const card = element("div", "", element("h3", c.name), element("p", c.words), numbers);
+      card.className = "camera";
+      if (c.code) card.append(element("pre", "", element("code", c.code)), copyButton(c.code, `code for ${c.name}`));
+      return card;
+    }));
+  }
 
   // ---------------------------------------------------------------------------------------------- drive
   // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.

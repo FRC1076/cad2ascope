@@ -160,3 +160,4 @@ turretCamera.setCameraPoseRobotSpaceOverride(RobotModel.CameraPoses.turret(signa
 - The CAD gives a starting value. Check it on the real robot, because mounts bend and get moved.
 - These lines match LimelightLib 2027.1.9, which is still a beta. Nobody has tried them on a real Systemcore yet.
 - With PhotonVision, use the transforms in `RobotModel.Cameras` instead.
+- `report.md` and the cad2ascope page list the same positions as six numbers, to type on Systemcore's camera page. Use the page or the code, not both.

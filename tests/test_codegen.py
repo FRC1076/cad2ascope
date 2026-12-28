@@ -177,8 +177,7 @@ def test_quaternion_is_normalized_with_positive_w():
 
 @pytest.mark.parametrize("year", YEARS)
 def test_visualizer_and_sweep_templates_compile(year, tmp_path):
-    """Compiles only. For 2027 it does not show that AdvantageKit runs: alpha 7 calls WPILib methods that the beta
-    removed (docs/maintainers/readiness-checks.md section 5)."""
+    """Compiles only. docs/maintainers/readiness-checks.md section 6 has the check in a running 2027 robot program."""
     from cad2ascope.codegen import robot_code_templates, visualizer_package
 
     model, cams, frames = _model("coupled", year)

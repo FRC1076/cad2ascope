@@ -5,8 +5,8 @@
 Each WPILib year has its own jars and JDK:
 - 2026: a Maven-layout folder in $WPILIB_MAVEN, else ~/wpilib/2026/maven (installed by the WPILib installer); javac
   from $JAVA_HOME, else ~/wpilib/2026/jdk, else PATH.
-- 2027: $WPILIB_MAVEN_2027, else ~/wpilib/2027/maven; javac from $JAVA_HOME_2027, else ~/wpilib/2027/jdk. WPILib
-  2027 needs Java 25.
+- 2027: $WPILIB_MAVEN_2027, else ~/wpilib/2027/maven; javac from $JAVA_HOME_2027, else ~/wpilib/2027/jdk/25. WPILib
+  2027 needs Java 25. On Linux the 2027 installer uses ~/.local/share/wpilib/2027 ($XDG_DATA_HOME if it is set).
 `scripts/fetch-java-deps.py <folder> [--wpilib 2027]` fills such a folder. Tests for a year skip if its jars or JDK
 are missing, unless CAD2ASCOPE_REQUIRE_JAVA (2026) or CAD2ASCOPE_REQUIRE_JAVA_2027 is set, as in CI.
 """
@@ -50,7 +50,10 @@ ARTIFACTS = {
         *COMMON,
     ],
 }
-OPTIONAL = {"us/hebi/quickbuf/quickbuf-runtime"}
+# Left out if missing. The WPILib 2027 installer has no jackson, and its three EJML jars are one: EJML_2027.
+EJML_2027 = "org/ejml/ejml-java9module"
+OPTIONAL = {2026: {"us/hebi/quickbuf/quickbuf-runtime"}}
+OPTIONAL[2027] = OPTIONAL[2026] | {a for a in COMMON if a.startswith("com/fasterxml/")}
 AKIT = "org/littletonrobotics/akit/akit-java"
 ROBOT_ARTIFACTS = {
     2026: [
@@ -80,12 +83,17 @@ def required(year: int = 2026) -> bool:
     return bool(os.environ.get(f"CAD2ASCOPE_REQUIRE_JAVA{_suffix(year)}"))
 
 
+def install_dirs(year: int = 2026) -> list[Path]:
+    """Where the WPILib installer puts a season on macOS and Linux."""
+    data = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return [Path.home() / "wpilib" / str(year), Path(data) / "wpilib" / str(year)]
+
+
 def maven_root(year: int = 2026) -> Path | None:
     env = os.environ.get(f"WPILIB_MAVEN{_suffix(year)}")
     if env and Path(env).is_dir():
         return Path(env)
-    p = Path.home() / "wpilib" / str(year) / "maven"
-    return p if p.is_dir() else None
+    return next((p for d in install_dirs(year) if (p := d / "maven").is_dir()), None)
 
 
 def _version_key(v: str):
@@ -94,7 +102,10 @@ def _version_key(v: str):
 
 def classpath(root: Path, extra: list[str] | None = None, year: int = 2026) -> list[Path] | None:
     jars = []
-    for art in ARTIFACTS[year] + (extra or []):
+    arts = ARTIFACTS[year] + (extra or [])
+    if year == 2027 and (root / EJML_2027).is_dir():
+        arts = [EJML_2027] + [a for a in arts if not a.startswith("org/ejml/")]
+    for art in arts:
         d = root / art
         versions = sorted((v.name for v in d.iterdir() if v.is_dir()), key=_version_key) if d.is_dir() else []
         jar = None
@@ -104,7 +115,7 @@ def classpath(root: Path, extra: list[str] | None = None, year: int = 2026) -> l
                 jar = cand
                 break
         if jar is None:
-            if art in OPTIONAL:
+            if art in OPTIONAL[year]:
                 continue
             return None
         jars.append(jar)
@@ -112,9 +123,13 @@ def classpath(root: Path, extra: list[str] | None = None, year: int = 2026) -> l
 
 
 def jdk_bin(year: int = 2026) -> Path | None:
-    for base in [os.environ.get(f"JAVA_HOME{_suffix(year)}"), str(Path.home() / "wpilib" / str(year) / "jdk")]:
-        if base and (Path(base) / "bin" / "javac").exists():
-            return Path(base) / "bin"
+    env = os.environ.get(f"JAVA_HOME{_suffix(year)}")
+    # The 2027 installer adds the Java version to the path: jdk/25/bin, not jdk/bin.
+    homes = [Path(env)] if env else []
+    homes += [home for d in install_dirs(year) for home in (d / "jdk", *sorted((d / "jdk").glob("[0-9]*")))]
+    for home in homes:
+        if (home / "bin" / "javac").exists():
+            return home / "bin"
     if year != 2026:
         return None  # the default javac on PATH is too old for WPILib 2027's Java 25 class files
     javac = shutil.which("javac")
@@ -193,6 +208,11 @@ def compile_robot_code(
     stub = HERE / "java" / "stubs" / "org" / "littletonrobotics" / "junction" / "Logger.java"
     if akit is not None:
         jars.append(akit)
+    elif year == 2027:  # the stand-in imports WPILib 2026's Pose3d
+        text = stub.read_text(encoding="utf-8").replace("edu.wpi.first.math.", "org.wpilib.math.")
+        stub = src / "org" / "littletonrobotics" / "junction" / "Logger.java"
+        stub.parent.mkdir(parents=True)
+        stub.write_text(text, encoding="utf-8", newline="\n")
     out = workdir / "classes"
     out.mkdir(exist_ok=True)
     cp = os.pathsep.join(str(j) for j in jars)

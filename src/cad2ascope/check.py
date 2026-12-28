@@ -46,7 +46,8 @@ To see it in AdvantageScope:
 1. Unzip this file.
 2. In AdvantageScope: App > Use Custom Assets Folder, and pick the "advantagescope" folder from the zip.
 3. File > Open Log(s)..., and pick previews/sweep.wpilog. It moves every mechanism, with no robot code.
-4. Open a 3D Field tab, and pick this season's field. Drag RobotPose to Poses, then drag ComponentPoses onto it.
+4. Open a 3D Field tab, and pick the field for the robot's season (for 2027, Evergreen).
+   Drag RobotPose to Poses, then drag ComponentPoses onto it.
 5. Click the icon next to RobotPose and choose the robot "{robot}".
 
 report.md is the report, and previews/ holds the preview images.

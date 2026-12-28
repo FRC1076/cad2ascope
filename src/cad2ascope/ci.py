@@ -102,7 +102,8 @@ def run_ci(
         result.frames,
         source_description(onshape, result.source_name, result.source_sha256),
     )
-    write(java, test, result.model.config, root)
+    for w in write(java, test, result.model.config, root).warnings:
+        result.model.warnings.add(w)
 
     body = (result.folder / "report.md").read_text(encoding="utf-8")
     if render:

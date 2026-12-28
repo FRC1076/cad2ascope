@@ -155,6 +155,8 @@ def _codegen(model, cameras, frames, source: str, repo_root: str) -> None:
     if model.config.robot.ftc:
         print(f"Warning: {FTC_WARNING}", file=sys.stderr)
     written = write(java, test, model.config, Path(repo_root))
+    for w in written.warnings:
+        print(f"Warning: {w}", file=sys.stderr)
     for p in written.generated:
         print(f"Generated {p}")
     for p in written.created:

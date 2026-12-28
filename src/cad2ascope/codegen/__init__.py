@@ -333,6 +333,8 @@ def generate(
         "num": num,
         "cams_fixed": cams_fixed,
         "cams_moving": cams_moving,
+        # Limelight's library for Systemcore takes Pose3d and needs WPILib 2027 (docs/design-history/systemcore-cameras-plan.md)
+        "camera_poses": cfg.codegen.wpilib >= 2027 and bool(cameras),
         "frames_fixed": frames_fixed,
         "frames_moving": frames_moving,
         "samples": [[num(v) for v in row] for row in samples],

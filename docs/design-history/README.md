@@ -38,3 +38,4 @@ For current documentation, see [docs/README.md](../README.md).
 | [connectors-plan.md](connectors-plan.md) | Putting back mate connectors that Onshape's export leaves off their part. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |
 | [wpilib-2027-plan.md](wpilib-2027-plan.md) | WPILib 2027 and Systemcore: the field position measured from the center, and what else changes. |
+| [systemcore-cameras-plan.md](systemcore-cameras-plan.md) | Camera poses for Systemcore's built-in vision. |

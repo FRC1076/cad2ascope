@@ -171,7 +171,9 @@ From [DECISIONS.md](DECISIONS.md):
 
 ## 23. Vision lead: vision in 2027 (decision #28)
 
-Systemcore has built-in vision for up to four USB cameras. If the 2027 robot uses it, cad2ascope can also write each camera's pose in the form it takes, and list the numbers for its settings page. With PhotonVision, nothing changes. The details are in [wpilib-2027-plan.md](../design-history/wpilib-2027-plan.md), item 3.
+Systemcore has built-in vision for up to four USB cameras. For a 2027 robot, `RobotModel.CameraPoses` has each camera's pose in the form it takes ([config.md](../config.md#cameras-in-systemcores-vision)). With PhotonVision, use `RobotModel.Cameras` as before.
+
+**Needs a real Systemcore:** nobody has tried these poses on one. Set a camera that is both tilted and turned, then compare the 3D view on Systemcore's camera page with the CAD. The reasons are in [systemcore-cameras-plan.md](../design-history/systemcore-cameras-plan.md).
 
 ## 14. Bill: plan doc or `PLAN.md` as the source of truth (decision #16)
 

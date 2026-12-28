@@ -139,3 +139,22 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 - **Not tried yet:** a real robot, and AdvantageKit's log replay.
 
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.
+
+### Cameras in Systemcore's vision
+
+Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. With `wpilib: 2027`, `RobotModel.CameraPoses` has them. Add Limelight's library, LimelightLib 2, to the robot project. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
+
+```java
+Limelight frontLeft = new Limelight(Limelight.SYSTEMCORE_USB0, RobotModel.CameraPoses.FRONT_LEFT);
+```
+
+For a camera on a mechanism, such as a turret, send the pose again every loop. `signals` is the same array that `componentPoses` takes:
+
+```java
+turretCamera.setCameraPoseRobotSpaceOverride(RobotModel.CameraPoses.turret(signals));
+```
+
+- A pose set in code replaces the one on Systemcore's camera page.
+- The CAD gives a starting value. Check it on the real robot, because mounts bend and get moved.
+- These lines match LimelightLib 2027.1.9, which is still a beta. Nobody has tried them on a real Systemcore yet.
+- With PhotonVision, use the transforms in `RobotModel.Cameras` instead.

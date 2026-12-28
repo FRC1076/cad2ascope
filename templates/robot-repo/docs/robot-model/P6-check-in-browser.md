@@ -4,7 +4,7 @@
 
 The cad2ascope page builds the robot's AdvantageScope model from an Onshape export, inside your web browser. It also makes preview images and a report. The export is never uploaded. You need no GitHub account, and you install nothing.
 
-Open **https://cad2ascope.pages.dev** in Chrome, Edge, Safari or Firefox. A copy of the page is at https://frc1076.github.io/cad2ascope, in case your network blocks pages.dev. Some school networks block github.io.
+Open **https://ascope.cad2tools.org** in Chrome, Edge, Safari or Firefox. If your network blocks it, use the copy at https://cad2ascope.pages.dev.
 
 1. **Export from Onshape** as in P2, step 1: configuration `AdvantageScope`, Named Position `ascope_zero`, **URDF**, **GLTF**, **Coarse**. Keep the zip in your Downloads folder.
 2. **Pick the robot's config.** The config is the settings file that says which mates move and what the robot is called. Pick one of these:

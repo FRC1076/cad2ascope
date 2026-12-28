@@ -344,7 +344,16 @@ def test_site_check_page_uses_the_pyodide_engine(tmp_path):
     _build_web().check_page(tmp_path, {"commit": "abc1234"})
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "engine-local.js" not in html and '<script src="static/engine-pyodide.js"></script>' in html
-    for name in ("app.js", "mechanisms.js", "theme.css", "style.css", "cover.svg", "engine-pyodide.js", "worker.js"):
+    for name in (
+        "app.js",
+        "mechanisms.js",
+        "theme.css",
+        "style.css",
+        "cover.svg",
+        "icon.svg",
+        "engine-pyodide.js",
+        "worker.js",
+    ):
         assert (tmp_path / "static" / name).is_file(), name
     for name in re.findall(r'(?:src|href)="(static/[^"]+)"', html):
         assert (tmp_path / name).is_file(), name

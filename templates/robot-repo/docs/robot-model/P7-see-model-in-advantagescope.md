@@ -32,13 +32,13 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 ## Part D. Open the sweep log
 
 1. Choose **File > Open Log(s)...** and select `sweep.wpilog`. You can also drag the file onto the AdvantageScope window.
-2. The sidebar on the left now lists the log's entries. The entries for the model are under **NT**.
+2. The sidebar on the left now lists the log's entries. The entries for the model are under **NT**. AdvantageScope 2027 has no **NT** group and lists them right away.
 
 ## Part E. Show the robot on the 3D field
 
 1. Add a **3D Field** tab. Click the **+** button at the top of the window, and choose **3D Field**.
 2. Pick the field for this season. An FTC robot appears only on FTC fields, and an FRC robot appears only on FRC fields. If the config says `wpilib: 2027`, pick **Evergreen**: the 2026 field and older ones measure positions from a corner, so the robot would stand in the wrong place. P4 says how to use an older field.
-3. In the sidebar, open **NT** and drag `RobotPose` to the **Poses** section of the tab.
+3. In the sidebar, open **NT** if it is there, and drag `RobotPose` to the **Poses** section of the tab.
 4. Click the colored icon next to `RobotPose` in **Poses**, or right-click its name. Choose the robot model. Its name is the robot name in the config, for example `2027 Robot`.
 5. **Do not skip this step.** Drag `ComponentPoses` from the sidebar onto `RobotPose` in the **Poses** list. Then set its type to **Component**. Without this step, the robot turns, but no mechanism moves, because AdvantageScope has no positions for the moving parts.
 

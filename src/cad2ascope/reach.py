@@ -304,6 +304,7 @@ class _Search:
         self.parts = [i for i, points in enumerate(shape.parts) if len(points)]
         self.carriers = {i: {c["signal"] for c in _Chain(manifest, i, ranges, export).joints} for i in self.parts}
         self.known: dict[tuple, tuple[float, list[float]]] = {}
+        self.exported: dict[tuple, float] = {}
         self.fixed = {what: self._fixed(what) for what in self.measures}
 
     def _fixed(self, what: str) -> float:
@@ -317,9 +318,11 @@ class _Search:
         return _Chain(self.manifest, i, {n: r for n, r in self.ranges.items() if n not in held}, self.export)
 
     def at_export(self, i: int, what: str) -> float:
-        chain = self._chain(i, frozenset())
-        here = chain.poses(np.array([[self.export[k] for k in chain.moving]]))[0]
-        return self.measures[what][1](self.shape.parts[i], here)
+        if (i, what) not in self.exported:
+            chain = self._chain(i, frozenset())
+            here = chain.poses(np.array([[self.export[k] for k in chain.moving]]))[0]
+            self.exported[i, what] = self.measures[what][1](self.shape.parts[i], here)
+        return self.exported[i, what]
 
     def farthest(self, i: int, what: str, held=()) -> tuple[float, list[float]]:
         """A component's largest value, and the signals there, with the signals in ``held`` left at the export pose."""
@@ -345,6 +348,8 @@ class _Search:
         """
         for what, answer in answers.items():
             enough = answer - SHOWS
+            if any(self.at_export(i, what) >= enough for i in self.parts):  # it may be exported outside its limits
+                continue
             near = [i for i in self.parts if self.farthest(i, what)[0] >= enough]
             near.sort(key=lambda i: len(self.carriers[i].intersection(names)))  # those it doesn't carry are known
             if self.fixed[what] < enough and not any(self.farthest(i, what, names)[0] >= enough for i in near):

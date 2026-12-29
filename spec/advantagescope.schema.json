@@ -72,6 +72,16 @@
       "additionalProperties": false,
       "properties": {
         "frame_prefix": {"type": "string", "default": "cam_"},
+        "view_axis": {
+          "enum": ["x", "z"],
+          "default": "x",
+          "description": "Which axis of a camera connector points out of the lens"
+        },
+        "roll": {
+          "type": "object",
+          "description": "Camera name -> degrees it is turned about its lens, clockwise as seen from behind the camera",
+          "additionalProperties": { "type": "number", "minimum": -360, "maximum": 360 }
+        },
         "photonvision_calibrations": {"type": "string"},
         "baseline": {"type": "string", "description": "YAML of hand-typed camera transforms (inches, degrees) to compare against in report.md"},
         "fallback": {

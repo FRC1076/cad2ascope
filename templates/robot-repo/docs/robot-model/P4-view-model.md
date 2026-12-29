@@ -48,7 +48,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
 
 1. Start it on the built robot folder, with your robot's folder name:
    ```
-   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.8.0" cad2ascope drive assets/advantagescope/Robot_1234_2027
+   uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.9.0" cad2ascope drive assets/advantagescope/Robot_1234_2027
    ```
    Or open the cad2ascope page on a laptop with the same command, but with `cad2ascope app` at the end, and click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.
@@ -90,5 +90,6 @@ Good to know:
 
 - The view is fixed to the robot frame. A camera on a moving mechanism (an elevator or turret) will not follow the mechanism unless the robot code logs a **Camera Override** pose; the sweep log and the drive do not.
 - The view's width is set so it frames the scene the way the real camera does, so you can hold it next to the camera's stream.
-- If the horizon is tilted, or the view points the wrong way, fix the `cam_` connector in Onshape: +X out of the lens, +Z toward the top of the image (P1).
+- If the view points the wrong way, fix the `cam_` connector in Onshape: put it on the front of the lens, with the blue Z arrow pointing out (P1 A7). If the picture is sideways or upside down, add the camera under `roll` in the config (P1 B4). `report.md` says in words which way each camera looks.
+- If the config has no `view_axis: z`, the robot uses the older rule: +X out of the lens, +Z toward the top of the image.
 - Each AdvantageScope window keeps its own view. Pop out a second 3D Field window to watch the field and the camera at the same time.

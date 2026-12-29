@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 270" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <!-- SPDX-License-Identifier: BSD-3-Clause -->
+  <!-- Copyright (c) 2026, The Pioneer Robotics Developers -->
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1f5fd0"/></marker>
+  </defs>
+  <rect width="720" height="270" fill="#ffffff"/>
+  <line x1="360" y1="20" x2="360" y2="250" stroke="#cccccc"/>
+  <g>
+    <text x="30" y="36" font-weight="bold" fill="#1b7a3d">Right</text>
+    <rect x="50" y="90" width="90" height="90" rx="6" fill="#d9d9de" stroke="#55555e"/>
+    <rect x="140" y="108" width="40" height="54" fill="#8c8c96" stroke="#55555e"/>
+    <circle cx="180" cy="135" r="6" fill="#1f5fd0"/>
+    <line x1="180" y1="135" x2="290" y2="135" stroke="#1f5fd0" stroke-width="4" marker-end="url(#blue)"/>
+    <text x="240" y="122" fill="#1f5fd0">Z</text>
+    <text x="50" y="82" fill="#33333a">camera</text>
+    <text x="142" y="100" fill="#33333a">lens</text>
+    <text x="30" y="216" fill="#33333a">On the front of the lens, in the center.</text>
+    <text x="30" y="238" fill="#33333a">The blue Z arrow points out of the lens.</text>
+  </g>
+  <g>
+    <text x="390" y="36" font-weight="bold" fill="#b3261e">Wrong</text>
+    <rect x="470" y="90" width="90" height="90" rx="6" fill="#d9d9de" stroke="#55555e"/>
+    <rect x="560" y="108" width="40" height="54" fill="#8c8c96" stroke="#55555e"/>
+    <circle cx="515" cy="90" r="6" fill="#1f5fd0"/>
+    <line x1="515" y1="90" x2="515" y2="32" stroke="#1f5fd0" stroke-width="4" marker-end="url(#blue)"/>
+    <text x="526" y="58" fill="#1f5fd0">Z</text>
+    <text x="562" y="100" fill="#33333a">lens</text>
+    <text x="390" y="216" fill="#33333a">On another face of the camera.</text>
+    <text x="390" y="238" fill="#33333a">The camera would look up at the ceiling.</text>
+  </g>
+</svg>

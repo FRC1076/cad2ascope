@@ -39,6 +39,8 @@ mass:                               # only robot simulators use this
 
 cameras:                            # mate connectors named cam_<NAME>
   frame_prefix: cam_
+  view_axis: z                      # the connector's Z points out of the lens; without this line, X does
+  roll: {REAR: 180}                 # a camera mounted upside down: degrees clockwise, seen from behind it
   photonvision_calibrations: assets/photonvision   # "<NAME> Calibration.json"
   fallback: {resolution: [1280, 800], fov_deg: 70}
 

@@ -71,7 +71,7 @@ These steps were tried with a test copy of AdvantageScope Lite 27.0.0-beta-2 on 
 2. Choose **File > Upload Asset**, and pick `cad2ascope-Robot_<name>.zip`, the zip from the web page (P6). Do not unzip it. If you have a model folder instead, zip the `advantagescope` folder and pick that zip.
 3. Lite opens logs only from the robot, not from your computer. Unzip a copy of the zip on your computer. Put `sweep.wpilog`, from its `previews` folder, on a USB drive, in a folder named `logs`. Plug the drive into the Systemcore.
 4. Choose **File > Open Log**, and pick `sweep.wpilog`. Lite looks in `/U/logs`, which is the `logs` folder on the USB drive. **App > Show Preferences** changes the folder, in the box for the robot's log folder.
-5. Do Parts E and F. The steps are the same. Lite starts on the 2026 field, so pick **Evergreen**, unless the config says `wpilib: 2026`.
+5. Do Parts E and F. The steps are the same. Lite starts on the 2026 field, so pick **Evergreen**, unless the config says `wpilib: 2026`. If **Play** does nothing, click the start of the timeline, then click **Play** again. That happens when robot code is running while you open the log.
 
 The AdvantageScope Lite that opens from the FIRST Driver Station is a different version. It has no **Upload Asset**, so you cannot add your robot model to it.
 

@@ -113,11 +113,13 @@ class Job:
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose
     systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision
     masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
+    shape: object = None  # the corners of the robot's parts, for the page's reach check
 
     def public(self) -> dict:
         d = asdict(self)
         d.pop("folder")
         d.pop("masses")
+        d.pop("shape")
         d["seconds"] = round(self.seconds if self.state != "running" else time.time() - self.started, 1)
         return d
 
@@ -265,6 +267,7 @@ def run_job(
             job.config_file = result.config_file
             job.picture = result.picture
             job.masses = result.masses
+            job.shape = result.shape
             job.camera_link = result.camera_link
             job.systemcore = result.systemcore
             job.state = "done"
@@ -389,6 +392,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._sweep_log(body)
         if path == "/api/numbers":
             return self._numbers(body)
+        if path in ("/api/reach", "/api/reach-picture"):
+            return self._reach(body, picture=path.endswith("picture"))
         if path == "/api/drive":
             return self._drive(body)
         if path == "/api/drive/stop":
@@ -450,6 +455,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "That check has no model yet."}, 404)
         try:
             return self._json(robot_numbers(read_manifest(Path(job.robot_folder)), job.masses, body.get("robot_mass")))
+        except CadError as e:
+            return self._json({"error": str(e)}, 400)
+
+    def _reach(self, body: dict, picture: bool) -> None:
+        """How far the job's robot reaches, or a picture of one position (docs/design-history/reach-plan.md)."""
+        from cad2ascope.reach import picture_of, reach
+        from cad2ascope.sweep import read_manifest
+
+        job = self.state.jobs.get(str(body.get("job", "")))
+        if job is None or not job.robot_folder:
+            return self._json({"error": "That check has no model yet."}, 404)
+        try:
+            if picture:
+                return self._json({"picture": picture_of(Path(job.robot_folder), body.get("signals"))})
+            return self._json(reach(read_manifest(Path(job.robot_folder)), job.shape, body.get("options")))
         except CadError as e:
             return self._json({"error": str(e)}, 400)
 

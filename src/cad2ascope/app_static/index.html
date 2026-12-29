@@ -204,6 +204,36 @@
         </details>
       </section>
 
+      <section class="step" id="reach">
+        <div class="words">
+          <h2>Reach and height</h2>
+          <p>FRC rules limit how far a robot can reach past its frame, and how tall it can get. This moves every mechanism through its limits and finds the farthest and the tallest your CAD allows.</p>
+          <p>The limits here start as the <b>2026 rules</b>. Change them when you have this season's manual.</p>
+          <p class="small">Mechanisms move together here, so your robot code may never go this far. The frame is what's behind the bumpers. Bumpers are left out if their part names have "bumper" in them. A size you type is centered on <code>ascope_origin</code>. Heights are measured from it too, so it belongs on the floor.</p>
+        </div>
+        <div class="panel">
+          <div class="size-row">
+            <label>Reach limit<input type="number" id="reach-limit" min="0" step="any" inputmode="decimal"></label>
+            <label>Height limit<input type="number" id="height-limit" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit<select id="reach-unit"><option value="in" selected>in</option><option value="cm">cm</option></select></label>
+          </div>
+          <div class="size-row three">
+            <label>Frame length<input type="number" id="frame-length" min="0" step="any" inputmode="decimal" placeholder="CAD"></label>
+            <label>Frame width<input type="number" id="frame-width" min="0" step="any" inputmode="decimal" placeholder="CAD"></label>
+            <label>Limit around it<input type="number" id="around-limit" min="0" step="any" inputmode="decimal"></label>
+          </div>
+          <ul class="warnings" id="reach-warnings"></ul>
+          <dl class="numbers" id="reach-main"></dl>
+          <p id="reach-status" role="status"></p>
+        </div>
+      </section>
+      <section class="whole" id="reach-pictures" hidden>
+        <div class="previews">
+          <figure id="reach-figure"><img id="reach-picture" alt=""><figcaption id="reach-caption"></figcaption></figure>
+          <figure><img id="height-picture" alt=""><figcaption id="height-caption"></figcaption></figure>
+        </div>
+      </section>
+
       <section class="step" id="cameras" hidden>
         <div class="words">
           <h2>Check your cameras</h2>

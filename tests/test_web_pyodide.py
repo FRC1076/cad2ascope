@@ -82,7 +82,8 @@ def _native(job: dict, work: Path) -> dict:
             if p.is_file()
         }
         numbers = [json.loads(web.numbers()), json.loads(web.numbers(50))]
-        return {"job": out, "numbers": numbers, "files": files, "download": web.download()}
+        reach = json.loads(web.reach(json.dumps({"length": 0.5, "width": 0.4, "max_reach": 0.3048})))
+        return {"job": out, "numbers": numbers, "reach": reach, "files": files, "download": web.download()}
     finally:
         web.set_work("/work")
         web._last = None
@@ -145,5 +146,10 @@ def test_browser_matches_native(i, browser, tmp_path):
             assert g[key] == pytest.approx(w[key], abs=1e-9)
         for a, b in zip(g["mechanisms"], w["mechanisms"], strict=True):
             assert a.keys() == b.keys() and all(a[key] == pytest.approx(b[key], abs=1e-9) for key in b)
+    assert got["picture"] > 1000
+    g, w = got["reach"], want["reach"]
+    assert g.keys() == w.keys() and g["warnings"] == w["warnings"] and g["sides"] == pytest.approx(w["sides"], abs=1e-6)
+    for key in ("reach", "height"):  # two positions can be equally far, so only the distance has to match
+        assert g[key]["distance"] == pytest.approx(w[key]["distance"], abs=1e-6) and g[key]["ok"] == w[key]["ok"]
     name, data = want["download"]
     assert got["download"] == {"name": name, "sha256": hashlib.sha256(data).hexdigest()}

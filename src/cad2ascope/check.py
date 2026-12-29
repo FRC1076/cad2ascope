@@ -29,6 +29,7 @@ from pathlib import Path
 from cad2ascope.config import load_config
 from cad2ascope.errors import CadError
 from cad2ascope.mass import GroupMass
+from cad2ascope.reach import Shape
 
 SWEEP_LOG = "previews/sweep.wpilog"  # next to the previews, as in a robot repo
 CONFIG_FILE = "advantagescope.yaml"
@@ -74,6 +75,7 @@ class CheckResult:
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose (camera_link.py)
     systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision (systemcore.py)
     masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
+    shape: Shape | None = None  # for the page's reach check (reach.py)
 
 
 def run_check(
@@ -185,6 +187,7 @@ def run_check(
         camera_link=camera_link(manifest),
         systemcore=systemcore_cameras(manifest),
         masses=result.masses,
+        shape=result.shape,
     )
 
 

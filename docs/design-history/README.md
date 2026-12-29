@@ -32,6 +32,7 @@ For current documentation, see [docs/README.md](../README.md).
 | [new-look-plan.md](new-look-plan.md) | The look the cad2 tools share, and the page's list of mechanisms. |
 | [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
+| [reach-plan.md](reach-plan.md) | How far the robot reaches past its frame and how tall it gets, on the page. |
 | [robot-numbers-plan.md](robot-numbers-plan.md) | Mass and inertia on the page, to copy into PathPlanner, Choreo and WPILib simulation. |
 | [camera-link-plan.md](camera-link-plan.md) | A link that opens frc-camera-pose with the robot's cameras placed. |
 | [usage-totals-plan.md](usage-totals-plan.md) | Totals of how the web page gets used, and the switch that turns them off. |

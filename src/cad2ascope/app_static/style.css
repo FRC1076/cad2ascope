@@ -33,6 +33,8 @@
 .weight-row, .size-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; font-size: 15px; }
 .size-row { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
 :is(.weight-row, .size-row) :is(input, select) { display: block; width: 100%; height: 48px; font: 500 26px / 1.3 var(--display); }
+.size-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.over { font-weight: 600; }
 .numbers { display: grid; gap: 14px; margin: 0; }
 .numbers > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; }
 .numbers dt { grid-column: 1 / -1; font-size: 15px; }

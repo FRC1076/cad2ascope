@@ -112,6 +112,7 @@ def check(
             "picture": result.picture,
             "camera_link": result.camera_link,
             "systemcore": result.systemcore,
+            "elastic": result.elastic,
             "starter": mode == "starter",
         }
     )

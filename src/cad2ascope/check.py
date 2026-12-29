@@ -74,6 +74,7 @@ class CheckResult:
     picture: str = ""  # the robot on a turntable, relative to out_dir
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose (camera_link.py)
     systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision (systemcore.py)
+    elastic: dict = field(default_factory=dict)  # a first Elastic dashboard (elastic.py)
     masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
     shape: Shape | None = None  # for the page's reach check (reach.py)
 
@@ -108,6 +109,7 @@ def run_check(
     """
     from cad2ascope.build import build
     from cad2ascope.camera_link import camera_link
+    from cad2ascope.elastic import elastic
     from cad2ascope.export import load_export
     from cad2ascope.inspect_cmd import init_text
     from cad2ascope.render import preview_markdown, render_folder
@@ -186,6 +188,7 @@ def run_check(
         picture=PICTURE,
         camera_link=camera_link(manifest),
         systemcore=systemcore_cameras(manifest),
+        elastic=elastic(manifest, result.shape),
         masses=result.masses,
         shape=result.shape,
     )

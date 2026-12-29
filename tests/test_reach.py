@@ -17,7 +17,7 @@ from cad2ascope import web
 from cad2ascope.build import build
 from cad2ascope.errors import CadError
 from cad2ascope.meshes import GroupMesh, Part
-from cad2ascope.reach import INCH, reach, robot_shape
+from cad2ascope.reach import INCH, _Chain, reach, robot_shape
 from cad2ascope.render import component_poses, load_glb, signal_ranges
 from cad2ascope.sweep import export_values
 from cad2ascope.transforms import from_config
@@ -224,6 +224,31 @@ def test_two_arms_without_limits_that_reach_as_far_as_each_other():
     parts = [[_part(j["signal"], (0.02, 0.5, 0.02), (0.2, 0.0, j["T0"][2][3]))] for j in joints]
     (warning,) = reach(*_robot(joints, parts))["warnings"]
     assert warning.startswith("low and high have no limits")
+
+
+def test_many_free_rollers_add_few_searches(monkeypatch):
+    """A robot with eight rollers took 16 s on the web page when each one repeated the whole search. A search is
+    about the robot and its frame, so a new limit must not repeat it either."""
+    joints = [_joint("wrist", "continuous", (0.2, 0, 0.3), [0.0, 0.0, 1.0], None)]
+    parts = [[_part("bar", (0.02, 0.5, 0.02), (0.2, 0.0, 0.3))]]
+    for i in range(8):
+        drum = trimesh.creation.cylinder(0.03, 0.1, sections=64)
+        drum.apply_translation((0.2, 0, 0.3))
+        joints.append(_joint(f"roller{i}", "continuous", (0.2, 0, 0.3), [0.0, 0.0, 1.0], None, parent=0))
+        parts.append([Part("drum", drum, GREY, source=("drum", 0))])
+    manifest, shape = _robot(joints, parts)
+    searches = []
+    farthest = _Chain.farthest
+    monkeypatch.setattr(_Chain, "farthest", lambda *a: searches.append(1) or farthest(*a))
+    first = reach(manifest, shape)
+    assert [w.split(" has")[0] for w in first["warnings"]] == ["wrist"]
+    every = 9 * 6  # each part, for reach, height and four sides
+    assert every <= len(searches) <= every + 12
+    searches.clear()
+    limited = reach(manifest, shape, {"max_height": 0.1})
+    assert not searches and limited["height"]["ok"] is False
+    assert limited["reach"]["signals"] == first["reach"]["signals"] and limited["warnings"] == first["warnings"]
+    assert reach(manifest, shape, {"length": 1.0, "width": 1.0})["reach"] != first["reach"] and searches
 
 
 def test_more_than_one_side():

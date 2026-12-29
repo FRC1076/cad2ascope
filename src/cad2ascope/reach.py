@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import itertools
+import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +51,7 @@ class Shape:
     frame: np.ndarray  # (n, 2): the frame's outline, counterclockwise. Empty when nothing fixed is visible
     at_bumpers: bool  # False when no fixed part is at the height of the bumpers, so the outline is of all of them
     parts: list[np.ndarray] = field(default_factory=list)  # (n, 3) for each component
+    answers: dict = field(default_factory=dict)  # the last search (_answers), so a new limit doesn't repeat it
 
 
 def _corners(points: np.ndarray) -> np.ndarray:
@@ -281,63 +283,100 @@ def _frame(shape: Shape, length: float | None, width: float | None) -> np.ndarra
     return shape.frame
 
 
-def _search(manifest: dict, shape: Shape, frame: np.ndarray, ranges: dict, export: list[float]) -> tuple:
-    """(start, most, sides, stuck_out): the reach and height at the export pose; the largest of each, with the signals
-    there; the largest past each side; and the sides that parts that never move stick out of."""
-    ways = np.column_stack([np.cos(ANGLES), np.sin(ANGLES), np.zeros(len(ANGLES))])
-    rough_past, _ = _farther(ways, (frame @ ways[:, :2].T).max(axis=0))
-    up = _farther(np.array([[0.0, 0.0, 1.0]]), np.zeros(1))
-    side = {
-        name: _farther(np.array([[*way, 0.0]]), np.array([(frame @ np.array(way, dtype=float)).max()]))
-        for name, way in SIDES.items()
+class _Search:
+    """The largest reach, height and distance past each side, part by part, so that nothing is searched twice."""
+
+    def __init__(self, manifest: dict, shape: Shape, frame: np.ndarray, ranges: dict, export: list[float]):
+        self.manifest, self.shape, self.ranges, self.export = manifest, shape, ranges, export
+        ways = np.column_stack([np.cos(ANGLES), np.sin(ANGLES), np.zeros(len(ANGLES))])
+        rough_past, _ = _farther(ways, (frame @ ways[:, :2].T).max(axis=0))
+
+        def past(points, pose):
+            return float(_past(_moved(points, pose)[:, :2], frame).max())
+
+        self.measures = {
+            "reach": (rough_past, past),
+            "height": _farther(np.array([[0.0, 0.0, 1.0]]), np.zeros(1)),
+        }
+        for name, way in SIDES.items():
+            limit = np.array([(frame @ np.array(way, dtype=float)).max()])
+            self.measures[name] = _farther(np.array([[*way, 0.0]]), limit)
+        self.parts = [i for i, points in enumerate(shape.parts) if len(points)]
+        self.carriers = {i: {c["signal"] for c in _Chain(manifest, i, ranges, export).joints} for i in self.parts}
+        self.known: dict[tuple, tuple[float, list[float]]] = {}
+        self.fixed = {what: self._fixed(what) for what in self.measures}
+
+    def _fixed(self, what: str) -> float:
+        """The value of the parts that never move, and at least 0."""
+        if what == "height":
+            return self.shape.top
+        points = self.shape.fixed
+        return max(0.0, self.measures[what][1](points, np.eye(4))) if len(points) else 0.0
+
+    def _chain(self, i: int, held: frozenset) -> _Chain:
+        return _Chain(self.manifest, i, {n: r for n, r in self.ranges.items() if n not in held}, self.export)
+
+    def at_export(self, i: int, what: str) -> float:
+        chain = self._chain(i, frozenset())
+        here = chain.poses(np.array([[self.export[k] for k in chain.moving]]))[0]
+        return self.measures[what][1](self.shape.parts[i], here)
+
+    def farthest(self, i: int, what: str, held=()) -> tuple[float, list[float]]:
+        """A component's largest value, and the signals there, with the signals in ``held`` left at the export pose."""
+        key = (i, what, frozenset(held) & self.carriers[i])  # a signal that doesn't carry it can't change it
+        if key not in self.known:
+            chain = self._chain(i, key[2])
+            value, at = chain.farthest(self.shape.parts[i], *self.measures[what])
+            self.known[key] = value, chain.all_signals(at)
+        return self.known[key]
+
+    def most(self, what: str) -> tuple[float, list[float]]:
+        best = self.fixed[what], self.export
+        for i in self.parts:
+            for found in ((self.at_export(i, what), self.export), self.farthest(i, what)):
+                if found[0] > best[0] + SAME:
+                    best = found
+        return best
+
+    def changes(self, names: list[str], answers: dict[str, float]) -> bool:
+        """Whether an answer gets smaller by more than SHOWS when the signals in ``names`` stay at the export pose.
+
+        Only a part that is about as far as the answer can keep it there, so the others are not searched again.
+        """
+        for what, answer in answers.items():
+            enough = answer - SHOWS
+            near = [i for i in self.parts if self.farthest(i, what)[0] >= enough]
+            near.sort(key=lambda i: len(self.carriers[i].intersection(names)))  # those it doesn't carry are known
+            if self.fixed[what] < enough and not any(self.farthest(i, what, names)[0] >= enough for i in near):
+                return True
+        return False
+
+
+def _answers(manifest: dict, shape: Shape, frame: np.ndarray) -> dict:
+    """Everything that takes a search. It depends on the robot and the frame, and not on the limits, so the last one is
+    kept: a student who changes a limit doesn't wait."""
+    key = (frame.tobytes(), json.dumps([manifest.get("signals"), manifest["components"]]))
+    if key in shape.answers:
+        return shape.answers[key]
+    ranges, still, free = _ranges(manifest)
+    search = _Search(manifest, shape, frame, ranges, export_values(manifest))
+    found = {what: search.most(what) for what in search.measures}
+    answers = {what: value for what, (value, _) in found.items()}
+    start = {w: max([search.fixed[w], *(search.at_export(i, w) for i in search.parts)]) for w in ("reach", "height")}
+    turned = [] if not free or not search.changes(free, answers) else free
+    if len(turned) > 1:  # either of two could give the same answer: then neither matters alone, so name both
+        turned = [n for n in free if search.changes([n], answers)] or free
+    shape.answers.clear()
+    shape.answers[key] = {
+        "start": start,
+        "reach": found["reach"],
+        "height": found["height"],
+        "sides": {n: answers[n] for n in SIDES},
+        "stuck_out": [n for n in SIDES if search.fixed[n] > SMALL],  # by parts that never move
+        "still": still,
+        "turned": turned,
     }
-
-    def past(points, pose):
-        return float(_past(_moved(points, pose)[:, :2], frame).max())
-
-    still_pose = np.eye(4)
-    start = {"reach": 0.0, "height": shape.top}
-    most = {"reach": (0.0, export), "height": (start["height"], export)}
-    sides = dict.fromkeys(SIDES, 0.0)
-    if len(shape.fixed):
-        start["reach"] = past(shape.fixed, still_pose)
-        most["reach"] = (start["reach"], export)
-        sides = {name: max(0.0, exact(shape.fixed, still_pose)) for name, (_, exact) in side.items()}
-    stuck_out = [n for n, far in sides.items() if far > SMALL]  # by parts that never move
-    for i, points in enumerate(shape.parts):
-        if not len(points):
-            continue
-        chain = _Chain(manifest, i, ranges, export)
-        here = chain.poses(np.array([[export[k] for k in chain.moving]]))[0]
-        start["reach"] = max(start["reach"], past(points, here))
-        start["height"] = max(start["height"], up[1](points, here))
-        for what, (rough, exact) in (("reach", (rough_past, past)), ("height", up)):
-            at_export = exact(points, here)
-            if at_export > most[what][0] + SAME:
-                most[what] = (at_export, export)
-            value, at = chain.farthest(points, rough, exact)
-            if value > most[what][0] + SAME:
-                most[what] = (value, chain.all_signals(at))
-        for name, (rough, exact) in side.items():
-            sides[name] = max(sides[name], chain.farthest(points, rough, exact)[0])
-    return start, most, sides, stuck_out
-
-
-def _turned(manifest, shape, frame, ranges, export, free: list[str], found: tuple) -> list[str]:
-    """The signals in ``free`` (they turn without limits) that change an answer, compared with not turning them."""
-
-    def changes(names: list[str]) -> bool:
-        fewer = {n: r for n, r in ranges.items() if n not in names}
-        _, most, sides, _ = _search(manifest, shape, frame, fewer, export)
-        pairs = [(found[0][k][0], most[k][0]) for k in most] + [(found[1][k], sides[k]) for k in sides]
-        return any(a - b > SHOWS for a, b in pairs)
-
-    if not free or not changes(free):
-        return []
-    if len(free) == 1:
-        return free
-    # Either of two could give the same answer. Then neither matters alone, so name both.
-    return [n for n in free if changes([n])] or free
+    return shape.answers[key]
 
 
 def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
@@ -360,11 +399,10 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
         )
     }
     frame = _frame(shape, length, width)
-    ranges, still, free = _ranges(manifest)
     export = export_values(manifest)
     signals = manifest.get("signals") or []
-    start, most, sides, stuck_out = _search(manifest, shape, frame, ranges, export)
-    turned = _turned(manifest, shape, frame, ranges, export, free, (most, sides))
+    found = _answers(manifest, shape, frame)
+    start, sides = found["start"], found["sides"]
 
     around = float(np.linalg.norm(np.roll(frame, -1, axis=0) - frame, axis=1).sum())
     size = np.ptp(frame, axis=0)
@@ -395,22 +433,26 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
             "height": start["height"],
             "height_ok": within(start["height"], "max_height"),
         },
-        "reach": {"distance": most["reach"][0], "ok": within(most["reach"][0], "max_reach"), **pose(most["reach"][1])},
-        "height": {
-            "distance": most["height"][0],
-            "ok": within(most["height"][0], "max_height"),
-            **pose(most["height"][1]),
+        "reach": {
+            "distance": found["reach"][0],
+            "ok": within(found["reach"][0], "max_reach"),
+            **pose(found["reach"][1]),
         },
-        "sides": sides,
+        "height": {
+            "distance": found["height"][0],
+            "ok": within(found["height"][0], "max_height"),
+            **pose(found["height"][1]),
+        },
+        "sides": dict(sides),
         "ftc": bool((manifest.get("robot") or {}).get("ftc")),
         "warnings": _warnings(
             manifest,
             shape,
             length is not None,
-            still,
+            found["still"],
             [n for n, far in sides.items() if far > SMALL],
-            stuck_out,
-            turned,
+            found["stuck_out"],
+            found["turned"],
         ),
     }
 

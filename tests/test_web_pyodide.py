@@ -81,7 +81,8 @@ def _native(job: dict, work: Path) -> dict:
             for p in sorted((work / "out").rglob("*"))
             if p.is_file()
         }
-        return {"job": out, "files": files, "download": web.download()}
+        numbers = [json.loads(web.numbers()), json.loads(web.numbers(50))]
+        return {"job": out, "numbers": numbers, "files": files, "download": web.download()}
     finally:
         web.set_work("/work")
         web._last = None
@@ -138,5 +139,11 @@ def test_browser_matches_native(i, browser, tmp_path):
     assert "error" not in got, got.get("error")
     assert got["job"] == want["job"]
     assert got["files"] == want["files"]
+    for g, w in zip(got["numbers"], want["numbers"], strict=True):  # shown rounded, so the last digit may differ
+        assert g.keys() == w.keys() and g["warnings"] == w["warnings"]
+        for key in ("mass_kg", "inertia", "inertia_range", "center_of_mass"):
+            assert g[key] == pytest.approx(w[key], abs=1e-9)
+        for a, b in zip(g["mechanisms"], w["mechanisms"], strict=True):
+            assert a.keys() == b.keys() and all(a[key] == pytest.approx(b[key], abs=1e-9) for key in b)
     name, data = want["download"]
     assert got["download"] == {"name": name, "sha256": hashlib.sha256(data).hexdigest()}

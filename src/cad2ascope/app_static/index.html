@@ -179,6 +179,31 @@
         </div>
       </section>
 
+      <section class="step" id="numbers">
+        <div class="words">
+          <h2>Robot numbers</h2>
+          <p>Path planners need to know how heavy the robot is and how hard it is to turn. Copy these into <b>PathPlanner</b> or <b>Choreo</b>.</p>
+          <p>They come from your CAD, so they're a good start before the robot exists. Once you can drive it, measure them on the real robot.</p>
+        </div>
+        <div class="panel">
+          <div class="weight-row">
+            <label>Real weight, with bumpers and battery<input type="number" id="robot-weight" min="0" step="any" inputmode="decimal" placeholder="from the CAD"></label>
+            <label>Unit<select id="weight-unit"><option value="lb" selected>lb</option><option value="kg">kg</option></select></label>
+          </div>
+          <p class="small">No robot yet? Type the weight you're aiming for.</p>
+          <ul class="warnings" id="numbers-warnings"></ul>
+          <dl class="numbers" id="numbers-main"></dl>
+          <p id="numbers-status" role="status"></p>
+        </div>
+      </section>
+      <section class="whole" id="numbers-mechanisms">
+        <details>
+          <summary>Numbers for each mechanism</summary>
+          <p>For WPILib's simulation classes, such as <code>ElevatorSim</code> and <code>SingleJointedArmSim</code>. Each row counts everything the mechanism carries, with the robot posed as in the export. Gear ratios and motors aren't in the CAD, so those are still yours to add.</p>
+          <div class="table" id="numbers-table"></div>
+        </details>
+      </section>
+
       <section class="whole">
         <h2>Check each mechanism at its limits</h2>
         <div class="previews" id="previews"></div>

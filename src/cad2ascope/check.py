@@ -28,6 +28,7 @@ from pathlib import Path
 
 from cad2ascope.config import load_config
 from cad2ascope.errors import CadError
+from cad2ascope.mass import GroupMass
 
 SWEEP_LOG = "previews/sweep.wpilog"  # next to the previews, as in a robot repo
 CONFIG_FILE = "advantagescope.yaml"
@@ -70,6 +71,7 @@ class CheckResult:
     position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to out_dir, or "" when it is the repo's own file
     picture: str = ""  # the robot on a turntable, relative to out_dir
+    masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
 
 
 def run_check(
@@ -174,6 +176,7 @@ def run_check(
         position_help=position_help,
         config_file=config_file,
         picture=PICTURE,
+        masses=result.masses,
     )
 
 

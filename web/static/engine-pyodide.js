@@ -165,6 +165,10 @@
       return { position: res.position, warnings: res.warnings, notes: res.notes };
     },
 
+    async numbers(job, robotMass) {
+      return (await send("numbers", { robotMass })).numbers;
+    },
+
     async download() {
       const res = await send("download");
       const u = URL.createObjectURL(new Blob([res.data], { type: "application/zip" }));

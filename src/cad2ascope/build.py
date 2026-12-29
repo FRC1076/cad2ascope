@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from cad2ascope.ascope import config_json, manifest_json, write_json
@@ -16,7 +16,7 @@ from cad2ascope.connectors import repair_connectors
 from cad2ascope.errors import CadError
 from cad2ascope.export import Export, load_export
 from cad2ascope.grouping import Model, build_model, check_names
-from cad2ascope.mass import group_masses, set_masses
+from cad2ascope.mass import GroupMass, group_masses, set_masses
 from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
 from cad2ascope.moved_twice import repair_moved_twice
 from cad2ascope.reduce import MeshStats, reduce_groups
@@ -39,6 +39,7 @@ class BuildResult:
     source_sha256: str = ""
     sweep_log: Path | None = None  # where the sweep log went (docs/design-history/sweep-log-plan.md)
     sweep: SweepLog | None = None
+    masses: list[GroupMass] = field(default_factory=list)  # the base's, then each component's
 
     @property
     def warnings(self) -> list[str]:
@@ -132,7 +133,7 @@ def build(
     (folder / "report.md").write_text(
         render_report(json.loads(json.dumps(manifest)), previous, baseline), encoding="utf-8", newline="\n"
     )
-    result = BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha)
+    result = BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha, masses=masses)
     if sweep_log is not None:
         step("Writing the sweep log")
         result.sweep = write_sweep_log(json.loads(json.dumps(manifest)), sweep_log)

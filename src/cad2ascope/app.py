@@ -110,9 +110,12 @@ class Job:
     position_help: str = ""  # which corner or center the position is measured from
     config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
+    masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
+
     def public(self) -> dict:
         d = asdict(self)
         d.pop("folder")
+        d.pop("masses")
         d["seconds"] = round(self.seconds if self.state != "running" else time.time() - self.started, 1)
         return d
 
@@ -259,6 +262,7 @@ def run_job(
             job.warnings = result.warnings
             job.config_file = result.config_file
             job.picture = result.picture
+            job.masses = result.masses
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"
@@ -379,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if path == "/api/sweep-log":
             return self._sweep_log(body)
+        if path == "/api/numbers":
+            return self._numbers(body)
         if path == "/api/drive":
             return self._drive(body)
         if path == "/api/drive/stop":
@@ -429,6 +435,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": str(e)}, 400)
         job.position = res["position"]
         return self._json({"ok": True, **res})
+
+    def _numbers(self, body: dict) -> None:
+        """The job's mass and inertia, to copy into other tools (docs/design-history/robot-numbers-plan.md)."""
+        from cad2ascope.robot_numbers import robot_numbers
+        from cad2ascope.sweep import read_manifest
+
+        job = self.state.jobs.get(str(body.get("job", "")))
+        if job is None or not job.robot_folder:
+            return self._json({"error": "That check has no model yet."}, 404)
+        try:
+            return self._json(robot_numbers(read_manifest(Path(job.robot_folder)), job.masses, body.get("robot_mass")))
+        except CadError as e:
+            return self._json({"error": str(e)}, 400)
 
     def _upload(self, length: int, name: str) -> None:
         if length <= 0 or length > MAX_UPLOAD:

@@ -327,13 +327,15 @@ def test_progress_reports_stages(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------- drive
-# A stand-in for `cad2ascope drive`, so no window opens: it saves its arguments, writes the recording if asked, and
-# waits to be stopped, like the real one.
+# A stand-in for `cad2ascope drive`, so no window opens: it writes the recording if asked, saves its arguments, and
+# waits to be stopped, like the real one. The tests stop it as soon as argv.json is there, so that file comes last, and
+# it gets its name only once it is complete.
 STAND_IN = (
-    "import json, pathlib, sys, time\n"
-    "pathlib.Path('argv.json').write_text(json.dumps(sys.argv[1:]))\n"
+    "import json, os, pathlib, sys, time\n"
     "if '--record' in sys.argv:\n"
     "    pathlib.Path(sys.argv[sys.argv.index('--record') + 1]).write_bytes(b'WPILOG')\n"
+    "pathlib.Path('argv.tmp').write_text(json.dumps(sys.argv[1:]))\n"
+    "os.replace('argv.tmp', 'argv.json')\n"
     "time.sleep(60)\n"
 )
 FAILING = (

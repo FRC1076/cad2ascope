@@ -82,15 +82,15 @@ def test_identical_parts_are_reduced_once(monkeypatch):
 
 
 @pytest.mark.parametrize("source", ["starter", "example"])
-def test_default_exclusions_drop_rivets_but_not_the_drivetrain(source):
+def test_default_exclusions_drop_rivets_and_origin_cubes_but_not_the_drivetrain(source):
     if source == "starter":
         with load_export(ROOT / "tests" / "fixtures" / "coupled.zip") as export:
             text = init_text(export.robot)
     else:
         text = (ROOT / "spec" / "advantagescope.example.yaml").read_text(encoding="utf-8")
     patterns = tuple(yaml.safe_load(text)["mesh"]["exclude_names"])
-    kept = ["drivetrain", "Drivetrain_Plate_2", "left_drivetrain"]
-    dropped = ["rivet_2", "pop_rivet_3", "Aluminum_Rivet", "10_32_screw"]
+    kept = ["drivetrain", "Drivetrain_Plate_2", "left_drivetrain", "cube_intake"]
+    dropped = ["rivet_2", "pop_rivet_3", "Aluminum_Rivet", "10_32_screw", "origin_cube", "Origin_Cube_3"]
     parts = [part(name, plate(), at=(i, 0, 0)) for i, name in enumerate(kept + dropped)]
     _, stats, _ = run([GroupMesh("model.glb", kept + dropped, parts)], exclude_names=patterns)
     assert sorted(name for name, _ in stats.largest_parts) == sorted(kept)

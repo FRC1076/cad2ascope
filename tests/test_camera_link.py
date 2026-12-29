@@ -65,11 +65,25 @@ def test_a_built_robot_points_its_cameras_the_same_way(tmp_path):
         (_camera(at=(0, 0, -0.2)), "Too far from the robot's center"),
         (_camera(component=1), "On a moving mechanism"),
         (_camera(source="default"), "Pick the real lens there"),
+        (_camera(source="fallback"), "Pick the real lens there"),
     ],
 )
 def test_says_what_the_other_page_cannot_show(camera, says):
     (warning,) = camera_link({"cameras": [_camera(name="FINE"), camera]})["warnings"]
     assert says in warning and "FRONT" in warning and "FINE" not in warning
+
+
+def test_a_new_robot_is_told_its_lenses_are_a_stand_in(tmp_path):
+    """The config made for a new robot has a fallback lens, so no camera's source is "default"."""
+    web.set_work(str(tmp_path / "web"))
+    try:
+        job = json.loads(web.check(str(FIXTURES / "nested_chain.zip"), "starter"))
+    finally:
+        web.set_work("/work")
+        web._last = None
+    names = [c["name"] for c in job["camera_link"]["cameras"]]
+    (lens,) = [w for w in job["camera_link"]["warnings"] if "real lens" in w]
+    assert len(names) == 2 and all(name in lens for name in names)
 
 
 def test_most_cameras():

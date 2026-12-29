@@ -27,6 +27,7 @@ The student types the limits. They start as the 2026 rules: R105 (12 in past the
 - **Mechanisms move together.** The sweep log and the turning inertia move one at a time (DECISIONS #23), because they show what the robot does. This is about what the robot could do, and an arm on an elevator is tallest with both up. The page says that robot code may never go there.
 - **Only the corners of each part's convex hull are kept.** The farthest and highest points of a part are always among them. The search tries a grid of positions, then looks closer around the best four. `tests/test_reach.py` compares it with trying up to 1,000 positions one by one.
 - **A joint that spins without limits makes one full turn. A sliding joint with no limits stays put.** The page names a sliding one, and a turning one whose full turn changes an answer by 0.1 in or more, so that rollers don't fill the list.
+- **Nothing is searched twice.** To find which free mechanisms change an answer, only the parts they carry, and only those that are about as far as the answer, are searched again. The first version repeated the whole search for each one, and a robot with eight rollers took 16 s on the web page. The last search is kept, so changing a limit repeats nothing.
 - **`manifest.json` doesn't change.** The build keeps the corners in memory, so cad2yaps and cad2mosim-mod are not affected.
 
 ## Not done

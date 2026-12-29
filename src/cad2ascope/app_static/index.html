@@ -266,6 +266,22 @@
         </div>
       </section>
 
+      <section class="step" id="elastic" hidden>
+        <div class="words">
+          <h2>Start a driver dashboard</h2>
+          <p>This makes a first layout for <b>Elastic</b>, a free dashboard for drivers. It has the field with your robot at its CAD size, and a gauge for each mechanism, set to its limits.</p>
+          <p>In Elastic, choose <b>File &gt; Open Layout</b>. That replaces the layout you have open, so save yours first.</p>
+          <p>A gauge shows nothing until your robot code sends its value. Paste the code into your robot project, and change the values on the right to your own. A mechanism's zero has to be the same in the code as in the CAD.</p>
+          <p class="small">The field picture is 2026's, because Elastic doesn't have 2027's yet. You can change it in the Field widget's properties.</p>
+        </div>
+        <div class="panel">
+          <ul class="warnings" id="elastic-warnings"></ul>
+          <p id="elastic-has"></p>
+          <div class="actions"><button type="button" class="main" id="elastic-download">Download the layout</button></div>
+          <div class="camera" id="elastic-code"></div>
+        </div>
+      </section>
+
       <section class="whole">
         <h2>Check each mechanism at its limits</h2>
         <div class="previews" id="previews"></div>

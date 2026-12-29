@@ -112,6 +112,7 @@ class Job:
 
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose
     systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision
+    elastic: dict = field(default_factory=dict)  # a first Elastic dashboard
     masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
     shape: object = None  # the corners of the robot's parts, for the page's reach check
 
@@ -270,6 +271,7 @@ def run_job(
             job.shape = result.shape
             job.camera_link = result.camera_link
             job.systemcore = result.systemcore
+            job.elastic = result.elastic
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"

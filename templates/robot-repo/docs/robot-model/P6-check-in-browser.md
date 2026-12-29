@@ -89,6 +89,17 @@ Systemcore has Limelight's vision built in, and it needs to know where each came
 
 Limelight's older software used the opposite sign for left and for pitch. These numbers are for the 2027 software. Nobody has tried them on a real Systemcore yet.
 
+## Start a driver dashboard
+
+[Elastic](https://github.com/Gold872/elastic_dashboard) is a free dashboard for drivers. After a build of an FRC robot, **Start a driver dashboard** gives you a first layout for it: the field with your robot at its CAD size, and a gauge for each mechanism, set to its limits.
+
+1. **Click Download the layout.** The file is `elastic-layout.json`.
+2. **Open it in Elastic** with **File > Open Layout**. That replaces the layout you have open, so save yours first.
+3. **Click Copy and paste the code** into `Robot.java`. A gauge shows nothing until robot code sends its value. Change the values on the right to your own, in meters or degrees. For example, change `elevatorMeters` to your elevator's height.
+4. **Run the robot code in simulation** and move each mechanism. If a gauge starts in the wrong place, the code's zero is different from the CAD's.
+
+A mechanism with no limits in the CAD gets no gauge. The robot's size is the frame without bumpers. Change it in the Field widget's properties if you want bumpers. The field picture is 2026's until Elastic has 2027's.
+
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 
 **Tips.**

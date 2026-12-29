@@ -209,6 +209,7 @@
     $("robot-length").value = $("robot-width").value = "";
     showCameras();
     showSystemcore();
+    showElastic();
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
@@ -295,7 +296,7 @@
     b.type = "button";
     b.setAttribute("aria-label", `Copy the ${what}`);
     b.addEventListener("click", async () => {
-      count("used", use);
+      if (use) count("used", use);
       try {
         await navigator.clipboard.writeText(value);
         b.textContent = "Copied";
@@ -523,6 +524,28 @@
       return card;
     }));
   }
+
+  // ---------------------------------------------------------------------------------------------- elastic
+  // A first layout for the Elastic dashboard, and the code that fills it (docs/design-history/elastic-plan.md).
+  function showElastic() {
+    const made = lastJob.elastic;
+    $("elastic").hidden = !(made && made.layout);
+    if ($("elastic").hidden) return;
+    $("elastic-warnings").replaceChildren(...made.warnings.map((w) => element("li", w)));
+    const travel = (g) => (g.slides ? `${g.min} to ${g.max} m` : `${g.min}° to ${g.max}°`);
+    const gauges = made.gauges.map((g) => `${g.name} (${travel(g)})`);
+    const robot = made.size ? `Robot: ${made.size[0]} × ${made.size[1]} m, without bumpers. ` : "";
+    $("elastic-has").textContent = `${robot}${gauges.length ? `Gauges: ${gauges.join(", ")}.` : "No gauges."}`;
+    $("elastic-code").replaceChildren(element("pre", "", element("code", made.code)), copyButton(made.code, "robot code for the dashboard"));
+  }
+  $("elastic-download").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([lastJob.elastic.layout], { type: "application/json" }));
+    const a = element("a");
+    a.href = url;
+    a.download = lastJob.elastic.file;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
 
   // ---------------------------------------------------------------------------------------------- drive
   // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.

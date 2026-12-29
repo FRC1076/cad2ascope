@@ -13,6 +13,9 @@
   let checkedMode = "";
   let info = {};
   let robots = [];
+  // The web page's counter (web/static/count.js). `cad2ascope app` doesn't have it, and counts nothing.
+  const count = (what, ...about) => window.cad2Count && window.cad2Count[what](...about);
+  let sampleFile = null;
 
   // ---------------------------------------------------------------------------------------------- choices
   function configMode() {
@@ -41,6 +44,7 @@
     $("sample").disabled = true;
     try {
       const sample = await engine.sample();
+      sampleFile = sample.file;
       setZip(sample.file);
       configText = sample.configText;
       $("config-picked").textContent = `Config: ${sample.configName}, from the sample`;
@@ -64,6 +68,7 @@
   function setZip(f) {
     if (!f) return;
     zipFile = f;
+    count("file");
     $("drop-text").textContent = `${f.name}, ${Math.max(0.1, f.size / 1e6).toFixed(1)} MB`;
     $("drop").classList.add("has-file");
     updateButton();
@@ -95,9 +100,11 @@
       if (list.show(found) && $("robot-name").value === nameBefore) $("robot-name").value = "";
       nameBefore = $("robot-name").value;
       listed = true;
+      count("listed");
     } catch (e) {
       if (listedZip !== zip) return;
       listProblem = e.message;
+      count("unreadable", e.message);
     }
     showMechanisms();
   }
@@ -145,6 +152,8 @@
     $("inputs").inert = true;
     $("progress").hidden = false;
     $("progress").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const built = zipFile;
+    count("started", built === sampleFile);
     try {
       const mode = configMode();
       const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), wpilib: Number($("season").value), robot: robots[Number($("robot-list").value)] };
@@ -154,7 +163,9 @@
       }, options);
       checkedMode = mode;
       showResult(job);
+      count("finished", built === sampleFile, job.seconds, built.size, mode === "starter" ? options.wpilib : 0);
     } catch (err) {
+      count("failed", err.message);
       $("check").hidden = false;
       $("error-text").textContent = err.message;
       $("error").hidden = false;
@@ -278,11 +289,12 @@
     return el;
   }
 
-  function copyButton(value, what) {
+  function copyButton(value, what, use) {
     const b = element("button", "Copy");
     b.type = "button";
     b.setAttribute("aria-label", `Copy the ${what}`);
     b.addEventListener("click", async () => {
+      count("used", use);
       try {
         await navigator.clipboard.writeText(value);
         b.textContent = "Copied";
@@ -324,8 +336,8 @@
     const off = [side(x, "forward", "back"), side(y, "left", "right")].filter(Boolean).join(" and ");
     const moves = high - low >= 0.0005 ? `${low.toFixed(3)} to ${high.toFixed(3)} as each mechanism moves on its own` : "";
     const rows = [
-      ["Mass", `${mass} kg`, `${(n.mass_kg / POUND).toFixed(1)} lb`, copyButton(mass, "mass")],
-      ["Turning inertia (MOI)", `${inertia} kg·m²`, moves, copyButton(inertia, "turning inertia")],
+      ["Mass", `${mass} kg`, `${(n.mass_kg / POUND).toFixed(1)} lb`, copyButton(mass, "mass", "copy-number")],
+      ["Turning inertia (MOI)", `${inertia} kg·m²`, moves, copyButton(inertia, "turning inertia", "copy-number")],
       ["Balance point", `${cm(z)} cm up`, off ? `${off} of the robot's center` : "at the robot's center", ""],
     ];
     $("numbers-main").replaceChildren(...rows.map(([name, value, more, copy]) => {
@@ -398,7 +410,7 @@
       numbers.className = "six";
       const card = element("div", "", element("h3", c.name), element("p", c.words), numbers);
       card.className = "camera";
-      if (c.code) card.append(element("pre", "", element("code", c.code)), copyButton(c.code, `code for ${c.name}`));
+      if (c.code) card.append(element("pre", "", element("code", c.code)), copyButton(c.code, `code for ${c.name}`, "copy-camera"));
       return card;
     }));
   }
@@ -467,6 +479,7 @@
     try {
       if (pending) await pending;
       const name = await engine.download(lastJob);
+      count("used", "model");
       $("download-status").textContent = `Saved ${name} to your downloads.`;
     } catch (e) {
       $("download-status").textContent = e.message;
@@ -519,6 +532,13 @@
     }
     return out.join("\n");
   }
+
+  // ---------------------------------------------------------------------------------------------- links
+  $("config-link").addEventListener("click", () => count("used", "config"));
+  $("sweep-link").addEventListener("click", () => pending || count("used", "log")); // it clicks itself again when it waited
+  $("cameras-link").addEventListener("click", () => $("cameras-link").href && count("used", "camera-link"));
+  document.querySelectorAll('a[href*="/docs/robot-model/"]').forEach((a) => a.addEventListener("click", () => count("used", "guide")));
+  document.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => count("used", "other-tool")));
 
   // ---------------------------------------------------------------------------------------------- start
   engine.info().then((got) => {

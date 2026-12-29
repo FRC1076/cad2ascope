@@ -195,7 +195,10 @@ def check_page(site: Path, info: dict) -> None:
         sys.exit(
             "src/cad2ascope/app_static/index.html no longer loads static/engine-local.js once; update build-web.py."
         )
-    html = html.replace(local, '<script src="static/engine-pyodide.js"></script>')
+    # count.js is only for the web page, so `cad2ascope app` has nothing in it that could count.
+    html = html.replace(
+        local, '<script src="static/count.js"></script>\n  <script src="static/engine-pyodide.js"></script>'
+    )
     (site / "index.html").write_text(html, encoding="utf-8", newline="\n")
     static = site / "static"
     static.mkdir()

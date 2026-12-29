@@ -69,17 +69,19 @@ def camera_link(manifest: dict) -> dict:
                 "tiltUpDegrees": round(tilt, 3),
             }
         )
-    if guessed := [c for c in found if c["source"] == "default"]:
+    # "fallback" is the lens in the config, which a new robot's config fills in for every camera (inspect_cmd.init_text).
+    if guessed := [c for c in found if c["source"] in ("default", "fallback")]:
         warnings.append(
-            f"cad2ascope doesn't know the real lens of {_names(guessed)}, so it assumed one. Pick the real lens there."
+            f"No calibration file gives the lens of {_names(guessed)}, so the link has a stand-in. Pick the real lens "
+            "there."
         )
     if moving := [c for c in found if c["component"] is not None]:
         warnings.append(f"On a moving mechanism, so shown where the export has it: {_names(moving)}.")
     if rolled:
         warnings.append(
             f"Rolled onto its side in the CAD, which frc-camera-pose can't show: {_names(rolled)}. What it says about "
-            "that camera is wrong. If the camera isn't rolled on the robot, fix its connector in Onshape: blue Z "
-            "should point up."
+            "that camera is wrong. If the camera isn't rolled on the robot, turn its cam_ connector in Onshape so that "
+            "the picture is upright."
         )
     if outside:
         warnings.append(

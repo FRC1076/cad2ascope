@@ -94,9 +94,32 @@ Limelight's older software used the opposite sign for left and for pitch. These 
 [Elastic](https://github.com/Gold872/elastic_dashboard) is a free dashboard for drivers. After a build of an FRC robot, **Start a driver dashboard** gives you a first layout for it: the field with your robot at its CAD size, and a gauge for each mechanism, set to its limits.
 
 1. **Click Download the layout.** The file is `elastic-layout.json`.
-2. **Open it in Elastic** with **File > Open Layout**. That replaces the layout you have open, so save yours first.
+2. **Open it in Elastic** with **File > Open Layout**. That replaces the layout you have open, so save yours first. If you don't see the gauges, make Elastic's window wider.
 3. **Click Copy and paste the code** into `Robot.java`. Its comments say where each part goes. A gauge shows nothing until robot code sends its value. Change the values on the right to your own, in meters or degrees. For example, change `elevatorMeters` to your elevator's height.
 4. **Run the robot code in simulation** and move each mechanism. If a gauge starts in the wrong place, the code's zero is different from the CAD's.
+
+**Keep the layout with the robot code,** so that any computer can get it from the robot:
+
+1. Put `elastic-layout.json` in the robot project's `src/main/deploy` folder, not in a folder inside it.
+2. Add this to `Robot.java`:
+
+   ```java
+   // At the top of Robot.java, for WPILib 2027:
+   import org.wpilib.net.WebServer;
+   import org.wpilib.system.Filesystem;
+   // For WPILib 2026, use these two instead:
+   // import edu.wpi.first.net.WebServer;
+   // import edu.wpi.first.wpilibj.Filesystem;
+
+   // In the Robot() constructor:
+   WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
+   ```
+
+3. Deploy the code, or run it in simulation. In Elastic, choose **File > Download From Robot**, pick `elastic-layout`, and click **Download**. Elastic's own guide calls this menu item **Load Layout From Robot**.
+4. **Click the Robot tab.** Elastic adds it, but stays on the tab you were on.
+5. **Choose File > Save.** Without it, the layout is gone the next time you open Elastic.
+
+If you change the layout in Elastic, export it and put the new file in `src/main/deploy`, or the robot keeps the old one.
 
 A mechanism with no limits in the CAD gets no gauge. The robot's size is the frame without bumpers. Change it in the Field widget's properties if you want bumpers. The field picture is 2026's until Elastic has 2027's.
 

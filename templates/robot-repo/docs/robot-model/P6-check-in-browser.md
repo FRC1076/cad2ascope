@@ -65,6 +65,19 @@ If the CAD has `cam_` connectors (P1, step 7), the page shows **Check your camer
 
 It has the 2024 to 2026 fields. The link holds your cameras' names, positions and lenses, and the robot's size, but no CAD.
 
+## Cameras for Systemcore's vision
+
+Systemcore has Limelight's vision built in, and it needs to know where each camera is on the robot. If the season is 2027 and the CAD has `cam_` connectors, the page shows **Cameras for Systemcore** after a build. For PhotonVision, skip this.
+
+1. **Compare the words with the real robot**, such as "tilted 20.0° down". They say the same as the numbers.
+2. **Choose one way to use the numbers:**
+   - In robot code: click **Copy** under the camera, paste the code, and change the USB number to the port the camera is plugged into.
+   - On Systemcore's camera page: type the six numbers. Code replaces what is typed there, so don't use both.
+3. **For a camera on a mechanism**, such as a turret, there is no code to copy, because the position changes. Robot code can use `RobotModel.CameraPoses` ([config.md](https://github.com/FRC1076/cad2ascope/blob/main/docs/config.md#cameras-in-systemcores-vision)).
+4. **Check it on the real robot.** Mounts bend and get moved.
+
+Limelight's older software used the opposite sign for left and for pitch. These numbers are for the 2027 software. Nobody has tried them on a real Systemcore yet.
+
 **What the page does not do.** It writes no robot code and changes nothing on GitHub. Its model is for viewing only. The robot code always uses the model that the robot repo's workflow builds from a merged pull request (P2). To change that model, do P2.
 
 **Tips.**

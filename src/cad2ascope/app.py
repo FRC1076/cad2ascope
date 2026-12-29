@@ -111,6 +111,7 @@ class Job:
     config_file: str = ""  # the config used, relative to the job folder ("" when it is the repo's own file)
 
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose
+    systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision
     masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
 
     def public(self) -> dict:
@@ -265,6 +266,7 @@ def run_job(
             job.picture = result.picture
             job.masses = result.masses
             job.camera_link = result.camera_link
+            job.systemcore = result.systemcore
             job.state = "done"
     except CadError as e:
         job.error, job.state = str(e), "error"

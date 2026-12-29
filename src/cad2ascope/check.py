@@ -72,6 +72,7 @@ class CheckResult:
     config_file: str = ""  # the config used, relative to out_dir, or "" when it is the repo's own file
     picture: str = ""  # the robot on a turntable, relative to out_dir
     camera_link: dict = field(default_factory=dict)  # the cameras for frc-camera-pose (camera_link.py)
+    systemcore: dict = field(default_factory=dict)  # the cameras for Systemcore's vision (systemcore.py)
     masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
 
 
@@ -109,6 +110,7 @@ def run_check(
     from cad2ascope.inspect_cmd import init_text
     from cad2ascope.render import preview_markdown, render_folder
     from cad2ascope.sweep import read_manifest
+    from cad2ascope.systemcore import systemcore_cameras
 
     stage = progress or (lambda _msg: None)
     notes: list[str] = []
@@ -166,6 +168,7 @@ def run_check(
         position = asdict(result.sweep.position)
         position_help = result.sweep.position_help
         notes += result.sweep.notes
+    manifest = read_manifest(result.folder)
     return CheckResult(
         robot_name=cfg.robot.name,
         robot_folder=result.folder,
@@ -179,7 +182,8 @@ def run_check(
         position_help=position_help,
         config_file=config_file,
         picture=PICTURE,
-        camera_link=camera_link(read_manifest(result.folder)),
+        camera_link=camera_link(manifest),
+        systemcore=systemcore_cameras(manifest),
         masses=result.masses,
     )
 

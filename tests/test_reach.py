@@ -251,6 +251,23 @@ def test_many_free_rollers_add_few_searches(monkeypatch):
     assert reach(manifest, shape, {"length": 1.0, "width": 1.0})["reach"] != first["reach"] and searches
 
 
+def test_a_part_exported_outside_its_limits():
+    """The export pose can be the farthest. It counts for every answer, and no free mechanism gets the blame."""
+    drum = trimesh.creation.cylinder(0.03, 0.1, sections=64)
+    drum.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, (1, 0, 0)))
+    drum.apply_translation((0.1, 0, 0.3))
+    roller = _joint("roller", "continuous", (0.1, 0, 0.3), [0.0, 1.0, 0.0], None)
+    rollers = [Part("drum", drum, GREY, source=("drum", 0))]
+
+    lift = _joint("lift", "prismatic", (0, 0, 1.0), [0.0, 0.0, 1.0], [-0.5, -0.2])
+    r = reach(*_robot([lift, roller], [[_part("cube", (0.1, 0.1, 0.1), (0, 0, 1.0))], rollers]))
+    assert r["height"]["distance"] == pytest.approx(1.05) and r["warnings"] == []
+
+    slide = _joint("slide", "prismatic", (0.6, 0, 0.3), [1.0, 0.0, 0.0], [-0.5, -0.4])
+    r = reach(*_robot([slide, roller], [[_part("cube", (0.1, 0.1, 0.1), (0.6, 0, 0.3))], rollers]))
+    assert r["reach"]["distance"] == r["sides"]["front"] == pytest.approx(0.3) and r["warnings"] == []
+
+
 def test_more_than_one_side():
     joint = _joint("beam", "prismatic", (0, 0, 0.3), [1.0, 0.0, 0.0], [-0.5, 0.5])
     robot = _robot([joint], [[_part("beam", (0.5, 0.04, 0.04), (0, 0, 0.3))]])

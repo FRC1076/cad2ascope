@@ -33,6 +33,7 @@ For current documentation, see [docs/README.md](../README.md).
 | [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
 | [robot-numbers-plan.md](robot-numbers-plan.md) | Mass and inertia on the page, to copy into PathPlanner, Choreo and WPILib simulation. |
+| [camera-link-plan.md](camera-link-plan.md) | A link that opens frc-camera-pose with the robot's cameras placed. |
 | [misplaced-parts-plan.md](misplaced-parts-plan.md) | A warning for subassemblies that the export puts in the wrong place. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
 | [moved-twice-plan.md](moved-twice-plan.md) | Putting back subassemblies that Onshape's export moves twice. |

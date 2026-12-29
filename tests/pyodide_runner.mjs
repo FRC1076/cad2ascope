@@ -35,6 +35,7 @@ py.runPython("import sys; sys.path.insert(0, '/lib/cad2ascope'); import cad2asco
 const web = py.pyimport("cad2ascope.web");
 py.FS.mkdirTree("/work/in");
 
+const REACH = { length: 0.5, width: 0.4, max_reach: 0.3048 };
 const results = [];
 for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const zipPath = "/work/in/" + job.zip.split(/[\\/]/).pop();
@@ -42,6 +43,10 @@ for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const out = JSON.parse(web.check(zipPath, job.mode, job.config_text || "", job.robot_name || "", "", null, job.links || "", job.wpilib || 0));
   py.FS.unlink(zipPath);
   if (out.error) { results.push({ error: out.error }); continue; }
+  // As web/static/worker.js calls it: with no argument when no weight is typed.
+  const numbers = [JSON.parse(web.numbers()), JSON.parse(web.numbers(50))];
+  const reach = JSON.parse(web.reach(JSON.stringify(REACH)));
+  const picture = JSON.parse(web.reach_picture(JSON.stringify(reach.reach.signals)));
   const files = {};
   const walk = (dir, rel) => {
     for (const name of py.FS.readdir(dir).sort()) {
@@ -56,7 +61,7 @@ for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const pair = web.download();
   const [name, data] = pair.toJs();
   pair.destroy();
-  results.push({ job: out, files, download: { name, sha256: createHash("sha256").update(data).digest("hex") } });
+  results.push({ job: out, numbers, reach, picture: picture.picture.length, files, download: { name, sha256: createHash("sha256").update(data).digest("hex") } });
 }
 const summary = { python: py.runPython("import sys; sys.version.split()[0]"), results };
 if (rasterPath) {

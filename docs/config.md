@@ -58,7 +58,7 @@ These settings control how detailed the model is, so that it loads quickly in Ad
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `triangle_budget` | `300000` | The most triangles the whole model can have. cad2ascope simplifies the parts until the model fits. |
-| `exclude_names` | none | Parts to leave out, by name, with `*` as a wildcard, for example `"*screw*"`. Case does not matter. A short word can hide inside a longer one: "drivetrain" contains "rivet", so the starter config uses `"rivet*"` and `"*[!d]rivet*"`, where `[!d]` is any character except d. |
+| `exclude_names` | none | Parts to leave out, by name, with `*` as a wildcard, for example `"*screw*"`. Case does not matter. A short word can hide inside a longer one: "drivetrain" contains "rivet", so the starter config uses `"rivet*"` and `"*[!d]rivet*"`, where `[!d]` is any character except d. The starter config also leaves out `"origin_cube*"`, the helper cubes at the origin, because they can stick out below the wheels. |
 | `min_part_size_mm` | `6` | Parts smaller than this, in millimeters, are left out. |
 | `keep_detail` | none | Parts that are never simplified and never left out for being small, by name with `*` wildcards, for example `"*bumper*"` to keep the bumper numbers readable. A part that matches `exclude_names` is still left out. |
 
@@ -103,6 +103,8 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 
 **Check the total before you trust it.** Onshape exports a part with no material at almost no mass, so a battery can weigh 2 grams. `report.md` lists the largest ones. To fix a part your team drew, right-click it in its Part Studio, choose **Assign material**, and export again. For a part from a library, add its weight under `mass`.
 
+The cad2ascope page adds these groups up under **Robot numbers** after a build: the robot's mass, turning inertia and balance point, to copy into PathPlanner or Choreo, and each mechanism's numbers for WPILib's simulation classes. Procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) explains them.
+
 ## `cameras`
 
 Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the center of the front face of the lens. With `view_axis: z`, its Z arrow points out of the lens, which is where Onshape puts it, and cad2ascope works out which way is up. AdvantageScope and the generated Java always get WPILib's camera frame: +X out of the lens, +Z up.
@@ -133,7 +135,7 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | `java_package` | `frc.robot.generated` | The Java package of the generated code. |
 | `output` | the folder of `java_package`, under `src/main/java` | Where `RobotModel.java` goes. If the repo already has the file in `frc/robot/generated`, it stays there, and cad2ascope says how to move it. |
 | `test_output` | the folder of `java_package`, under `src/test/java` | Where its test goes, with the same rule. |
-| `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
+| `wpilib` | `2027` | The WPILib year of the robot code: `2027` or `2026`. Always write it: up to cad2ascope 0.8.0, leaving it out meant `2026`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
 **On the WPILib 2027 beta (checked 2026-12-28, in simulation):**
 - **Works:** the model, the sweep log and `cad2ascope drive` in AdvantageScope 2027, and the generated `RobotModel.java` and its test.
@@ -141,3 +143,23 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 - **Not tried yet:** a real robot, and AdvantageKit's log replay.
 
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.
+
+### Cameras in Systemcore's vision
+
+Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. For WPILib 2027, `RobotModel.CameraPoses` has them. Add Limelight's library, LimelightLib 2, to the robot project. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
+
+```java
+Limelight frontLeft = new Limelight(Limelight.SYSTEMCORE_USB0, RobotModel.CameraPoses.FRONT_LEFT);
+```
+
+For a camera on a mechanism, such as a turret, send the pose again every loop. `signals` is the same array that `componentPoses` takes:
+
+```java
+turretCamera.setCameraPoseRobotSpaceOverride(RobotModel.CameraPoses.turret(signals));
+```
+
+- A pose set in code replaces the one on Systemcore's camera page.
+- The CAD gives a starting value. Check it on the real robot, because mounts bend and get moved.
+- These lines match LimelightLib 2027.1.9, which is still a beta. Nobody has tried them on a real Systemcore yet.
+- With PhotonVision, use the transforms in `RobotModel.Cameras` instead.
+- `report.md` and the cad2ascope page list the same positions as six numbers, to type on Systemcore's camera page. Use the page or the code, not both.

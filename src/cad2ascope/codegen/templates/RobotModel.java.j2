@@ -116,6 +116,30 @@ public final class RobotModel {
 {% endfor %}
   }
 
+{% if camera_poses %}
+  /**
+   * The same cameras as poses in robot space, the form Limelight's library takes: Systemcore's built-in vision and
+   * Limelight cameras. X is forward, Y is left, Z is up, and +X is out of the lens.
+   */
+  public static final class CameraPoses {
+    private CameraPoses() {}
+{% for c in cams_fixed %}
+
+    /** {{ c.name }}: fixed to the robot. */
+    public static final Pose3d {{ c.const }} =
+        new Pose3d(Cameras.{{ c.const }}.getTranslation(), Cameras.{{ c.const }}.getRotation());
+{% endfor %}
+{% for c in cams_moving %}
+
+    /** {{ c.name }}: rides on {{ c.joint }}, so send its pose to the camera again every loop. */
+    public static Pose3d {{ c.method }}(double[] signals) {
+      Transform3d robotToCamera = Cameras.{{ c.method }}(signals);
+      return new Pose3d(robotToCamera.getTranslation(), robotToCamera.getRotation());
+    }
+{% endfor %}
+  }
+
+{% endif %}
   /** Robot-to-point transforms from the frame_ mate connectors. */
   public static final class Frames {
     private Frames() {}

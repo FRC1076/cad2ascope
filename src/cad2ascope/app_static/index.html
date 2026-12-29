@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cad2ascope: Onshape robot to AdvantageScope</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="static/icon.svg">
   <link rel="stylesheet" href="static/theme.css">
   <link rel="stylesheet" href="static/style.css">
 </head>
@@ -14,8 +14,7 @@
   <header class="cover">
     <nav aria-label="cad2 tools">
       <span aria-current="page">cad2ascope</span>
-      <a href="https://frc1076.github.io/cad2yaps/">cad2yaps</a>
-      <a href="https://frc1076.github.io/cad2mosim-mod/">cad2mosim-mod</a>
+      <a href="https://mosim.cad2tools.org">cad2mosim-mod</a>
     </nav>
     <div class="spread" id="cover">
       <div class="words">
@@ -180,6 +179,109 @@
         </div>
       </section>
 
+      <section class="step" id="numbers">
+        <div class="words">
+          <h2>Robot numbers</h2>
+          <p>Path planners need to know how heavy the robot is and how hard it is to turn. Copy these into <b>PathPlanner</b> or <b>Choreo</b>.</p>
+          <p>They come from your CAD, so they're a good start before the robot exists. Once you can drive it, measure them on the real robot.</p>
+        </div>
+        <div class="panel">
+          <div class="weight-row">
+            <label>Real weight, with bumpers and battery<input type="number" id="robot-weight" min="0" step="any" inputmode="decimal" placeholder="from the CAD"></label>
+            <label>Unit<select id="weight-unit"><option value="lb" selected>lb</option><option value="kg">kg</option></select></label>
+          </div>
+          <p class="small">No robot yet? Type the weight you're aiming for.</p>
+          <ul class="warnings" id="numbers-warnings"></ul>
+          <dl class="numbers" id="numbers-main"></dl>
+          <p id="numbers-status" role="status"></p>
+        </div>
+      </section>
+      <section class="whole" id="numbers-mechanisms">
+        <details>
+          <summary>Numbers for each mechanism</summary>
+          <p>For WPILib's simulation classes, such as <code>ElevatorSim</code> and <code>SingleJointedArmSim</code>. Each row counts everything the mechanism carries, with the robot posed as in the export. Gear ratios and motors aren't in the CAD, so those are still yours to add.</p>
+          <div class="table" id="numbers-table"></div>
+        </details>
+      </section>
+
+      <section class="step" id="reach">
+        <div class="words">
+          <h2>Reach and height</h2>
+          <p>FRC rules limit how far a robot can reach past its frame, and how tall it can get. This moves every mechanism through its limits and finds the farthest and the tallest your CAD allows.</p>
+          <p>The limits here start as the <b>2026 rules</b>. Change them when you have this season's manual.</p>
+          <p class="small">Mechanisms move together here, so your robot code may never go this far. The frame is what's behind the bumpers. Bumpers are left out if their part names have "bumper" in them. A size you type is centered on <code>ascope_origin</code>. Heights are measured from it too, so it belongs on the floor.</p>
+        </div>
+        <div class="panel">
+          <div class="size-row">
+            <label>Reach limit<input type="number" id="reach-limit" min="0" step="any" inputmode="decimal"></label>
+            <label>Height limit<input type="number" id="height-limit" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit<select id="reach-unit"><option value="in" selected>in</option><option value="cm">cm</option></select></label>
+          </div>
+          <div class="size-row three">
+            <label>Frame length<input type="number" id="frame-length" min="0" step="any" inputmode="decimal" placeholder="CAD"></label>
+            <label>Frame width<input type="number" id="frame-width" min="0" step="any" inputmode="decimal" placeholder="CAD"></label>
+            <label>Limit around it<input type="number" id="around-limit" min="0" step="any" inputmode="decimal"></label>
+          </div>
+          <ul class="warnings" id="reach-warnings"></ul>
+          <dl class="numbers" id="reach-main"></dl>
+          <p id="reach-status" role="status"></p>
+        </div>
+      </section>
+      <section class="whole" id="reach-pictures" hidden>
+        <div class="previews">
+          <figure id="reach-figure"><img id="reach-picture" alt=""><figcaption id="reach-caption"></figcaption></figure>
+          <figure><img id="height-picture" alt=""><figcaption id="height-caption"></figcaption></figure>
+        </div>
+      </section>
+
+      <section class="step" id="cameras" hidden>
+        <div class="words">
+          <h2>Check your cameras</h2>
+          <p>See which AprilTags each camera can see, and how much of the field your cameras cover. The link opens <b>frc-camera-pose</b> with your cameras where the CAD has them. It's a free page by Michael Grundvig, not part of cad2ascope.</p>
+          <p>It has the 2024 to 2026 fields. Changes you make there don't come back to your CAD.</p>
+          <p class="small">The link holds your cameras' names, positions and lenses, and the robot's size, but no CAD. Your browser doesn't send that part to the site when it opens the page. Anyone you give the link to can read it.</p>
+        </div>
+        <div class="panel">
+          <div class="size-row">
+            <label>Length, with bumpers<input type="number" id="robot-length" min="0" step="any" inputmode="decimal"></label>
+            <label>Width, with bumpers<input type="number" id="robot-width" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit<select id="size-unit"><option value="in" selected>in</option><option value="cm">cm</option></select></label>
+          </div>
+          <ul class="warnings" id="cameras-warnings"></ul>
+          <div class="actions"><a class="button main" id="cameras-link" target="_blank" rel="noopener noreferrer">Check my cameras</a></div>
+          <p id="cameras-status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="step" id="systemcore" hidden>
+        <div class="words">
+          <h2>Cameras for Systemcore</h2>
+          <p>Systemcore's built-in vision needs to know where each camera is on the robot. Copy a camera's code into your robot project, or type its numbers on Systemcore's camera page. Use one or the other, because code replaces the numbers you type there.</p>
+          <p>In the code, change the USB number to the port the camera is plugged into. The CAD doesn't know that. The code needs <b>LimelightLib 2</b>, Limelight's library for WPILib 2027.</p>
+          <p>These come from your CAD, so check them on the real robot. Nobody has tried them on a real Systemcore yet. For PhotonVision, you don't need this.</p>
+        </div>
+        <div class="panel">
+          <ul class="warnings" id="systemcore-warnings"></ul>
+          <div id="systemcore-cameras"></div>
+        </div>
+      </section>
+
+      <section class="step" id="elastic" hidden>
+        <div class="words">
+          <h2>Start a driver dashboard</h2>
+          <p>This makes a first layout for <b>Elastic</b>, a free dashboard for drivers. It has the field with your robot at its CAD size, and a gauge for each mechanism, set to its limits.</p>
+          <p>In Elastic, choose <b>File &gt; Open Layout</b>. That replaces the layout you have open, so save yours first.</p>
+          <p>A gauge shows nothing until your robot code sends its value. Paste the code into your robot project, and change the values on the right to your own. A mechanism's zero has to be the same in the code as in the CAD.</p>
+          <p class="small">The field picture is 2026's, because Elastic doesn't have 2027's yet. You can change it in the Field widget's properties.</p>
+        </div>
+        <div class="panel">
+          <ul class="warnings" id="elastic-warnings"></ul>
+          <p id="elastic-has"></p>
+          <div class="actions"><button type="button" class="main" id="elastic-download">Download the layout</button></div>
+          <div class="camera" id="elastic-code"></div>
+        </div>
+      </section>
+
       <section class="whole">
         <h2>Check each mechanism at its limits</h2>
         <div class="previews" id="previews"></div>
@@ -194,9 +296,10 @@
   </main>
 
   <footer class="foot">
-    <span>Your CAD stays on this computer. Nothing is uploaded, and no robot code is written.</span>
+    <span>Your CAD stays on this computer. It's never uploaded, and no robot code is written.</span>
     <span>cad2ascope <span id="version"></span>. <span id="footer-text">Close this tab and stop the app in its window when you are done.</span></span>
     <p>cad2ascope was built by FRC Team 1076 PiHi Samurai using <a href="https://claude.com/claude-code">Claude Code</a>. It is released under a <a href="https://github.com/FRC1076/cad2ascope/blob/main/LICENSE">BSD 3-Clause license</a>, and is free for any team to use. Please don't use cad2ascope if you're uncomfortable using tools built with AI assistance.</p>
+    <p>On cad2tools.org, we count visits, and totals such as how many builds finish. We never get your CAD, your file names or anything you type. <a href="https://cad2tools.org/privacy">What we count, and why</a>. <span id="counting" role="status"></span> <button type="button" class="text" id="counting-switch" hidden>Turn it off</button></p>
   </footer>
 
   <script src="static/mechanisms.js"></script>

@@ -116,6 +116,14 @@ onmessage = async (e) => {
       const res = call(web.sweep_log, msg.x, msg.y, msg.heading);
       res.data = readFile(web, msg.rel);
       postMessage({ id: msg.id, type: "done", ...res });
+    } else if (msg.cmd === "numbers") {
+      // Leave the argument out for "no weight typed", because Python does not see JavaScript's null as None.
+      const numbers = msg.robotMass === null ? call(web.numbers) : call(web.numbers, msg.robotMass);
+      postMessage({ id: msg.id, type: "done", numbers });
+    } else if (msg.cmd === "reach") {
+      postMessage({ id: msg.id, type: "done", reach: call(web.reach, msg.options) });
+    } else if (msg.cmd === "reach-picture") {
+      postMessage({ id: msg.id, type: "done", picture: call(web.reach_picture, msg.signals).picture });
     } else if (msg.cmd === "download") {
       const pair = web.download();
       const [name, data] = pair.toJs();

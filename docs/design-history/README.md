@@ -32,6 +32,11 @@ For current documentation, see [docs/README.md](../README.md).
 | [new-look-plan.md](new-look-plan.md) | The look the cad2 tools share, and the page's list of mechanisms. |
 | [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
+| [reach-plan.md](reach-plan.md) | How far the robot reaches past its frame and how tall it gets, on the page. |
+| [robot-numbers-plan.md](robot-numbers-plan.md) | Mass and inertia on the page, to copy into PathPlanner, Choreo and WPILib simulation. |
+| [elastic-plan.md](elastic-plan.md) | A first Elastic dashboard for the robot, and the code that fills it. |
+| [camera-link-plan.md](camera-link-plan.md) | A link that opens frc-camera-pose with the robot's cameras placed. |
+| [usage-totals-plan.md](usage-totals-plan.md) | Totals of how the web page gets used, and the switch that turns them off. |
 | [misplaced-parts-plan.md](misplaced-parts-plan.md) | A warning for subassemblies that the export puts in the wrong place. |
 | [part-weights-plan.md](part-weights-plan.md) | Weights for library parts, whose mass the export can lose. |
 | [moved-twice-plan.md](moved-twice-plan.md) | Putting back subassemblies that Onshape's export moves twice. |
@@ -39,3 +44,4 @@ For current documentation, see [docs/README.md](../README.md).
 | [camera-rule-plan.md](camera-rule-plan.md) | Camera connectors that need no turning, and warnings for cameras that point the wrong way. |
 | [ftc-plan.md](ftc-plan.md) | Support for FTC robots. |
 | [wpilib-2027-plan.md](wpilib-2027-plan.md) | WPILib 2027 and Systemcore: the field position measured from the center, and what else changes. |
+| [systemcore-cameras-plan.md](systemcore-cameras-plan.md) | Camera poses for Systemcore's built-in vision. |

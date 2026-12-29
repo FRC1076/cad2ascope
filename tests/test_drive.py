@@ -39,7 +39,7 @@ from cad2ascope.drive import (
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses
 from cad2ascope.sweep import FIELDS, Position
-from test_fixtures import FIXTURES
+from test_fixtures import FIXTURES, config_2026
 
 HAS_EXTRA = all(importlib.util.find_spec(m) for m in ("ntcore", "pygame"))
 needs_extra = pytest.mark.skipif(not HAS_EXTRA, reason="the drive extra is not installed (uv sync --extra drive)")
@@ -50,9 +50,7 @@ LENGTH, WIDTH, _ = FIELDS[2026]
 def folders(tmp_path_factory):
     out = tmp_path_factory.mktemp("assets")
     return {
-        name: build(
-            FIXTURES / f"{name}.zip", FIXTURES / name / "advantagescope.yaml", out, FIXTURES, sweep_log=None
-        ).folder
+        name: build(FIXTURES / f"{name}.zip", config_2026(name, out), out, FIXTURES, sweep_log=None).folder
         for name in ("coupled", "nested_chain", "prismatic")
     }
 
@@ -111,7 +109,7 @@ def test_right_stick_turns_at_360_degrees_per_second(folders):
 
 
 def test_small_stick_values_are_ignored():
-    assert deadband(0.05) == 0.0
+    assert deadband(0.05) == deadband(-0.09) == 0.0  # WPILib 2027 ignores a stick's first 10% too
     assert deadband(-1.3) == -1.0
     assert deadband(1.0) == 1.0
     assert 0 < deadband(0.5) < 0.5
@@ -439,3 +437,71 @@ def test_window_reads_the_keyboard_without_a_real_window(monkeypatch):
         assert w.frame(status) is None
     finally:
         w.close()
+
+
+class Pad:
+    """An SDL game controller with its sticks at these values."""
+
+    name = "test pad"
+
+    def __init__(self, axes):
+        self.axes = axes
+
+    def attached(self):
+        return True
+
+    def get_button(self, button):
+        return False
+
+    def get_axis(self, axis):
+        return self.axes.get(axis, 0)
+
+
+class Joystick:
+    """A gamepad SDL doesn't know, with its axes at these values."""
+
+    def __init__(self, *axes):
+        self.axes = axes
+
+    def get_name(self):
+        return "test joystick"
+
+    def get_numaxes(self):
+        return len(self.axes)
+
+    def get_axis(self, i):
+        return self.axes[i]
+
+    def get_numbuttons(self):
+        return 0
+
+    def get_numhats(self):
+        return 0
+
+
+@needs_extra
+def test_a_gamepad_that_has_sent_nothing_does_not_drive():
+    """Over Bluetooth on Linux, an Xbox controller's sticks read as fully pushed until its first report."""
+    import pygame as pg
+
+    from cad2ascope.drive import Inputs
+    from cad2ascope.drive_window import Window
+
+    def read(pad=None, joystick=None):
+        w, inp = object.__new__(Window), Inputs()
+        w.pad, w.joystick, w.held = pad, joystick, set()
+        w._gamepad(inp)
+        return w.no_input, (inp.drive_x, inp.drive_y, inp.turn)
+
+    lx, ly, rx, ry = (getattr(pg, f"CONTROLLER_AXIS_{a}") for a in ("LEFTX", "LEFTY", "RIGHTX", "RIGHTY"))
+    low = -32768
+    assert read(Pad({lx: low, ly: low, rx: low, ry: low})) == (True, (0, 0, 0))
+    assert read(joystick=Joystick(-1.0, -1.0, -1.0, -1.0)) == (True, (0, 0, 0))
+
+    # Real input still drives, also with one stick at an end, or both held far into the same corner.
+    assert read(Pad({})) == (False, (0, 0, 0))
+    assert read(Pad({ly: low})) == (False, (1, 0, 0))
+    assert read(Pad({lx: low, rx: low})) == (False, (0, 1, 1))
+    silent, moves = read(Pad(dict.fromkeys((lx, ly, rx, ry), -29000)))
+    assert not silent and min(moves) > 0.8
+    assert read(joystick=Joystick(-1.0, -1.0)) == (False, (1, 1, 0))  # a D-pad that reports as two axes

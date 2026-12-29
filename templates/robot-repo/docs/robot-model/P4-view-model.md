@@ -44,6 +44,8 @@ The sweep log moves every mechanism on a fixed script. To drive the robot around
 
 It needs the `drive` extra, which a mentor installs once per computer. On Linux it needs Ubuntu 22.04 or newer.
 
+**WPILib 2027 needs a newer computer than cad2ascope does:** 64-bit Windows 11, macOS 15 or newer, or Ubuntu 26.04 ([WPILib's release notes](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta), checked 2026-12-28). You need WPILib to write and simulate robot code, but not to drive the model.
+
 1. Start it on the built robot folder, with your robot's folder name:
    ```
    uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.8.0" cad2ascope drive assets/advantagescope/Robot_1234_2027

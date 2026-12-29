@@ -165,6 +165,18 @@
       return { position: res.position, warnings: res.warnings, notes: res.notes };
     },
 
+    async numbers(job, robotMass) {
+      return (await send("numbers", { robotMass })).numbers;
+    },
+
+    async reach(job, options) {
+      return (await send("reach", { options: JSON.stringify(options) })).reach;
+    },
+
+    async reachPicture(job, signals) {
+      return (await send("reach-picture", { signals: JSON.stringify(signals) })).picture;
+    },
+
     async download() {
       const res = await send("download");
       const u = URL.createObjectURL(new Blob([res.data], { type: "application/zip" }));

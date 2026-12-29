@@ -14,7 +14,7 @@ By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/doc
 
 All three ways start from the same file: an Onshape export. To make one, right-click the assembly tab in Onshape, choose **Export**, and pick **URDF** with **GLTF** meshes at **Coarse** resolution. Onshape downloads a zip file.
 
-1. **In a web browser, with nothing to install.** Open **https://cad2ascope.pages.dev** (a copy is at https://frc1076.github.io/cad2ascope). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+1. **In a web browser, with nothing to install.** Open **https://ascope.cad2tools.org** (a copy is at https://cad2ascope.pages.dev). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
 
    ![The result of a build on the cad2ascope page: the robot on a turntable, the zero-pose check, the warnings, and the Download the model (zip) button.](templates/robot-repo/docs/robot-model/images/p6-result.jpg)
 
@@ -26,7 +26,7 @@ All three ways start from the same file: an Onshape export. To make one, right-c
 From one Onshape export and a short settings file, `cad/advantagescope.yaml`, cad2ascope makes these files:
 
 - `assets/advantagescope/Robot_<name>/`: the model files `model.glb`, `model_0.glb`, `model_1.glb` and so on, and `config.json`. AdvantageScope loads this folder. Each moving part is in the correct place when every mechanism is at zero. cad2ascope simplifies the 3D shapes so that the model loads quickly. On 1076's robots, a model has about 300,000 triangles and is 13 to 15 MB.
-- `RobotModel.java`: a `Signal` enum, a `componentPoses(double[] signals)` method, and `Cameras` and `Frames` transforms for PhotonVision. All of the numbers come from the CAD. The method handles a mechanism that rides on another mechanism, such as a hood on a turret. The code needs only WPILib geometry, not a logging library.
+- `RobotModel.java`: a `Signal` enum, a `componentPoses(double[] signals)` method, and `Cameras` and `Frames` transforms for PhotonVision. For WPILib 2027, it also has `CameraPoses` for Systemcore's built-in vision. All of the numbers come from the CAD. The method handles a mechanism that rides on another mechanism, such as a hood on a turret. The code needs only WPILib geometry, not a logging library.
 - `RobotModelTest.java`, so that `./gradlew test` finds a model that is out of date or broken.
 - `RobotVisualizer.java` and `SweepRobotModel.java`. cad2ascope writes these once, and then your team owns them.
 - `report.md` and preview images. The report lists warnings, sizes, and how far each camera moved. It is ready to use as a pull request description.
@@ -69,6 +69,8 @@ uvx --from "cad2ascope[drive] @ git+https://github.com/FRC1076/cad2ascope@v0.8.0
 ```
 Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
 
+**WPILib 2027 needs a newer computer than cad2ascope does:** 64-bit Windows 11, macOS 15 or newer, or Ubuntu 26.04 ([WPILib's release notes](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta), checked 2026-12-28). You need WPILib to write and simulate robot code, but not to use cad2ascope.
+
 The command opens a small drive window. It shows whether AdvantageScope is connected, which gamepad it found, the picked mechanism and where the robot is, and it lists the controls.
 
 ![The drive window for Elevator Robot. AdvantageScope is connected, no gamepad is plugged in so the keyboard is used, the elevator is picked at 0.650 m, and the controls are listed for the gamepad and the keyboard.](templates/robot-repo/docs/robot-model/images/p4-drive-window.png)
@@ -105,7 +107,7 @@ To see the options of a command, run `cad2ascope <command> --help`. An error sto
 
 ## Status
 
-cad2ascope is tested on small made-up robots and on real exports of FRC Team 1076's 2025 and 2026 robots. The next step is for Team 1076 to try it with students on those robots. cad2ascope supports robot code on WPILib 2026 or 2027 (`codegen.wpilib`), and FRC and FTC robots. On the WPILib 2027 beta, logging with AdvantageKit needs its version `27.0.0-beta-1` or newer ([what works today](docs/config.md#codegen)). Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time. To report a problem, open an issue on [GitHub](https://github.com/FRC1076/cad2ascope/issues).
+cad2ascope is tested on small made-up robots and on real exports of FRC Team 1076's 2025 and 2026 robots. The next step is for Team 1076 to try it with students on those robots. cad2ascope supports robot code on WPILib 2027, and on 2026 with `wpilib: 2026` under `codegen`, and FRC and FTC robots. On the WPILib 2027 beta, logging with AdvantageKit needs its version `27.0.0-beta-1` or newer ([what works today](docs/config.md#codegen)). Robot repos should install a release tag, as the commands above do, and not `main`, which can change at any time. To report a problem, open an issue on [GitHub](https://github.com/FRC1076/cad2ascope/issues).
 
 ## Development
 

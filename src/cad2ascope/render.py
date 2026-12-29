@@ -361,6 +361,16 @@ def _turntable(points: np.ndarray) -> list[Mesh]:
     return out
 
 
+def draw_pose(folder: Path, signals: list[float], width: int = 960, height: int = 720) -> bytes:
+    """A PNG of a built robot folder with its signals at these values, in the robot code's units."""
+    config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    zeroed = [from_config(c["zeroedRotations"], c["zeroedPosition"]) for c in config["components"]]
+    comps = [load_glb(folder / c["file"]) for c in manifest["components"]]
+    poses = [p @ z for p, z in zip(component_poses(manifest, signals), zeroed, strict=True)]
+    return png_bytes(render(_placed(load_glb(folder / "model.glb"), comps, poses), width, height))
+
+
 def render_folder(
     folder: Path,
     out_dir: Path,

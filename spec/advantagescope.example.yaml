@@ -28,7 +28,7 @@ joints:                             # only listed j_ mates become components
 
 mesh:
   triangle_budget: 300000
-  exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "rivet*", "*[!d]rivet*", "*bhcs*", "*shcs*", "*fhcs*"]
+  exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "rivet*", "*[!d]rivet*", "*bhcs*", "*shcs*", "*fhcs*", "origin_cube*"]
   min_part_size_mm: 6
   keep_detail: ["*bumper*"]         # adds NOSIMPLIFY to these mesh names
 
@@ -51,4 +51,4 @@ codegen:
   java_package: frc.robot.generated
   output: src/main/java/frc/robot/generated/RobotModel.java
   test_output: src/test/java/frc/robot/generated/RobotModelTest.java
-  wpilib: 2026              # WPILib year of the robot code: 2026, or 2027 (packages renamed to org.wpilib)
+  wpilib: 2027              # WPILib year of the robot code: 2027, or 2026 for older robot code

@@ -23,7 +23,7 @@ from cad2ascope.errors import CadError
 from cad2ascope.export import load_export
 from cad2ascope.inspect_cmd import init_text
 from cad2ascope.render import render_folder
-from cad2ascope.sweep import BLUE_CORNER_NOTE
+from cad2ascope.sweep import CENTERED_NOTE
 from test_fixtures import FIXTURES, INDEX
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,7 +48,7 @@ def test_check_matches_build_and_render(work, tmp_path):
     assert "error" not in job, job
     assert job["zero_check_pixels"] == 0 and job["robot_folder"] == "advantagescope/Robot_coupled"
     assert job["sweep_log"] == "previews/sweep.wpilog" and job["config_file"] == "advantagescope.yaml"
-    assert not job["starter"] and job["notes"] == [BLUE_CORNER_NOTE, web.VIEW_ONLY]
+    assert not job["starter"] and job["notes"][0] == CENTERED_NOTE and job["notes"][-1] == web.VIEW_ONLY
 
     ref = tmp_path / "ref"
     result = build(
@@ -344,7 +344,16 @@ def test_site_check_page_uses_the_pyodide_engine(tmp_path):
     _build_web().check_page(tmp_path, {"commit": "abc1234"})
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "engine-local.js" not in html and '<script src="static/engine-pyodide.js"></script>' in html
-    for name in ("app.js", "mechanisms.js", "theme.css", "style.css", "cover.svg", "engine-pyodide.js", "worker.js"):
+    for name in (
+        "app.js",
+        "mechanisms.js",
+        "theme.css",
+        "style.css",
+        "cover.svg",
+        "icon.svg",
+        "engine-pyodide.js",
+        "worker.js",
+    ):
         assert (tmp_path / "static" / name).is_file(), name
     for name in re.findall(r'(?:src|href)="(static/[^"]+)"', html):
         assert (tmp_path / name).is_file(), name

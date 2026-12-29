@@ -66,6 +66,22 @@
       body: JSON.stringify({ job: job.id, x, y, heading }),
     }),
 
+    // The robot's mass and inertia, at its real mass in kg, or the CAD's when null (robot_numbers.py).
+    numbers: (job, robotMass) => call("/api/numbers", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job: job.id, robot_mass: robotMass }),
+    }),
+
+    // How far the robot reaches and how tall it gets (reach.py). `options` are in meters.
+    reach: (job, options) => call("/api/reach", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id, options }),
+    }),
+
+    // A picture of the robot with its signals at these values, as a data URL.
+    reachPicture: async (job, signals) => (await call("/api/reach-picture", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id, signals }),
+    })).picture,
+
     // Starts `cad2ascope drive` on the check's model at (x, y) meters, heading degrees, recording if asked.
     // drive, stopDrive and driveStatus resolve to { running, job, record, error }.
     drive: (job, x, y, heading, record) => call("/api/drive", {

@@ -13,6 +13,9 @@
   let checkedMode = "";
   let info = {};
   let robots = [];
+  // The web page's counter (web/static/count.js). `cad2ascope app` doesn't have it, and counts nothing.
+  const count = (what, ...about) => window.cad2Count && window.cad2Count[what](...about);
+  let sampleFile = null;
 
   // ---------------------------------------------------------------------------------------------- choices
   function configMode() {
@@ -41,6 +44,7 @@
     $("sample").disabled = true;
     try {
       const sample = await engine.sample();
+      sampleFile = sample.file;
       setZip(sample.file);
       configText = sample.configText;
       $("config-picked").textContent = `Config: ${sample.configName}, from the sample`;
@@ -64,6 +68,7 @@
   function setZip(f) {
     if (!f) return;
     zipFile = f;
+    count("file");
     $("drop-text").textContent = `${f.name}, ${Math.max(0.1, f.size / 1e6).toFixed(1)} MB`;
     $("drop").classList.add("has-file");
     updateButton();
@@ -95,9 +100,11 @@
       if (list.show(found) && $("robot-name").value === nameBefore) $("robot-name").value = "";
       nameBefore = $("robot-name").value;
       listed = true;
+      count("listed");
     } catch (e) {
       if (listedZip !== zip) return;
       listProblem = e.message;
+      count("unreadable", e.message);
     }
     showMechanisms();
   }
@@ -145,6 +152,8 @@
     $("inputs").inert = true;
     $("progress").hidden = false;
     $("progress").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const built = zipFile;
+    count("started", built === sampleFile);
     try {
       const mode = configMode();
       const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), wpilib: Number($("season").value), robot: robots[Number($("robot-list").value)] };
@@ -154,7 +163,9 @@
       }, options);
       checkedMode = mode;
       showResult(job);
+      count("finished", built === sampleFile, job.seconds, built.size, mode === "starter" ? options.wpilib : 0);
     } catch (err) {
+      count("failed", err.message);
       $("check").hidden = false;
       $("error-text").textContent = err.message;
       $("error").hidden = false;
@@ -192,6 +203,13 @@
     $("config-out").hidden = $("config-link").hidden = !madeConfig;
     if (madeConfig) $("config-link").href = job.url(job.config_file);
     showSweep(job);
+    $("robot-weight").value = ""; // the last robot's weight is not this one's
+    showNumbers();
+    resetReach();
+    $("robot-length").value = $("robot-width").value = "";
+    showCameras();
+    showSystemcore();
+    showElastic();
     $("previews").replaceChildren(...job.previews.map((p) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
@@ -261,6 +279,274 @@
     $("sweep-link").click();
   });
 
+  // ---------------------------------------------------------------------------------------------- robot numbers
+  // Mass and inertia to copy into other tools (docs/design-history/robot-numbers-plan.md).
+  const POUND = 0.45359237; // kg
+  let numbersAsked = 0;
+
+  function element(tag, text, ...children) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    el.append(...children);
+    return el;
+  }
+
+  function copyButton(value, what, use) {
+    const b = element("button", "Copy");
+    b.type = "button";
+    b.setAttribute("aria-label", `Copy the ${what}`);
+    b.addEventListener("click", async () => {
+      if (use) count("used", use);
+      try {
+        await navigator.clipboard.writeText(value);
+        b.textContent = "Copied";
+        setTimeout(() => (b.textContent = "Copy"), 1500);
+      } catch (e) { /* clipboard blocked: the number is still selectable */ }
+    });
+    return b;
+  }
+
+  async function showNumbers() {
+    const job = lastJob;
+    const asked = ++numbersAsked; // only the newest answer is shown
+    const box = $("robot-weight");
+    $("numbers-status").textContent = "";
+    // A number box gives "" for text it can't read, so ask the box whether something is wrong with it.
+    const typed = box.value.trim();
+    try {
+      if (box.validity.badInput) throw new Error("The robot's weight must be a number above 0.");
+      const kg = typed === "" ? null : Number(typed) * ($("weight-unit").value === "lb" ? POUND : 1);
+      const n = await engine.numbers(job, kg);
+      if (asked === numbersAsked) fillNumbers(n);
+    } catch (e) {
+      if (asked !== numbersAsked) return;
+      // Old numbers next to a new weight would be wrong, so take them away.
+      $("numbers-main").replaceChildren();
+      $("numbers-warnings").replaceChildren();
+      $("numbers-mechanisms").hidden = true;
+      $("numbers-status").textContent = e.message;
+    }
+  }
+
+  function fillNumbers(n) {
+    const mass = n.mass_kg.toFixed(2);
+    const inertia = n.inertia.toFixed(3);
+    const [low, high] = n.inertia_range;
+    const cm = (v) => Math.abs(v * 100).toFixed(1);
+    const side = (v, plus, minus) => (Math.abs(v) < 0.0005 ? "" : `${cm(v)} cm ${v > 0 ? plus : minus}`);
+    const [x, y, z] = n.center_of_mass;
+    const off = [side(x, "forward", "back"), side(y, "left", "right")].filter(Boolean).join(" and ");
+    const moves = high - low >= 0.0005 ? `${low.toFixed(3)} to ${high.toFixed(3)} as each mechanism moves on its own` : "";
+    const rows = [
+      ["Mass", `${mass} kg`, `${(n.mass_kg / POUND).toFixed(1)} lb`, copyButton(mass, "mass", "copy-number")],
+      ["Turning inertia (MOI)", `${inertia} kg·m²`, moves, copyButton(inertia, "turning inertia", "copy-number")],
+      ["Balance point", `${cm(z)} cm up`, off ? `${off} of the robot's center` : "at the robot's center", ""],
+    ];
+    $("numbers-main").replaceChildren(...rows.map(([name, value, more, copy]) => {
+      const dd = element("dd", "", element("b", value));
+      if (more) dd.append(element("small", more));
+      return element("div", "", element("dt", name), dd, copy);
+    }));
+    $("numbers-warnings").replaceChildren(...n.warnings.map((w) => element("li", w)));
+
+    const deg = (rad) => `${((rad * 180) / Math.PI).toFixed(1)}°`;
+    const travel = (m) => (m.travel ? m.travel.map((v) => (m.slides ? `${v.toFixed(3)} m` : deg(v))).join(" to ") : "no limits in the CAD");
+    const table = element("table", "",
+      element("thead", "", element("tr", "", ...["Mechanism", "Moving mass", "Travel, 0 as exported", "Pivot to balance point", "Inertia about the pivot"].map((t) => element("th", t)))),
+      element("tbody", "", ...n.mechanisms.map((m) => {
+        const name = element("th", "", element("code", m.joint));
+        name.scope = "row";
+        const none = m.slides ? "it slides" : "no weight";
+        return element("tr", "", name, ...[
+          `${m.mass_kg.toFixed(3)} kg`, travel(m),
+          m.pivot_distance_m === null ? none : `${m.pivot_distance_m.toFixed(3)} m`,
+          m.pivot_inertia === null ? none : `${m.pivot_inertia.toPrecision(3)} kg·m²`,
+        ].map((t) => element("td", t)));
+      })));
+    $("numbers-table").replaceChildren(table);
+    $("numbers-mechanisms").hidden = !n.mechanisms.length;
+  }
+  $("robot-weight").addEventListener("change", showNumbers);
+  $("weight-unit").addEventListener("change", () => $("robot-weight").value && showNumbers());
+
+  // ---------------------------------------------------------------------------------------------- reach and height
+  // How far the mechanisms go past the frame, and how tall they get (docs/design-history/reach-plan.md).
+  const LIMITS_2026 = { "reach-limit": 12, "height-limit": 30, "around-limit": 110 }; // inches: rules R105, R107, R104
+  const REACH_BOXES = { "reach-limit": "max_reach", "height-limit": "max_height", "around-limit": "max_perimeter", "frame-length": "length", "frame-width": "width" };
+  const UNIT = { in: 0.0254, cm: 0.01 }; // meters
+  let reachAsked = 0;
+  let reachUnit = "in"; // the unit the boxes are in now
+  let drawn = {}; // this robot's pictures, by the position they show
+
+  function resetReach() {
+    $("reach-unit").value = reachUnit = "in";
+    Object.keys(REACH_BOXES).forEach((id) => ($(id).value = LIMITS_2026[id] || ""));
+    drawn = {};
+    ["reach", "height"].forEach((what) => delete $(`${what}-picture`).dataset.position);
+    $("reach-pictures").hidden = true;
+    showReach(true);
+  }
+
+  async function showReach(first) {
+    const job = lastJob;
+    const asked = ++reachAsked; // only the newest answer is shown
+    $("reach-status").textContent = "";
+    try {
+      const options = {};
+      for (const [id, key] of Object.entries(REACH_BOXES)) {
+        const box = $(id);
+        if (box.validity.badInput) throw new Error("The sizes and limits must be numbers above 0.");
+        if (box.value.trim() !== "") options[key] = Number(box.value) * UNIT[reachUnit];
+      }
+      if ("length" in options !== "width" in options) throw new Error("Type both the frame's length and its width, or leave both empty to use the CAD's.");
+      const r = await engine.reach(job, options);
+      if (asked !== reachAsked) return;
+      if (first === true && r.ftc) { // the limits are FRC's
+        Object.keys(LIMITS_2026).forEach((id) => ($(id).value = ""));
+        await showReach();
+        return;
+      }
+      fillReach(r);
+      const inside = r.reach.distance < 0.0005; // a robot that stays inside its frame needs one picture
+      $("reach-figure").hidden = inside;
+      // A picture can take several seconds, so draw each position once and say that it's coming.
+      for (const [what, words] of inside ? [["height", "tallest"]] : [["reach", "farthest"], ["height", "tallest"]]) {
+        const key = JSON.stringify(r[what].signals);
+        const picture = $(`${what}-picture`);
+        if (picture.dataset.position !== key) {
+          if (!drawn[key]) {
+            $("reach-pictures").hidden = true; // the old picture doesn't match the new words
+            $("reach-status").textContent = "Drawing the pictures";
+            const made = await engine.reachPicture(job, r[what].signals);
+            if (asked !== reachAsked) return;
+            drawn[key] = made;
+          }
+          picture.src = drawn[key];
+          picture.alt = `The robot at its ${words}`;
+          picture.dataset.position = key;
+        }
+      }
+      $("reach-status").textContent = "";
+      $("reach-pictures").hidden = false;
+    } catch (e) {
+      if (asked !== reachAsked) return;
+      // Old results next to new limits would be wrong, so take them away.
+      $("reach-main").replaceChildren();
+      $("reach-warnings").replaceChildren();
+      $("reach-pictures").hidden = true;
+      $("reach-status").textContent = e.message;
+    }
+  }
+
+  function fillReach(r) {
+    const size = (m) => `${(m / UNIT[reachUnit]).toFixed(1)} ${reachUnit}`;
+    const at = (value) => (value.slides ? `${value.value.toFixed(3)} m` : `${((value.value * 180) / Math.PI).toFixed(1)}°`);
+    const where = (p) => (p.moved.length ? `with ${p.moved.map((v) => `${v.signal} at ${at(v)}`).join(", ")}` : "in the position you exported");
+    const limit = (ok, id) => (ok === null ? "" : `${ok ? "Within" : "Over"} the ${Number($(id).value)} ${reachUnit} limit`);
+    const sides = Object.entries(r.sides).filter(([, far]) => far >= 0.0005).map(([name, far]) => `${name} ${size(far)}`);
+    const past = (m) => (m < 0.0005 ? "Inside the frame" : `${size(m)} past the frame`);
+    const none = r.reach.distance < 0.0005;
+    const rows = [
+      ["Farthest reach", past(r.reach.distance), limit(r.reach.ok, "reach-limit"), r.reach.ok, none ? "" : where(r.reach), sides.length ? `Farthest on each side: ${sides.join(", ")}` : ""],
+      ["Tallest", size(r.height.distance), limit(r.height.ok, "height-limit"), r.height.ok, where(r.height)],
+      ["As exported", `${size(r.start.height)} tall`, `${past(r.start.reach)}${r.start.reach_ok || r.ftc ? "" : ". The 2026 rules want the robot inside its frame at the start of a match"}`, r.start.reach_ok || r.ftc,
+        r.start.height_ok === false ? "Over the height limit" : ""],
+      [r.frame.typed ? "Frame, as typed" : "Frame, from the CAD", `${size(r.frame.length)} × ${size(r.frame.width)}`, `${size(r.frame.around)} around. ${limit(r.frame.ok, "around-limit")}`, r.frame.ok],
+    ];
+    $("reach-main").replaceChildren(...rows.map(([name, value, verdict, ok, ...more]) => {
+      const dd = element("dd", "", element("b", value));
+      if (verdict) {
+        const line = element("small", verdict);
+        if (ok === false) line.className = "over";
+        dd.append(line);
+      }
+      dd.append(...more.filter(Boolean).map((t) => element("small", t)));
+      return element("div", "", element("dt", name), dd);
+    }));
+    $("reach-warnings").replaceChildren(...r.warnings.map((w) => element("li", w)));
+    $("reach-caption").textContent = `Farthest: ${past(r.reach.distance)}, ${where(r.reach)}`;
+    $("height-caption").textContent = `Tallest: ${size(r.height.distance)}, ${where(r.height)}`;
+  }
+  Object.keys(REACH_BOXES).forEach((id) => $(id).addEventListener("change", showReach));
+  $("reach-unit").addEventListener("change", () => {
+    const unit = $("reach-unit").value;
+    Object.keys(REACH_BOXES).forEach((id) => {
+      if ($(id).value !== "") $(id).value = String(Number(((Number($(id).value) * UNIT[reachUnit]) / UNIT[unit]).toFixed(2)));
+    });
+    reachUnit = unit;
+    showReach();
+  });
+
+  // ---------------------------------------------------------------------------------------------- cameras
+  // A link that opens frc-camera-pose with the robot's cameras placed (docs/design-history/camera-link-plan.md). Its
+  // setup goes after the #, which browsers don't send to the server.
+  const CAMERA_POSE = "https://mikegrundvig.github.io/frc-camera-pose/";
+  const SIZE = { in: { meters: 0.0254, normal: 35.5 }, cm: { meters: 0.01, normal: 90 } };
+
+  function showCameras() {
+    const found = lastJob.camera_link;
+    $("cameras").hidden = !(found && found.cameras.length);
+    if ($("cameras").hidden) return;
+    $("cameras-warnings").replaceChildren(...found.warnings.map((w) => element("li", w)));
+    const { meters, normal } = SIZE[$("size-unit").value];
+    const robot = {};
+    let problem = "";
+    for (const [key, id] of [["lengthMeters", "robot-length"], ["widthMeters", "robot-width"]]) {
+      const box = $(id);
+      box.placeholder = String(normal);
+      const size = box.value.trim() === "" ? normal * meters : Number(box.value) * meters;
+      // frc-camera-pose takes 10 to 60 inches, and changes any other size without saying so.
+      if (box.validity.badInput || !(size >= 0.254 && size <= 1.524)) problem = "The length and width must be between 10 and 60 inches (25.4 and 152.4 cm).";
+      robot[key] = Number(size.toFixed(4));
+    }
+    const link = $("cameras-link");
+    if (problem) link.removeAttribute("href");
+    else link.href = `${CAMERA_POSE}#${encodeURIComponent(JSON.stringify({ robot, cameras: found.cameras }))}`;
+    $("cameras-status").textContent = problem;
+  }
+  ["robot-length", "robot-width"].forEach((id) => $(id).addEventListener("input", showCameras));
+  $("size-unit").addEventListener("change", showCameras);
+
+  // ---------------------------------------------------------------------------------------------- systemcore
+  // Each camera's place on the robot for Systemcore's vision (docs/design-history/systemcore-cameras-plan.md).
+  function showSystemcore() {
+    const found = lastJob.systemcore;
+    $("systemcore").hidden = !(found && found.cameras.length);
+    if ($("systemcore").hidden) return;
+    $("systemcore-warnings").replaceChildren(...found.warnings.map((w) => element("li", w)));
+    const row = (names, values) => names.map((n, i) => element("div", "", element("dt", n), element("dd", String(values[i]))));
+    $("systemcore-cameras").replaceChildren(...found.cameras.map((c) => {
+      const numbers = element("dl", "", ...row(["Forward, m", "Left, m", "Up, m"], c.position), ...row(["Roll, °", "Pitch, °", "Yaw, °"], c.angles));
+      numbers.className = "six";
+      const card = element("div", "", element("h3", c.name), element("p", c.words), numbers);
+      card.className = "camera";
+      if (c.code) card.append(element("pre", "", element("code", c.code)), copyButton(c.code, `code for ${c.name}`, "copy-camera"));
+      return card;
+    }));
+  }
+
+  // ---------------------------------------------------------------------------------------------- elastic
+  // A first layout for the Elastic dashboard, and the code that fills it (docs/design-history/elastic-plan.md).
+  function showElastic() {
+    const made = lastJob.elastic;
+    $("elastic").hidden = !(made && made.layout);
+    if ($("elastic").hidden) return;
+    $("elastic-warnings").replaceChildren(...made.warnings.map((w) => element("li", w)));
+    const travel = (g) => (g.slides ? `${g.min} to ${g.max} m` : `${g.min}° to ${g.max}°`);
+    const gauges = made.gauges.map((g) => `${g.name} (${travel(g)})`);
+    const robot = made.size ? `Robot: ${made.size[0]} × ${made.size[1]} m, without bumpers. ` : "";
+    $("elastic-has").textContent = `${robot}${gauges.length ? `Gauges: ${gauges.join(", ")}.` : "No gauges."}`;
+    $("elastic-code").replaceChildren(element("pre", "", element("code", made.code)), copyButton(made.code, "robot code for the dashboard"));
+  }
+  $("elastic-download").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([lastJob.elastic.layout], { type: "application/json" }));
+    const a = element("a");
+    a.href = url;
+    a.download = lastJob.elastic.file;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+
   // ---------------------------------------------------------------------------------------------- drive
   // The Drive button starts `cad2ascope drive` in its own window; the app allows one drive at a time.
   let canDrive = false;
@@ -325,6 +611,7 @@
     try {
       if (pending) await pending;
       const name = await engine.download(lastJob);
+      count("used", "model");
       $("download-status").textContent = `Saved ${name} to your downloads.`;
     } catch (e) {
       $("download-status").textContent = e.message;
@@ -377,6 +664,13 @@
     }
     return out.join("\n");
   }
+
+  // ---------------------------------------------------------------------------------------------- links
+  $("config-link").addEventListener("click", () => count("used", "config"));
+  $("sweep-link").addEventListener("click", () => pending || count("used", "log")); // it clicks itself again when it waited
+  $("cameras-link").addEventListener("click", () => $("cameras-link").href && count("used", "camera-link"));
+  document.querySelectorAll('a[href*="/docs/robot-model/"]').forEach((a) => a.addEventListener("click", () => count("used", "guide")));
+  document.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => count("used", "other-tool")));
 
   // ---------------------------------------------------------------------------------------------- start
   engine.info().then((got) => {

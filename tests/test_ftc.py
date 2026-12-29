@@ -25,6 +25,7 @@ FIXTURE = "prismatic"
 
 def _config(out: Path, ftc: bool | None) -> Path:
     cfg = yaml.safe_load((FIXTURES / FIXTURE / "advantagescope.yaml").read_text(encoding="utf-8"))
+    cfg["codegen"] = {**(cfg.get("codegen") or {}), "wpilib": 2026}  # so the FRC robot stands in 2026 coordinates
     if ftc is not None:
         cfg["robot"]["ftc"] = ftc
     path = out / f"config-{ftc}.yaml"

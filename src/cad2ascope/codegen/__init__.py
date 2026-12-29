@@ -333,6 +333,8 @@ def generate(
         "num": num,
         "cams_fixed": cams_fixed,
         "cams_moving": cams_moving,
+        # Limelight's library for Systemcore takes Pose3d and needs WPILib 2027 (docs/design-history/systemcore-cameras-plan.md)
+        "camera_poses": cfg.codegen.wpilib >= 2027 and bool(cameras),
         "frames_fixed": frames_fixed,
         "frames_moving": frames_moving,
         "samples": [[num(v) for v in row] for row in samples],
@@ -369,7 +371,7 @@ def visualizer_package(java_package: str) -> str:
     return f"{head}.visualization"
 
 
-def robot_code_templates(java_package: str, wpilib: int = 2026) -> dict[str, str]:
+def robot_code_templates(java_package: str, wpilib: int) -> dict[str, str]:
     """RobotVisualizer.java and SweepRobotModel.java (written once; the team owns them after that)."""
     ctx = {"package": java_package, "visualizer_package": visualizer_package(java_package), **_wpilib_ctx(wpilib)}
     env = _env()
@@ -418,9 +420,18 @@ def output_paths(codegen, repo_root: Path) -> tuple[Path, Path, list[str]]:
     return paths[0], paths[1], warnings
 
 
+def year_warning(wpilib: int) -> str:
+    return (
+        f"The config doesn't name a WPILib year, so cad2ascope wrote Java for WPILib {wpilib}. Add 'wpilib: {wpilib}' under "
+        "codegen, or 'wpilib: 2026' if the robot code still uses WPILib 2026. (Up to cad2ascope 0.8.0, no year meant 2026.)"
+    )
+
+
 def write(java: str, test: str, cfg, repo_root: Path) -> Written:
     """Write the generated files (always) and the hand-owned templates (only if missing)."""
     out_java, out_test, warnings = output_paths(cfg.codegen, repo_root)
+    if not cfg.codegen.wpilib_named and not cfg.robot.ftc:
+        warnings = [*warnings, year_warning(cfg.codegen.wpilib)]
     for path, text in ((out_java, java), (out_test, test)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")

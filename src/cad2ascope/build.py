@@ -19,6 +19,7 @@ from cad2ascope.grouping import Model, build_model, check_names
 from cad2ascope.mass import GroupMass, group_masses, set_masses
 from cad2ascope.meshes import glb_bytes, heights_in_frame, place_groups
 from cad2ascope.moved_twice import repair_moved_twice
+from cad2ascope.reach import Shape, robot_shape
 from cad2ascope.reduce import MeshStats, reduce_groups
 from cad2ascope.report import load_baseline
 from cad2ascope.report import render as render_report
@@ -40,6 +41,7 @@ class BuildResult:
     sweep_log: Path | None = None  # where the sweep log went (docs/design-history/sweep-log-plan.md)
     sweep: SweepLog | None = None
     masses: list[GroupMass] = field(default_factory=list)  # the base's, then each component's
+    shape: Shape | None = None  # the corners of the robot's parts, for the page's reach check (reach.py)
 
     @property
     def warnings(self) -> list[str]:
@@ -95,6 +97,7 @@ def build(
         groups = place_groups(model, export)
         weights = set_masses(config.mass)
         masses = group_masses(model, export, weights)
+        shape = robot_shape(groups, config.robot.ftc)
         step("Reducing the meshes")
         reduced, stats = reduce_groups(groups, config.mesh, model.warnings)
         step("Writing the model files")
@@ -133,7 +136,9 @@ def build(
     (folder / "report.md").write_text(
         render_report(json.loads(json.dumps(manifest)), previous, baseline), encoding="utf-8", newline="\n"
     )
-    result = BuildResult(folder, model, cameras, frames, sizes, stats, export_path.name, sha, masses=masses)
+    result = BuildResult(
+        folder, model, cameras, frames, sizes, stats, export_path.name, sha, masses=masses, shape=shape
+    )
     if sweep_log is not None:
         step("Writing the sweep log")
         result.sweep = write_sweep_log(json.loads(json.dumps(manifest)), sweep_log)

@@ -205,6 +205,7 @@
     showSweep(job);
     $("robot-weight").value = ""; // the last robot's weight is not this one's
     showNumbers();
+    resetReach();
     $("robot-length").value = $("robot-width").value = "";
     showCameras();
     showSystemcore();
@@ -366,6 +367,114 @@
   }
   $("robot-weight").addEventListener("change", showNumbers);
   $("weight-unit").addEventListener("change", () => $("robot-weight").value && showNumbers());
+
+  // ---------------------------------------------------------------------------------------------- reach and height
+  // How far the mechanisms go past the frame, and how tall they get (docs/design-history/reach-plan.md).
+  const LIMITS_2026 = { "reach-limit": 12, "height-limit": 30, "around-limit": 110 }; // inches: rules R105, R107, R104
+  const REACH_BOXES = { "reach-limit": "max_reach", "height-limit": "max_height", "around-limit": "max_perimeter", "frame-length": "length", "frame-width": "width" };
+  const UNIT = { in: 0.0254, cm: 0.01 }; // meters
+  let reachAsked = 0;
+  let reachUnit = "in"; // the unit the boxes are in now
+  let drawn = {}; // this robot's pictures, by the position they show
+
+  function resetReach() {
+    $("reach-unit").value = reachUnit = "in";
+    Object.keys(REACH_BOXES).forEach((id) => ($(id).value = LIMITS_2026[id] || ""));
+    drawn = {};
+    ["reach", "height"].forEach((what) => delete $(`${what}-picture`).dataset.position);
+    $("reach-pictures").hidden = true;
+    showReach(true);
+  }
+
+  async function showReach(first) {
+    const job = lastJob;
+    const asked = ++reachAsked; // only the newest answer is shown
+    $("reach-status").textContent = "";
+    try {
+      const options = {};
+      for (const [id, key] of Object.entries(REACH_BOXES)) {
+        const box = $(id);
+        if (box.validity.badInput) throw new Error("The sizes and limits must be numbers above 0.");
+        if (box.value.trim() !== "") options[key] = Number(box.value) * UNIT[reachUnit];
+      }
+      if ("length" in options !== "width" in options) throw new Error("Type both the frame's length and its width, or leave both empty to use the CAD's.");
+      const r = await engine.reach(job, options);
+      if (asked !== reachAsked) return;
+      if (first === true && r.ftc) { // the limits are FRC's
+        Object.keys(LIMITS_2026).forEach((id) => ($(id).value = ""));
+        await showReach();
+        return;
+      }
+      fillReach(r);
+      const inside = r.reach.distance < 0.0005; // a robot that stays inside its frame needs one picture
+      $("reach-figure").hidden = inside;
+      // A picture can take several seconds, so draw each position once and say that it's coming.
+      for (const [what, words] of inside ? [["height", "tallest"]] : [["reach", "farthest"], ["height", "tallest"]]) {
+        const key = JSON.stringify(r[what].signals);
+        const picture = $(`${what}-picture`);
+        if (picture.dataset.position !== key) {
+          if (!drawn[key]) {
+            $("reach-pictures").hidden = true; // the old picture doesn't match the new words
+            $("reach-status").textContent = "Drawing the pictures";
+            const made = await engine.reachPicture(job, r[what].signals);
+            if (asked !== reachAsked) return;
+            drawn[key] = made;
+          }
+          picture.src = drawn[key];
+          picture.alt = `The robot at its ${words}`;
+          picture.dataset.position = key;
+        }
+      }
+      $("reach-status").textContent = "";
+      $("reach-pictures").hidden = false;
+    } catch (e) {
+      if (asked !== reachAsked) return;
+      // Old results next to new limits would be wrong, so take them away.
+      $("reach-main").replaceChildren();
+      $("reach-warnings").replaceChildren();
+      $("reach-pictures").hidden = true;
+      $("reach-status").textContent = e.message;
+    }
+  }
+
+  function fillReach(r) {
+    const size = (m) => `${(m / UNIT[reachUnit]).toFixed(1)} ${reachUnit}`;
+    const at = (value) => (value.slides ? `${value.value.toFixed(3)} m` : `${((value.value * 180) / Math.PI).toFixed(1)}°`);
+    const where = (p) => (p.moved.length ? `with ${p.moved.map((v) => `${v.signal} at ${at(v)}`).join(", ")}` : "in the position you exported");
+    const limit = (ok, id) => (ok === null ? "" : `${ok ? "Within" : "Over"} the ${Number($(id).value)} ${reachUnit} limit`);
+    const sides = Object.entries(r.sides).filter(([, far]) => far >= 0.0005).map(([name, far]) => `${name} ${size(far)}`);
+    const past = (m) => (m < 0.0005 ? "Inside the frame" : `${size(m)} past the frame`);
+    const none = r.reach.distance < 0.0005;
+    const rows = [
+      ["Farthest reach", past(r.reach.distance), limit(r.reach.ok, "reach-limit"), r.reach.ok, none ? "" : where(r.reach), sides.length ? `Farthest on each side: ${sides.join(", ")}` : ""],
+      ["Tallest", size(r.height.distance), limit(r.height.ok, "height-limit"), r.height.ok, where(r.height)],
+      ["As exported", `${size(r.start.height)} tall`, `${past(r.start.reach)}${r.start.reach_ok || r.ftc ? "" : ". The 2026 rules want the robot inside its frame at the start of a match"}`, r.start.reach_ok || r.ftc,
+        r.start.height_ok === false ? "Over the height limit" : ""],
+      [r.frame.typed ? "Frame, as typed" : "Frame, from the CAD", `${size(r.frame.length)} × ${size(r.frame.width)}`, `${size(r.frame.around)} around. ${limit(r.frame.ok, "around-limit")}`, r.frame.ok],
+    ];
+    $("reach-main").replaceChildren(...rows.map(([name, value, verdict, ok, ...more]) => {
+      const dd = element("dd", "", element("b", value));
+      if (verdict) {
+        const line = element("small", verdict);
+        if (ok === false) line.className = "over";
+        dd.append(line);
+      }
+      dd.append(...more.filter(Boolean).map((t) => element("small", t)));
+      return element("div", "", element("dt", name), dd);
+    }));
+    $("reach-warnings").replaceChildren(...r.warnings.map((w) => element("li", w)));
+    $("reach-caption").textContent = `Farthest: ${past(r.reach.distance)}, ${where(r.reach)}`;
+    $("height-caption").textContent = `Tallest: ${size(r.height.distance)}, ${where(r.height)}`;
+  }
+  Object.keys(REACH_BOXES).forEach((id) => $(id).addEventListener("change", showReach));
+  $("reach-unit").addEventListener("change", () => {
+    const unit = $("reach-unit").value;
+    Object.keys(REACH_BOXES).forEach((id) => {
+      if ($(id).value !== "") $(id).value = String(Number(((Number($(id).value) * UNIT[reachUnit]) / UNIT[unit]).toFixed(2)));
+    });
+    reachUnit = unit;
+    showReach();
+  });
 
   // ---------------------------------------------------------------------------------------------- cameras
   // A link that opens frc-camera-pose with the robot's cameras placed (docs/design-history/camera-link-plan.md). Its

@@ -17,6 +17,8 @@ from pathlib import Path
 
 from cad2ascope.check import CheckResult, bundle, clear, list_mechanisms, rewrite_sweep_log, run_check
 from cad2ascope.errors import CadError
+from cad2ascope.reach import picture_of
+from cad2ascope.reach import reach as robot_reach
 from cad2ascope.robot_numbers import robot_numbers
 from cad2ascope.sweep import read_manifest
 
@@ -153,6 +155,29 @@ def numbers(robot_mass=None) -> str:
         return json.dumps({"error": "Build a model first."})
     try:
         return json.dumps(robot_numbers(read_manifest(_last.robot_folder), _last.masses, robot_mass))
+    except BaseException as e:  # noqa: BLE001
+        return _error(e)
+
+
+def reach(options: str = "") -> str:
+    """How far the last check's robot reaches and how tall it gets (reach.reach), as JSON, or {"error": …}.
+
+    ``options`` is reach.reach's options, as JSON.
+    """
+    if _last is None:
+        return json.dumps({"error": "Build a model first."})
+    try:
+        return json.dumps(robot_reach(read_manifest(_last.robot_folder), _last.shape, json.loads(options or "{}")))
+    except BaseException as e:  # noqa: BLE001
+        return _error(e)
+
+
+def reach_picture(signals: str) -> str:
+    """The last check's robot with its signals at these values (a JSON list): {"picture": a data URL} or an error."""
+    if _last is None:
+        return json.dumps({"error": "Build a model first."})
+    try:
+        return json.dumps({"picture": picture_of(_last.robot_folder, json.loads(signals))})
     except BaseException as e:  # noqa: BLE001
         return _error(e)
 

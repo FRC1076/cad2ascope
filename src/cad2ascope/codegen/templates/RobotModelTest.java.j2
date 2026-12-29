@@ -45,6 +45,9 @@ class RobotModelTest {
 {% for m in moving_all %}
 {% set e = row[loop.index0] %}
     assertPose("{{ m.name }}", {{ e.x }}, {{ e.y }}, {{ e.z }}, {{ e.qw }}, {{ e.qx }}, {{ e.qy }}, {{ e.qz }}, asPose(RobotModel.{{ m.cls }}.{{ m.method }}(signals)));
+{% if camera_poses and m.cls == "Cameras" %}
+    assertPose("{{ m.name }} pose", {{ e.x }}, {{ e.y }}, {{ e.z }}, {{ e.qw }}, {{ e.qx }}, {{ e.qy }}, {{ e.qz }}, RobotModel.CameraPoses.{{ m.method }}(signals));
+{% endif %}
 {% endfor %}
   }
 {% endfor %}
@@ -55,6 +58,9 @@ class RobotModelTest {
   void fixedCamerasAndFramesMatchCad() {
 {% for f in fixed_all %}
     assertPose("{{ f.name }}", {{ f.expect.x }}, {{ f.expect.y }}, {{ f.expect.z }}, {{ f.expect.qw }}, {{ f.expect.qx }}, {{ f.expect.qy }}, {{ f.expect.qz }}, asPose(RobotModel.{{ f.cls }}.{{ f.const }}));
+{% if camera_poses and f.cls == "Cameras" %}
+    assertPose("{{ f.name }} pose", {{ f.expect.x }}, {{ f.expect.y }}, {{ f.expect.z }}, {{ f.expect.qw }}, {{ f.expect.qx }}, {{ f.expect.qy }}, {{ f.expect.qz }}, RobotModel.CameraPoses.{{ f.const }});
+{% endif %}
 {% endfor %}
   }
 {% endif %}

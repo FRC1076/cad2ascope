@@ -15,6 +15,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import os
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
@@ -136,16 +137,35 @@ def _non_import_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if not line.startswith("import ")]
 
 
+CAMERA_POSES = re.compile(
+    r"  /\*\*\n   \* The same cameras as poses.*?\n  }\n\n|^    assertPose\(\"\w+ pose\",[^\n]*CameraPoses[^\n]*\n",
+    re.S | re.M,
+)
+
+
 @pytest.mark.parametrize("name", VALID)
-def test_wpilib_2027_changes_only_imports(name):
-    """2027 output is the 2026 output (golden-checked above) with WPILib's org.wpilib names in the imports."""
+def test_wpilib_2027_changes_only_imports_and_adds_camera_poses(name):
+    """2027 output is the 2026 output (golden-checked above) with WPILib's org.wpilib names in the imports, plus each
+    camera as a Pose3d."""
     model, cams, frames = _model(name)
     old = generate(model, cams, frames, f"{name}.zip (fixture)")
     model, cams, frames = _model(name, 2027)
     new = generate(model, cams, frames, f"{name}.zip (fixture)")
     for a, b in zip(old, new, strict=True):
-        assert _non_import_lines(a) == _non_import_lines(b)
+        assert "CameraPoses" not in a
+        assert ("CameraPoses" in b) == bool(cams)
+        assert _non_import_lines(a) == _non_import_lines(CAMERA_POSES.sub("", b))
         assert "edu.wpi.first" not in b and "import org.wpilib.math.geometry.Pose3d;" in b
+
+
+def test_every_camera_has_a_pose_in_2027():
+    """The generated JUnit test checks each pose against the CAD: the fixed camera once, the moving one in every sample."""
+    model, cams, frames = _model("nested_chain", 2027)
+    java, test = generate(model, cams, frames, "nested_chain.zip (fixture)")
+    assert "public static final Pose3d FRONT_LEFT =" in java
+    assert "public static Pose3d turret(double[] signals)" in java
+    assert test.count("RobotModel.CameraPoses.FRONT_LEFT)") == 1
+    assert test.count("RobotModel.CameraPoses.turret(signals)") == test.count("RobotModel.Cameras.turret(signals)") == 4
 
 
 def test_signal_ranges_follow_ratio_direction_and_offset():

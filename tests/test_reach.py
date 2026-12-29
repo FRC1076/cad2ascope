@@ -204,6 +204,28 @@ def test_a_joint_with_no_limits():
     assert r["warnings"][0].startswith("j_slide stayed where the export has it")
 
 
+def test_a_full_turn_is_named_only_when_it_matters():
+    """An arm with no limits changes the answer. A round roller spins inside its own outline, so it doesn't."""
+    drum = trimesh.creation.cylinder(0.03, 0.3, sections=64)
+    drum.apply_translation((-0.2, 0, 0.3))
+    joints = [
+        _joint("roller", "continuous", (-0.2, 0, 0.3), [0.0, 0.0, 1.0], None),
+        _joint("wrist", "continuous", (0.2, 0, 0.3), [0.0, 0.0, 1.0], None),
+    ]
+    parts = [[Part("drum", drum, GREY, source=("drum", 0))], [_part("bar", (0.02, 0.5, 0.02), (0.2, 0.0, 0.3))]]
+    (warning,) = reach(*_robot(joints, parts))["warnings"]
+    assert warning.startswith("wrist has no limits in the CAD, so this tried a full turn.")
+    assert reach(*_robot(joints[:1], parts[:1]))["warnings"] == []
+
+
+def test_two_arms_without_limits_that_reach_as_far_as_each_other():
+    """Neither changes the answer alone, so both are named."""
+    joints = [_joint(n, "continuous", (0.2, 0, z), [0.0, 0.0, 1.0], None) for n, z in (("low", 0.3), ("high", 0.4))]
+    parts = [[_part(j["signal"], (0.02, 0.5, 0.02), (0.2, 0.0, j["T0"][2][3]))] for j in joints]
+    (warning,) = reach(*_robot(joints, parts))["warnings"]
+    assert warning.startswith("low and high have no limits")
+
+
 def test_more_than_one_side():
     joint = _joint("beam", "prismatic", (0, 0, 0.3), [1.0, 0.0, 0.0], [-0.5, 0.5])
     robot = _robot([joint], [[_part("beam", (0.5, 0.04, 0.04), (0, 0, 0.3))]])

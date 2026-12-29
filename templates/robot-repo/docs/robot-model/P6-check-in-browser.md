@@ -61,7 +61,7 @@ FRC rules limit how far a robot can reach past its frame, and how tall it can ge
 1. **Type this season's limits.** The boxes start with the 2026 rules: 12 inches past the frame, 30 inches tall, and 110 inches around the frame. Your season's manual has the right numbers. For an FTC robot, the boxes start empty.
 2. **Check the frame size.** The frame is every part that doesn't move, at the height of the bumpers. If it's wrong, type the real length and width, which are centered on `ascope_origin`. Put "bumper" in the name of each bumper part, so that the page leaves it out.
 3. **Look at the pictures.** The words under each one say where every mechanism is. The page moves all the mechanisms together, so your robot code may never go there. If it could, set limits in the code.
-4. **Fix missing limits.** A sliding mate with no limits stays where it is. Set its limits in Onshape and export again.
+4. **Fix missing limits.** A sliding mate with no limits stays where it is. Set its limits in Onshape and export again. A turning mate with no limits is tried all the way around, and the page names it if that changes an answer.
 
 This checks the CAD, not the real robot. Cables, soft parts and parts that aren't in the CAD can reach farther. Measure the real robot before inspection.
 

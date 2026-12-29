@@ -26,7 +26,7 @@ The student types the limits. They start as the 2026 rules: R105 (12 in past the
 - **Bumpers are found by name**, as in [robot-numbers-plan.md](robot-numbers-plan.md). FIRST's 2026 Kitbot measures 33 in across with its bumpers and 26.3 by 26.5 in without.
 - **Mechanisms move together.** The sweep log and the turning inertia move one at a time (DECISIONS #23), because they show what the robot does. This is about what the robot could do, and an arm on an elevator is tallest with both up. The page says that robot code may never go there.
 - **Only the corners of each part's convex hull are kept.** The farthest and highest points of a part are always among them. The search tries a grid of positions, then looks closer around the best four. `tests/test_reach.py` compares it with trying up to 1,000 positions one by one.
-- **A joint that spins without limits makes one full turn. A sliding joint with no limits stays put**, and the page names it.
+- **A joint that spins without limits makes one full turn. A sliding joint with no limits stays put.** The page names a sliding one, and a turning one whose full turn changes an answer by 0.1 in or more, so that rollers don't fill the list.
 - **`manifest.json` doesn't change.** The build keeps the corners in memory, so cad2yaps and cad2mosim-mod are not affected.
 
 ## Not done

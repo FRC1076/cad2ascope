@@ -38,6 +38,7 @@ MOST = 7  # with more mechanisms than STEPS lists, the first look tries 3 places
 ROUNDS = 14  # each round of the closer look halves the step
 ANGLES = np.linspace(0, 2 * math.pi, 72, endpoint=False)  # directions tried in the first look
 SAME = 1e-9  # m
+SHOWS = 0.1 * INCH  # the smallest change that the page shows
 
 
 @dataclass
@@ -241,18 +242,20 @@ def _farther(directions: np.ndarray, limits: np.ndarray):
 # --------------------------------------------------------------------------------------------------------- the check
 
 
-def _ranges(manifest: dict) -> tuple[dict[str, tuple[float, float]], list[str]]:
-    """How far to move each signal, and the joints that can't be moved because the CAD gives no usable limits."""
-    ranges, still = signal_ranges(manifest), []
+def _ranges(manifest: dict) -> tuple[dict[str, tuple[float, float]], list[str], list[str]]:
+    """How far to move each signal, the joints that can't be moved because the CAD gives no usable limits, and the
+    signals that turn without limits."""
+    ranges, still, free = signal_ranges(manifest), [], []
     for name, e in zip(manifest.get("signals") or [], export_values(manifest), strict=True):
         comps = [c for c in manifest["components"] if c["signal"] == name]
         if name in ranges or not comps:
             continue
         if all(c["type"] == "continuous" for c in comps):  # it turns without limits, so try one full turn
+            free.append(name)
             ranges[name] = (e, e + 2 * math.pi / min(abs(float(c["ratio"])) or 1.0 for c in comps))
         else:
             still += [c["joint"] for c in comps]
-    return ranges, still
+    return ranges, still, free
 
 
 def _number(value, what: str) -> float | None:
@@ -278,29 +281,9 @@ def _frame(shape: Shape, length: float | None, width: float | None) -> np.ndarra
     return shape.frame
 
 
-def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
-    """The page's Reach and height section, as plain values: meters, and signals in the robot code's units.
-
-    ``options`` can have the frame's ``length`` and ``width``, for a frame centered on the robot's origin, and the
-    limits ``max_reach``, ``max_height`` and ``max_perimeter``. All are meters, and all can be left out.
-
-    Raises CadError when an option is not usable, or there is no frame to measure from.
-    """
-    options = options or {}
-    length = _number(options.get("length"), "frame's length")
-    width = _number(options.get("width"), "frame's width")
-    limits = {
-        key: _number(options.get(key), words)
-        for key, words in (
-            ("max_reach", "limit for reach"),
-            ("max_height", "limit for height"),
-            ("max_perimeter", "limit for the distance around the frame"),
-        )
-    }
-    frame = _frame(shape, length, width)
-    ranges, still = _ranges(manifest)
-    export = export_values(manifest)
-    signals = manifest.get("signals") or []
+def _search(manifest: dict, shape: Shape, frame: np.ndarray, ranges: dict, export: list[float]) -> tuple:
+    """(start, most, sides, stuck_out): the reach and height at the export pose; the largest of each, with the signals
+    there; the largest past each side; and the sides that parts that never move stick out of."""
     ways = np.column_stack([np.cos(ANGLES), np.sin(ANGLES), np.zeros(len(ANGLES))])
     rough_past, _ = _farther(ways, (frame @ ways[:, :2].T).max(axis=0))
     up = _farther(np.array([[0.0, 0.0, 1.0]]), np.zeros(1))
@@ -337,6 +320,51 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
                 most[what] = (value, chain.all_signals(at))
         for name, (rough, exact) in side.items():
             sides[name] = max(sides[name], chain.farthest(points, rough, exact)[0])
+    return start, most, sides, stuck_out
+
+
+def _turned(manifest, shape, frame, ranges, export, free: list[str], found: tuple) -> list[str]:
+    """The signals in ``free`` (they turn without limits) that change an answer, compared with not turning them."""
+
+    def changes(names: list[str]) -> bool:
+        fewer = {n: r for n, r in ranges.items() if n not in names}
+        _, most, sides, _ = _search(manifest, shape, frame, fewer, export)
+        pairs = [(found[0][k][0], most[k][0]) for k in most] + [(found[1][k], sides[k]) for k in sides]
+        return any(a - b > SHOWS for a, b in pairs)
+
+    if not free or not changes(free):
+        return []
+    if len(free) == 1:
+        return free
+    # Either of two could give the same answer. Then neither matters alone, so name both.
+    return [n for n in free if changes([n])] or free
+
+
+def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
+    """The page's Reach and height section, as plain values: meters, and signals in the robot code's units.
+
+    ``options`` can have the frame's ``length`` and ``width``, for a frame centered on the robot's origin, and the
+    limits ``max_reach``, ``max_height`` and ``max_perimeter``. All are meters, and all can be left out.
+
+    Raises CadError when an option is not usable, or there is no frame to measure from.
+    """
+    options = options or {}
+    length = _number(options.get("length"), "frame's length")
+    width = _number(options.get("width"), "frame's width")
+    limits = {
+        key: _number(options.get(key), words)
+        for key, words in (
+            ("max_reach", "limit for reach"),
+            ("max_height", "limit for height"),
+            ("max_perimeter", "limit for the distance around the frame"),
+        )
+    }
+    frame = _frame(shape, length, width)
+    ranges, still, free = _ranges(manifest)
+    export = export_values(manifest)
+    signals = manifest.get("signals") or []
+    start, most, sides, stuck_out = _search(manifest, shape, frame, ranges, export)
+    turned = _turned(manifest, shape, frame, ranges, export, free, (most, sides))
 
     around = float(np.linalg.norm(np.roll(frame, -1, axis=0) - frame, axis=1).sum())
     size = np.ptp(frame, axis=0)
@@ -376,15 +404,22 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
         "sides": sides,
         "ftc": bool((manifest.get("robot") or {}).get("ftc")),
         "warnings": _warnings(
-            manifest, shape, length is not None, still, [n for n, far in sides.items() if far > SMALL], stuck_out
+            manifest,
+            shape,
+            length is not None,
+            still,
+            [n for n, far in sides.items() if far > SMALL],
+            stuck_out,
+            turned,
         ),
     }
 
 
 def _warnings(
-    manifest: dict, shape: Shape, typed: bool, still: list[str], past: list[str], fixed: list[str]
+    manifest: dict, shape: Shape, typed: bool, still: list[str], past: list[str], fixed: list[str], turned: list[str]
 ) -> list[str]:
-    """``past`` is every side the robot can reach past, and ``fixed`` the ones where a part that never moves does."""
+    """``past`` is every side the robot can reach past, and ``fixed`` the ones where a part that never moves does.
+    ``turned`` is every signal without limits whose full turn changes an answer."""
     out = []
     ftc = (manifest.get("robot") or {}).get("ftc")
     if not typed and not ftc and not shape.at_bumpers:
@@ -396,6 +431,12 @@ def _warnings(
         out.append(
             f"{', '.join(still)} stayed where the export has {'it' if len(still) == 1 else 'them'}, because the CAD gives "
             "no usable limits. Set limits on the mate in Onshape, then export again."
+        )
+    if turned:
+        one = len(turned) == 1
+        out.append(
+            f"{_and(turned)} {'has' if one else 'have'} no limits in the CAD, so this tried a full turn. Set limits on the "
+            f"mate in Onshape if {'it' if one else 'they'} can't do that."
         )
     if fixed and not ftc:
         check = "Check the frame size you typed, or move" if typed else "Move"

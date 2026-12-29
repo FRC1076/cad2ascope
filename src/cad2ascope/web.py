@@ -109,6 +109,7 @@ def check(
             "config_file": result.config_file,
             "picture": result.picture,
             "camera_link": result.camera_link,
+            "systemcore": result.systemcore,
             "starter": mode == "starter",
         }
     )

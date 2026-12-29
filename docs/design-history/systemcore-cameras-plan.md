@@ -2,7 +2,7 @@
 
 > **Historical record.** First written on 2026-12-28, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
 
-Status: part 1 is built on the `systemcore-camera-poses` branch, waiting for review. Part 2 is not started. This is item 3 of [wpilib-2027-plan.md](wpilib-2027-plan.md). Bill approved building it on 2026-12-28, before the vision lead decides what our team uses (decision 28, still open), because other teams use cad2ascope and nothing changes for teams on PhotonVision.
+Status: part 1 (branch `systemcore-camera-poses`) and part 2 (branch `systemcore-camera-page`) are built, waiting for review. This is item 3 of [wpilib-2027-plan.md](wpilib-2027-plan.md). Bill approved building it on 2026-12-28, before the vision lead decides what our team uses (decision 28, still open), because other teams use cad2ascope and nothing changes for teams on PhotonVision.
 
 ## Why
 
@@ -20,7 +20,13 @@ Each pose is made from the transform in `Cameras`, so the two can't disagree. Th
 
 ## Part 2: the page and `report.md`
 
-A line of code to copy and the six numbers for each camera. It waits for other open work on the same files.
+After a build, the page's **Cameras for Systemcore** section shows each camera's six numbers and the same numbers in words. `report.md` has them as a table. Both are only for 2027 FRC robots that have cameras.
+
+- **The words are there because a wrong sign is easy to miss.** Limelight changed two signs for 2027.
+- **A fixed camera also gets code to copy**, with the numbers written out, because the page doesn't give a student `RobotModel.java`. The code names a USB port, and the student changes it.
+- **A camera on a mechanism gets no code on the page.** One fixed pose would be wrong as soon as it moves. The page points to `RobotModel.java`.
+- **Numbers are rounded** to 0.1 mm and 0.01°.
+- **`manifest.json` does not change.** `systemcore.py` works from `cameras[].T`.
 
 ## What was confirmed, and where
 

@@ -1,6 +1,6 @@
 # What needs a person
 
-Status as of 2026-12-23. The latest release is v0.8.0. Everything below needs a person: an action, a check on a real computer, or a decision.
+Status as of 2026-12-29. The latest release is v0.9.0. Everything below needs a person: an action, a check on a real computer, or a decision.
 
 **Exporting by hand is the supported route (Bill, 2026-11-29).** A student exports a URDF zip from Onshape and drops it in `cad/drops/`. The direct Onshape API route is set aside, so the items that only it needed are under "Deferred" at the end and block nothing.
 
@@ -152,7 +152,7 @@ With a gamepad plugged in, run `cad2ascope drive` on the elevator robot's built 
 
 ## 21. Pilot the cad2ascope page in the browser
 
-**What is done:** the page is built and published at https://cad2ascope.pages.dev (docs/design-history/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac, it built the model of the 2026 working copy (Coarse export) in 20 s and of the 2025 robot (Fine export, 101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
+**What is done:** the page is built and published at https://ascope.cad2tools.org, with a copy at https://cad2ascope.pages.dev (docs/design-history/web-preview-plan.md, "As built"). In a Chromium browser on an M5 Mac, it built the model of the 2026 working copy (Coarse export) in 20 s and of the 2025 robot (Fine export, 101 MB) in 32 s. A student on the district network already ran the test page there (2026-12-07).
 
 **What is left:** a CAD student who didn't help build it follows [P6](../../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) on a district MacBook with a real export, and then on a team Windows laptop on school Wi-Fi (the laptop has less memory, so note the time and whether it finished). Someone opens the downloaded zip in AdvantageScope on a team PC. Note where they get stuck.
 
@@ -181,19 +181,19 @@ The [README](../../README.md) leaves open whether the living Claude Doc plan or 
 
 ## 15. Bill: tag a cad2ascope release (decision #15): done
 
-Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. `v0.1.0` was tagged on 2026-11-30, and the latest release is `v0.8.0` (2026-12-23). The workflow template, the Gradle task, the README and the student procedures all pin the latest release. CLAUDE.md, "Releasing", has the steps for the next one; each release still needs Bill's yes.
+Decided 2026-11-29: robot repos and laptop shortcuts pin a release tag, so a later change to `main` cannot break them mid-season. `v0.1.0` was tagged on 2026-11-30, and the latest release is `v0.9.0` (2026-12-29). The workflow template, the Gradle task, the README and the student procedures all pin the latest release. CLAUDE.md, "Releasing", has the steps for the next one; each release still needs Bill's yes.
 
 ## 16. Bill: the camera FOV rule (decision #14)
 
 AdvantageScope's docs describe a camera's `fov` as horizontal, but the renderer uses `fov / aspect` as the vertical FOV, so the view is narrower than documented. cad2ascope compensates (Phase 0 B5, in [phase0-findings.md](../design-history/phase0-findings.md)).
 - **Still true** in AdvantageScope v26.0.2 and v27.0.0-beta-1 ([readiness-checks.md](readiness-checks.md) §2).
-- **Reported upstream** on 2026-12-01 as [issue 597](https://github.com/Mechanical-Advantage/AdvantageScope/issues/597), which is open with no reply (2026-12-23). If AdvantageScope changes how it uses `fov`, cad2ascope's rule must change with it.
+- **Reported upstream** on 2026-12-01 as [issue 597](https://github.com/Mechanical-Advantage/AdvantageScope/issues/597), which is open with no reply (2026-12-29). If AdvantageScope changes how it uses `fov`, cad2ascope's rule must change with it.
 
 What's left is Bill's agreement to the rule.
 
 ## 17. Set up the 2027 robot repo with `wpilib: 2027`
 
-At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so `codegen` in `cad/advantagescope.yaml` needs `wpilib: 2027`. After 0.8.0 that is the default; with 0.8.0, the generated code will not compile without it.
+At kickoff, follow [P1-season-setup.md](../../templates/robot-repo/docs/robot-model/P1-season-setup.md) for the 2027 robot. WPILib 2027 renamed its Java packages, so `codegen` in `cad/advantagescope.yaml` needs `wpilib: 2027`. That is the default from v0.9.0 on. In v0.8.0, a config without that line made 2026 code.
 
 **What `wpilib: 2027` also changes:**
 - **Field position.** WPILib 2027 measures from the center of the field. The sweep log, `cad2ascope drive` and the page do the same for this robot. In AdvantageScope 27, pick the Evergreen field. On the 2026 field, set Coordinate System to Center/Red in the preferences first, or the robot stands in the corner by the blue wall. Checked in 27.0.0-beta-1 on a Mac, 2026-12-23.

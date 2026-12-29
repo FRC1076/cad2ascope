@@ -46,10 +46,18 @@ CONTROLS = [
 ]
 
 NO_GAMEPAD = "No gamepad found. Plug one in, or click the drive window and use the keyboard."
+NO_INPUT = "nothing from it yet. Press a button, or reconnect it."
 
 
 def _axis(value: int) -> float:
     return max(-1.0, min(1.0, value / STICK_MAX))
+
+
+def _no_input_yet(sticks: list[float]) -> bool:
+    """True while a gamepad is connected but hasn't sent anything. Linux starts each stick at 0, which on a gamepad that
+    counts from 0 to 65535 (an Xbox controller over Bluetooth) is one end and not the middle, so the robot would drive off.
+    Nobody can hold two round sticks like that: a stick can't reach its lowest X and its lowest Y at once."""
+    return len(sticks) >= 3 and all(v <= -1.0 for v in sticks)
 
 
 class Window:
@@ -66,6 +74,7 @@ class Window:
         self.robot_name = robot_name
         self.pad = None  # an SDL game controller
         self.joystick = None  # the raw fallback, for a gamepad SDL doesn't know
+        self.no_input = False  # connected, but it hasn't sent anything
         self.held: set[str] = set()  # gamepad buttons down in the last step, to find presses
         self._find_gamepad(announce=True)
         self.clock.tick()
@@ -93,11 +102,23 @@ class Window:
             self.log(NO_GAMEPAD)
 
     def _gamepad(self, inp: Inputs) -> None:
+        self.no_input = False
         if self.pad is not None:
             p = self.pad
-            inp.drive_x -= _axis(p.get_axis(pygame.CONTROLLER_AXIS_LEFTY))  # stick up is negative
-            inp.drive_y -= _axis(p.get_axis(pygame.CONTROLLER_AXIS_LEFTX))  # stick right is +, field right is -Y
-            inp.turn -= _axis(p.get_axis(pygame.CONTROLLER_AXIS_RIGHTX))  # stick left turns counterclockwise
+            left_x, left_y, right_x, right_y = (
+                _axis(p.get_axis(a))
+                for a in (
+                    pygame.CONTROLLER_AXIS_LEFTX,
+                    pygame.CONTROLLER_AXIS_LEFTY,
+                    pygame.CONTROLLER_AXIS_RIGHTX,
+                    pygame.CONTROLLER_AXIS_RIGHTY,
+                )
+            )
+            self.no_input = _no_input_yet([left_x, left_y, right_x, right_y])
+            if not self.no_input:
+                inp.drive_x -= left_y  # stick up is negative
+                inp.drive_y -= left_x  # stick right is +, field right is -Y
+                inp.turn -= right_x  # stick left turns counterclockwise
             inp.mechanism += _axis(p.get_axis(pygame.CONTROLLER_AXIS_TRIGGERRIGHT))
             inp.mechanism -= _axis(p.get_axis(pygame.CONTROLLER_AXIS_TRIGGERLEFT))
             buttons = {
@@ -112,10 +133,11 @@ class Window:
         elif self.joystick is not None:
             js = self.joystick
             axes = [js.get_axis(i) for i in range(js.get_numaxes())]  # pygame scales these to -1..1
-            if len(axes) >= 2:
+            self.no_input = _no_input_yet(axes[:3])
+            if len(axes) >= 2 and not self.no_input:
                 inp.drive_x -= axes[1]
                 inp.drive_y -= axes[0]
-            if len(axes) >= 3:
+            if len(axes) >= 3 and not self.no_input:
                 inp.turn -= axes[2]
             nb = js.get_numbuttons()
             hat = js.get_hat(0) if js.get_numhats() else (0, 0)
@@ -203,7 +225,9 @@ class Window:
             line("AdvantageScope: connected", GOOD)
         else:
             line("AdvantageScope: not connected. Choose File > Connect to Simulator in it.", WAIT)
-        if self.pad is not None:
+        if self.no_input:
+            line(f"Gamepad: {NO_INPUT}", WAIT)
+        elif self.pad is not None:
             line(f"Gamepad: {self.pad.name}", GOOD)
         elif self.joystick is not None:
             line(f"Gamepad: {self.joystick.get_name()} (layout guessed)", WAIT)

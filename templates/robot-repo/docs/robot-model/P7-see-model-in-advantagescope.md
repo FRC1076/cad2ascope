@@ -1,6 +1,6 @@
 # P7. See the robot model in AdvantageScope
 
-**Who:** anyone. **Where:** any computer with AdvantageScope. AdvantageScope runs on Windows, macOS and Linux, and comes with the WPILib installer. School-managed laptops often can't install it. **Time:** about 10 minutes the first time, and 2 minutes after that.
+**Who:** anyone. **Where:** any computer with AdvantageScope. AdvantageScope runs on Windows, macOS and Linux, and comes with the WPILib installer. School-managed laptops often can't install it. With a Systemcore robot, Part G needs only a web browser. **Time:** about 10 minutes the first time, and 2 minutes after that.
 
 This procedure opens a robot model that cad2ascope built, and shows its mechanisms moving in AdvantageScope. It works for a model from the web page (P6), from a laptop (`cad2ascope run` or `cad2ascope app`), or from the robot repo (P2). You do not need robot code. A short log file, called the sweep log, moves every mechanism for you.
 
@@ -61,6 +61,20 @@ AdvantageScope remembers this folder. You only do this again when you want a dif
 
 AdvantageScope can save the tab setup as a layout, so the next person can skip Part E. Where the team keeps the shared layout file is still being decided.
 
+## Part G. See the model in AdvantageScope Lite (Systemcore robots)
+
+AdvantageScope Lite runs on the robot's Systemcore and opens in a web browser, so the computer needs nothing installed. That helps on a school-managed laptop. It uses the same model zip and the same sweep log.
+
+These steps were tried with a test copy of AdvantageScope Lite 27.0.0-beta-2 on a computer. Nobody has tried them on a real Systemcore yet, so tell us what you find.
+
+1. Connect the computer to the robot, and open the Systemcore web page. Click the **AdvantageScope Lite** card. If there is no card, ask a mentor to add the "Systemcore" file from the AdvantageScope releases page with **Add Package**. Use a new version: the 2027 betas stop working after a date.
+2. Choose **File > Upload Asset**, and pick `cad2ascope-Robot_<name>.zip`, the zip from the web page (P6). Do not unzip it. If you have a model folder instead, zip the `advantagescope` folder and pick that zip.
+3. Lite opens logs only from the robot, not from your computer. Unzip a copy of the zip on your computer. Put `sweep.wpilog`, from its `previews` folder, on a USB drive, in a folder named `logs`. Plug the drive into the Systemcore.
+4. Choose **File > Open Log**, and pick `sweep.wpilog`. Lite looks in `/U/logs`, which is the `logs` folder on the USB drive. **App > Show Preferences** changes the folder, in the box for the robot's log folder.
+5. Do Parts E and F. The steps are the same. Lite starts on the 2026 field, so pick **Evergreen** for a robot with `wpilib: 2027`.
+
+The AdvantageScope Lite that opens from the FIRST Driver Station is a different version. It has no **Upload Asset**, so you cannot add your robot model to it.
+
 ## If something is wrong
 
 | What you see | What to do |
@@ -69,6 +83,8 @@ AdvantageScope can save the tab setup as a layout, so the next person can skip P
 | The robot stands in a corner, not at the center of the field | The field in AdvantageScope and the robot use different positions. For a config with `wpilib: 2027`, pick the **Evergreen** field (Part E, step 2). For a 2026 robot, pick the **2026** field, not Evergreen in AdvantageScope 2027, and set **Coordinate System** to **Automatic** in the preferences. The season is `wpilib` in the config. For a new robot on the cad2ascope page, it is the **Season** box. |
 | The robot turns, but no mechanism moves | Do Part E, step 5. If you did, make sure that the custom assets folder holds the newest model. |
 | AdvantageScope shows an older model | The custom assets folder still points at another model. Do Part C again with the right folder. |
+| AdvantageScope Lite says "Failed to open log folder", or the sweep log is missing | Make sure that `sweep.wpilog` is in a folder named `logs` on the USB drive, not at the top of the drive or in another folder. |
+| AdvantageScope Lite has no **Upload Asset** | You opened the one from the Driver Station. Open it from the Systemcore web page (Part G). |
 | There is no `sweep.wpilog` | Build the model again. Every build writes a sweep log. |
 
 ## Next steps

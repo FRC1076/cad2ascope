@@ -133,7 +133,7 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 | `java_package` | `frc.robot.generated` | The Java package of the generated code. |
 | `output` | the folder of `java_package`, under `src/main/java` | Where `RobotModel.java` goes. If the repo already has the file in `frc/robot/generated`, it stays there, and cad2ascope says how to move it. |
 | `test_output` | the folder of `java_package`, under `src/test/java` | Where its test goes, with the same rule. |
-| `wpilib` | `2026` | The WPILib year of the robot code: `2026` or `2027`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
+| `wpilib` | `2027` | The WPILib year of the robot code: `2027` or `2026`. Always write it: up to cad2ascope 0.8.0, leaving it out meant `2026`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
 
 **On the WPILib 2027 beta (checked 2026-12-28, in simulation):**
 - **Works:** the model, the sweep log and `cad2ascope drive` in AdvantageScope 2027, and the generated `RobotModel.java` and its test.
@@ -144,7 +144,7 @@ The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.
 
 ### Cameras in Systemcore's vision
 
-Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. With `wpilib: 2027`, `RobotModel.CameraPoses` has them. Add Limelight's library, LimelightLib 2, to the robot project. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
+Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. For WPILib 2027, `RobotModel.CameraPoses` has them. Add Limelight's library, LimelightLib 2, to the robot project. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
 
 ```java
 Limelight frontLeft = new Limelight(Limelight.SYSTEMCORE_USB0, RobotModel.CameraPoses.FRONT_LEFT);

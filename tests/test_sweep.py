@@ -36,16 +36,14 @@ from cad2ascope.sweep import (
     sweep_log,
     timeline,
 )
-from test_fixtures import FIXTURES, VALID
+from test_fixtures import FIXTURES, VALID, config_2026
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 GOLDEN_FIXTURE = "single_revolute"
 
 
 def _built(name: str, out: Path) -> Path:
-    return build(
-        FIXTURES / f"{name}.zip", FIXTURES / name / "advantagescope.yaml", out, FIXTURES, sweep_log=None
-    ).folder
+    return build(FIXTURES / f"{name}.zip", config_2026(name, out), out, FIXTURES, sweep_log=None).folder
 
 
 @pytest.fixture(scope="module")

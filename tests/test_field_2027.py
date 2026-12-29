@@ -107,9 +107,14 @@ def test_the_field_edges_are_centered(built):
     assert "off the 2027 field (X -8.2705 to 8.2705 m" in off.warnings[0]
 
 
+def test_a_config_without_a_season_is_a_2027_robot(built):
+    assert built[None]["wpilib"] == 2027
+    assert sweep_log(built[None]).data == sweep_log(built[2027]).data
+
+
 def test_2026_robots_and_older_builds_keep_the_blue_corner(built):
     old = {k: v for k, v in built[2026].items() if k != "wpilib"}  # a build from before the manifest had the year
-    for manifest in (built[None], built[2026], old):
+    for manifest in (built[2026], old):
         fld, notes = field_for(manifest)
         assert (fld.name, fld.x_min, fld.y_min, notes) == ("2026 field", 0.0, 0.0, [BLUE_CORNER_NOTE])
         assert fld.center == Position(LENGTH / 2, WIDTH / 2, 0.0) and "blue corner" in fld.help()
@@ -135,9 +140,7 @@ def test_the_page_gets_the_position_and_how_to_read_it(year, x, words, tmp_path)
     assert bool(moved["warnings"]) is (year == 2026)  # X -1 is off the field only when X starts at the blue wall
 
 
-@pytest.mark.parametrize(
-    ("season", "year", "x"), [(None, 2026, LENGTH / 2), (2026, 2026, LENGTH / 2), (2027, 2027, 0.0)]
-)
+@pytest.mark.parametrize(("season", "year", "x"), [(None, 2027, 0.0), (2026, 2026, LENGTH / 2), (2027, 2027, 0.0)])
 def test_a_new_robot_stands_at_the_center_of_its_seasons_field(season, year, x, tmp_path):
     """The page asks for the season. The config it makes says it, so the robot repo gets the same one."""
     result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "starter", wpilib=season)
@@ -147,10 +150,10 @@ def test_a_new_robot_stands_at_the_center_of_its_seasons_field(season, year, x, 
     assert result.position["x"] == pytest.approx(x)
 
 
-@pytest.mark.parametrize(("year", "used"), [(None, 2026), (2026, 2026), (2027, 2027)])
+@pytest.mark.parametrize(("year", "used"), [(None, 2027), (2026, 2026), (2027, 2027)])
 def test_an_uploaded_config_keeps_its_own_season(year, used, tmp_path):
     """The page sends its Season box with every build, but only a new robot uses it. The page's sample robot is
-    this fixture with its own config, which names no season, so it is a 2026 robot."""
+    this fixture with its own config, which names no season, so it is a 2027 robot."""
     other = 2026 if used == 2027 else 2027
     result = run_check(FIXTURES / f"{FIXTURE}.zip", tmp_path / "out", "text", _config(year), wpilib=other)
     assert read_manifest(result.robot_folder)["wpilib"] == used
@@ -163,7 +166,7 @@ def test_an_uploaded_config_keeps_its_own_season(year, used, tmp_path):
     assert (x, y) == pytest.approx((result.position["x"], result.position["y"]))
 
 
-@pytest.mark.parametrize(("year", "java"), [(None, "17"), (2026, "17"), (2027, "25")])
+@pytest.mark.parametrize(("year", "java"), [(None, "25"), (2026, "17"), (2027, "25")])
 def test_the_workflow_learns_which_java_the_robot_needs(year, java, tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     (repo / "cad" / "drops").mkdir(parents=True)
@@ -182,8 +185,8 @@ def test_the_workflow_sets_up_java_from_that_output():
     names = [s.get("id") or s.get("uses", "").split("@")[0] for s in steps]
     assert names.index("ci") < names.index("actions/setup-java") < names.index("gradle")
     (java,) = [s for s in steps if s.get("uses", "").startswith("actions/setup-java@")]
-    # "|| '17'": a release from before this output leaves it empty
-    assert java["with"]["java-version"] == "${{ steps.ci.outputs.java || '17' }}"
+    # "|| '25'": a release from before this output leaves it empty
+    assert java["with"]["java-version"] == "${{ steps.ci.outputs.java || '25' }}"
 
 
 def test_the_command_says_which_position_it_used(tmp_path, capsys):

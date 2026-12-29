@@ -83,10 +83,14 @@ def _native(job: dict, work: Path) -> dict:
         }
         numbers = [json.loads(web.numbers()), json.loads(web.numbers(50))]
         reach = json.loads(web.reach(json.dumps({"length": 0.5, "width": 0.4, "max_reach": 0.3048})))
-        return {"job": out, "numbers": numbers, "reach": reach, "files": files, "download": web.download()}
+        crashes = json.loads(web.crash_start())
+        while not crashes["done"]:
+            crashes = json.loads(web.crash_advance())
+        got = {"job": out, "numbers": numbers, "reach": reach, "crashes": crashes, "files": files}
+        return {**got, "download": web.download()}
     finally:
         web.set_work("/work")
-        web._last = None
+        web._last = web._crash = None
 
 
 @pytest.fixture(scope="module")
@@ -151,5 +155,11 @@ def test_browser_matches_native(i, browser, tmp_path):
     assert g.keys() == w.keys() and g["warnings"] == w["warnings"] and g["sides"] == pytest.approx(w["sides"], abs=1e-6)
     for key in ("reach", "height"):  # two positions can be equally far, so only the distance has to match
         assert g[key]["distance"] == pytest.approx(w[key]["distance"], abs=1e-6) and g[key]["ok"] == w[key]["ok"]
+    g, w = got["crashes"], want["crashes"]
+    found = [
+        [(c["signal"], p["parts"], pytest.approx(p["first"], abs=1e-9)) for c in r["crashes"] for p in c["pairs"]]
+        for r in (g, w)
+    ]
+    assert found[0] == found[1] and (g["checked"], g["skipped"]) == (w["checked"], w["skipped"])
     name, data = want["download"]
     assert got["download"] == {"name": name, "sha256": hashlib.sha256(data).hexdigest()}

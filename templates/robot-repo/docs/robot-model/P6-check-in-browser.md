@@ -65,6 +65,17 @@ FRC rules limit how far a robot can reach past its frame, and how tall it can ge
 
 This checks the CAD, not the real robot. Cables, soft parts and parts that aren't in the CAD can reach farther. Measure the real robot before inspection.
 
+## Check for crashes
+
+After a build, **Check for crashes** looks for mechanisms that run into another part of the robot. It moves each one through its limits. On a big robot that can take a minute or two.
+
+1. **Set limits first.** A mechanism with no limits in the CAD isn't checked, and the page names it. Set the limits on its mate in Onshape and export again.
+2. **Click Check for crashes.** For each mechanism, the page says where it first hits something and which parts hit. You can click **Stop** at any time.
+3. **Look at the pictures.** The robot is see-through, and the parts that hit are red and blue.
+4. **Look at the same place in Onshape.** If the parts really hit, change the mate's limits or the part. If they don't, tell your mentor, because the check is new.
+
+"No crash found" doesn't mean the robot is safe. The check tries 49 positions for each mechanism, one mechanism at a time, with the others where you exported them. It can't see cables or parts that aren't in the CAD, and it leaves out parts that already touch in the export.
+
 ## Check your cameras
 
 If the CAD has `cam_` connectors (P1, step 7), the page shows **Check your cameras** after a build.

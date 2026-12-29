@@ -30,6 +30,7 @@ from cad2ascope.config import load_config
 from cad2ascope.errors import CadError
 from cad2ascope.mass import GroupMass
 from cad2ascope.reach import Shape
+from cad2ascope.touching import RobotParts
 
 SWEEP_LOG = "previews/sweep.wpilog"  # next to the previews, as in a robot repo
 CONFIG_FILE = "advantagescope.yaml"
@@ -77,6 +78,7 @@ class CheckResult:
     elastic: dict = field(default_factory=dict)  # a first Elastic dashboard (elastic.py)
     masses: list[GroupMass] = field(default_factory=list)  # for the page's robot numbers (robot_numbers.py)
     shape: Shape | None = None  # for the page's reach check (reach.py)
+    parts: RobotParts | None = None  # for the page's crash check (touching.py)
 
 
 def run_check(
@@ -191,6 +193,7 @@ def run_check(
         elastic=elastic(manifest, result.shape),
         masses=result.masses,
         shape=result.shape,
+        parts=result.parts,
     )
 
 

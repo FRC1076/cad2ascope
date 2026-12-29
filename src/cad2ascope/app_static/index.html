@@ -234,6 +234,27 @@
         </div>
       </section>
 
+      <section class="step" id="crashes">
+        <div class="words">
+          <h2>Check for crashes</h2>
+          <p>See if a mechanism runs into another part of the robot. This moves each one through its limits and lists the parts that hit each other. On a big robot that can take a minute or two.</p>
+          <p>It can miss a crash. It moves one mechanism at a time, with the others where you exported them, and it skips the space between the positions it tries. Cables aren't in the CAD, so watch for those yourself.</p>
+          <p class="small">This check is new, so it can also list parts that don't really hit. Parts that already touch in your export, such as gears and belts, are left out. A mechanism needs limits on its mate in Onshape to be checked.</p>
+        </div>
+        <div class="panel">
+          <div class="actions">
+            <button type="button" class="main" id="crashes-start">Check for crashes</button>
+            <button type="button" id="crashes-stop" hidden>Stop</button>
+          </div>
+          <p id="crashes-status" role="status"></p>
+          <dl class="numbers" id="crashes-main"></dl>
+          <p class="small" id="crashes-skipped"></p>
+        </div>
+      </section>
+      <section class="whole" id="crashes-pictures" hidden>
+        <div class="previews" id="crashes-previews"></div>
+      </section>
+
       <section class="step" id="cameras" hidden>
         <div class="words">
           <h2>Check your cameras</h2>

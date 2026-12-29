@@ -11,6 +11,7 @@
   const waiting = new Map(); // id -> {resolve, reject, onStage}
   let siteInfo = null;
   let blobs = []; // object URLs of the last check, freed when the next one starts
+  let spare = null; // the last check's download, kept while a crash check runs in case that uses up the memory
 
   function startWorker() {
     worker = new Worker(site + "static/worker.js", { type: "module" });
@@ -24,7 +25,7 @@
       else {
         // After out-of-memory or a crash, Python can't be trusted: the next check starts a fresh worker.
         if (msg.fatal) { worker.terminate(); worker = null; }
-        w.reject(new Error(msg.message));
+        w.reject(Object.assign(new Error(msg.message), { fatal: !!msg.fatal }));
       }
     };
     worker.onerror = (e) => {
@@ -75,6 +76,16 @@
       } catch (e) { /* no comparison then */ }
     }
     return { configText, previousManifest };
+  }
+
+  // A crash check that stops Python takes the model with it, but not its files or the spare download.
+  async function crash(cmd, data) {
+    try {
+      return await send(cmd, data);
+    } catch (e) {
+      if (!e.fatal) throw e;
+      throw new Error("The browser stopped the crash check, probably because it used up its memory. You can still download your model. To change its settings or check again, build it again, or use cad2ascope app on a laptop.");
+    }
   }
 
   function freeBlobs() {
@@ -129,6 +140,7 @@
       const t0 = performance.now();
       const stage = (text) => onStage(text, (performance.now() - t0) / 1000);
       freeBlobs();
+      spare = null;
       let mode = configMode;
       let previousManifest = null;
       if (configMode === "list") {
@@ -162,6 +174,7 @@
       const old = job._urls[job.sweep_log];
       job._urls[job.sweep_log] = blobUrl(res.data, "application/octet-stream");
       if (old) URL.revokeObjectURL(old);
+      if (spare) spare = await send("download");
       return { position: res.position, warnings: res.warnings, notes: res.notes };
     },
 
@@ -177,8 +190,16 @@
       return (await send("reach-picture", { signals: JSON.stringify(signals) })).picture;
     },
 
+    // The crash check does about a second of work for each call, so the page can show what it has found, and stop.
+    async crashStart() {
+      spare = spare || (await send("download"));
+      return (await crash("crash-start")).report;
+    },
+    crashAdvance: async () => (await crash("crash-advance")).report,
+    crashPicture: async (job, signal) => (await crash("crash-picture", { signal })).picture,
+
     async download() {
-      const res = await send("download");
+      const res = worker || !spare ? await send("download") : spare;
       const u = URL.createObjectURL(new Blob([res.data], { type: "application/zip" }));
       const a = document.createElement("a");
       a.href = u;

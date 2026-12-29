@@ -124,6 +124,12 @@ onmessage = async (e) => {
       postMessage({ id: msg.id, type: "done", reach: call(web.reach, msg.options) });
     } else if (msg.cmd === "reach-picture") {
       postMessage({ id: msg.id, type: "done", picture: call(web.reach_picture, msg.signals).picture });
+    } else if (msg.cmd === "crash-start") {
+      postMessage({ id: msg.id, type: "done", report: call(web.crash_start) });
+    } else if (msg.cmd === "crash-advance") {
+      postMessage({ id: msg.id, type: "done", report: call(web.crash_advance) });
+    } else if (msg.cmd === "crash-picture") {
+      postMessage({ id: msg.id, type: "done", picture: call(web.crash_picture, msg.signal).picture });
     } else if (msg.cmd === "download") {
       const pair = web.download();
       const [name, data] = pair.toJs();

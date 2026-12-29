@@ -501,6 +501,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(check.report() if what == "start" else check.advance())
             except CadError as e:
                 return self._json({"error": str(e)}, 400)
+            except Exception as e:  # noqa: BLE001 (as in run_job: show it on the page; the model stays)
+                traceback.print_exc()
+                self.state.crash = None
+                words = f"Something went wrong in the crash check ({type(e).__name__}: {e}). Your model is still here."
+                return self._json({"error": f"{words} Please report it to a mentor."}, 500)
 
     def _upload(self, length: int, name: str) -> None:
         if length <= 0 or length > MAX_UPLOAD:

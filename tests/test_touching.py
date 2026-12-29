@@ -240,6 +240,15 @@ def test_the_app_and_the_browser_page_give_the_same_answer(app, tmp_path):
         web._last = web._crash = None
 
 
+def test_a_failed_check_in_the_app(app, monkeypatch):
+    job = {"job": app.check(*LIFT_INTO_ARM)["id"]}
+    assert app.json("/api/crashes/start", job)[0] == 200
+    monkeypatch.setattr(touching.CrashCheck, "advance", lambda *_: 1 / 0)
+    status, out = app.json("/api/crashes", job)
+    assert status == 500 and "Your model is still here" in out["error"]
+    assert app.json("/api/crashes", job)[0] == 409 and app.json("/api/reach", job)[0] == 200
+
+
 @pytest.fixture
 def browser_model(tmp_path):
     web.set_work(str(tmp_path / "web"))

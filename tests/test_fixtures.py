@@ -33,6 +33,15 @@ VALID = [f["name"] for f in INDEX if f["valid"]]
 ALL = [f["name"] for f in INDEX]
 
 
+def config_2026(name: str, folder: Path) -> Path:
+    """The fixture's config for a 2026 robot, written in ``folder``. The fixtures name no year, and that means 2027."""
+    data = yaml.safe_load((FIXTURES / name / "advantagescope.yaml").read_text(encoding="utf-8"))
+    data["codegen"] = {**(data.get("codegen") or {}), "wpilib": 2026}
+    path = Path(folder) / f"{name}-2026.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8", newline="\n")
+    return path
+
+
 def _rpy(r: float, p: float, y: float) -> np.ndarray:
     # URDF: R = Rz(yaw) @ Ry(pitch) @ Rx(roll). Written out from scratch, not imported from the generator.
     def rx(a):

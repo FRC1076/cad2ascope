@@ -39,7 +39,7 @@ from cad2ascope.drive import (
 from cad2ascope.errors import CadError
 from cad2ascope.render import component_poses
 from cad2ascope.sweep import FIELDS, Position
-from test_fixtures import FIXTURES
+from test_fixtures import FIXTURES, config_2026
 
 HAS_EXTRA = all(importlib.util.find_spec(m) for m in ("ntcore", "pygame"))
 needs_extra = pytest.mark.skipif(not HAS_EXTRA, reason="the drive extra is not installed (uv sync --extra drive)")
@@ -50,9 +50,7 @@ LENGTH, WIDTH, _ = FIELDS[2026]
 def folders(tmp_path_factory):
     out = tmp_path_factory.mktemp("assets")
     return {
-        name: build(
-            FIXTURES / f"{name}.zip", FIXTURES / name / "advantagescope.yaml", out, FIXTURES, sweep_log=None
-        ).folder
+        name: build(FIXTURES / f"{name}.zip", config_2026(name, out), out, FIXTURES, sweep_log=None).folder
         for name in ("coupled", "nested_chain", "prismatic")
     }
 
@@ -111,7 +109,7 @@ def test_right_stick_turns_at_360_degrees_per_second(folders):
 
 
 def test_small_stick_values_are_ignored():
-    assert deadband(0.05) == 0.0
+    assert deadband(0.05) == deadband(-0.09) == 0.0  # WPILib 2027 ignores a stick's first 10% too
     assert deadband(-1.3) == -1.0
     assert deadband(1.0) == 1.0
     assert 0 < deadband(0.5) < 0.5

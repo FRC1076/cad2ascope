@@ -84,7 +84,8 @@ class CodegenConfig:
     java_package: str = "frc.robot.generated"
     output: str | None = None  # None: the folder of java_package (codegen.output_paths)
     test_output: str | None = None
-    wpilib: int = 2026  # WPILib year the generated Java targets; 2027 renamed the packages to org.wpilib
+    wpilib: int = 2027  # WPILib year the generated Java targets; 2027 renamed the packages to org.wpilib
+    wpilib_named: bool = True  # False when the file doesn't say the year, so the build can say which one it used
 
 
 @dataclass(frozen=True)
@@ -206,6 +207,7 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
         output=g.get("output", defaults.output),
         test_output=g.get("test_output", defaults.test_output),
         wpilib=g.get("wpilib", defaults.wpilib),
+        wpilib_named="wpilib" in g,
     )
     return Config(
         robot=robot,

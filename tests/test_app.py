@@ -20,7 +20,7 @@ import pytest
 from cad2ascope.app import make_server
 from cad2ascope.build import build
 from cad2ascope.render import render_folder
-from cad2ascope.sweep import FIELDS, Position, read_manifest, sweep_log
+from cad2ascope.sweep import Position, read_manifest, sweep_log
 from test_fixtures import FIXTURES, INDEX, VALID
 
 INVALID = [f["name"] for f in INDEX if not f["valid"]]
@@ -260,7 +260,7 @@ def test_sweep_log_download_and_position(app):
     )
     assert job["state"] == "done", job["error"]
     assert job["sweep_log"] == "previews/sweep.wpilog"
-    assert job["position"] == pytest.approx({"x": FIELDS[2026][0] / 2, "y": FIELDS[2026][1] / 2, "heading": 0.0})
+    assert job["position"] == pytest.approx({"x": 0.0, "y": 0.0, "heading": 180.0})
     status, first, headers = app.request(f"/out/{job['id']}/previews/sweep.wpilog")
     assert status == 200 and first[:6] == b"WPILOG" and headers["Content-Type"] == "application/octet-stream"
 
@@ -275,7 +275,7 @@ def test_sweep_log_download_and_position(app):
     assert again["position"] == {"x": 2.0, "y": 3.5, "heading": 90.0}
 
     status, data = app.json("/api/sweep-log", {"job": job["id"], "x": 30, "y": 1, "heading": 0})
-    assert status == 200 and "off the 2026 field" in data["warnings"][0]
+    assert status == 200 and "off the 2027 field" in data["warnings"][0]
     for bad in ({"x": "left", "y": 1, "heading": 0}, {"x": 1, "y": 1}, {"x": "nan", "y": 1, "heading": 0}):
         status, data = app.json("/api/sweep-log", {"job": job["id"], **bad})
         assert status == 400 and "must be numbers" in data["error"]

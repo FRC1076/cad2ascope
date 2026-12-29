@@ -29,7 +29,7 @@ These are four checks done while Phase 7 waits on the Onshape edits. The first l
 - **One more jar for compiling against commands.** `Command` implements `org.wpilib.tunable.ComplexTunable`, so compiling against `commandsv2` also needs `org.wpilib.tunables:tunables-java`. A robot project's Gradle setup pulls it in by itself; only the bare-`javac` test harness needs it listed.
 
 **Built (2026-11-26, after Bill approved the proposal):**
-- **The setting:** `codegen.wpilib` takes `2026` (the default) or `2027`. It picks the import names in all four Java files and the `TimedRobot` period constant. The class-to-package table is `WPILIB_CLASSES` in `src/cad2ascope/codegen/__init__.py`.
+- **The setting:** `codegen.wpilib` takes `2026` (the default then; `2027` since 2026-12-28) or `2027`. It picks the import names in all four Java files and the `TimedRobot` period constant. The class-to-package table is `WPILIB_CLASSES` in `src/cad2ascope/codegen/__init__.py`.
 - **2026 output:** byte-for-byte unchanged, so the golden files still pass.
 - **2027 output:** a test checks that it differs from the 2026 output only in import lines.
 - **Fetching 2027 jars:** `scripts/fetch-java-deps.py <folder> --wpilib 2027` downloads the WPILib 2027 jars (alpha-8 then, the beta since 2026-12-23) and AdvantageKit `27.0.0-alpha-7`.

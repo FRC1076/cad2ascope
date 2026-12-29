@@ -22,22 +22,23 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import yaml
 from scipy.spatial.transform import Rotation
 
 import java_harness
 from cad2ascope.build import analyze
 from cad2ascope.codegen import _joints, _signals, fk, generate, java_const, java_method, quaternion
-from cad2ascope.config import load_config
+from cad2ascope.config import load_config, parse_config
 from cad2ascope.errors import Warnings
 from test_fixtures import FIXTURES, VALID, robot_from_world
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
 
-def _model(name, wpilib: int | None = None):
+def _model(name, wpilib: int = 2026):
+    """The golden files are the 2026 output, so that is the year here. The fixtures name none."""
     cfg = load_config(FIXTURES / name / "advantagescope.yaml")
-    if wpilib is not None:
-        cfg = dataclasses.replace(cfg, codegen=dataclasses.replace(cfg.codegen, wpilib=wpilib))
+    cfg = dataclasses.replace(cfg, codegen=dataclasses.replace(cfg.codegen, wpilib=wpilib))
     return analyze(FIXTURES / f"{name}.zip", cfg, FIXTURES)
 
 
@@ -259,6 +260,22 @@ def test_run_writes_code_and_keeps_hand_owned_files(tmp_path, capsys):
     vis.write_text("// edited by the software team", encoding="utf-8", newline="\n")
     assert main(args) == 0
     assert vis.read_text(encoding="utf-8") == "// edited by the software team"
+
+
+def test_a_config_without_a_year_gets_2027_and_a_warning(tmp_path):
+    from cad2ascope.codegen import write
+
+    data = yaml.safe_load((FIXTURES / "prismatic" / "advantagescope.yaml").read_text(encoding="utf-8"))
+    code = {k: v for k, v in (data.get("codegen") or {}).items() if k != "wpilib"}
+    cfg = parse_config({**data, "codegen": code})
+    written = write("java", "test", cfg, tmp_path)
+    assert cfg.codegen.wpilib == 2027 and any("WPILib 2027" in w and "wpilib: 2026" in w for w in written.warnings)
+    assert "org.wpilib" in next(tmp_path.rglob("SweepRobotModel.java")).read_text(encoding="utf-8")
+    for year in (2026, 2027):
+        named = parse_config({**data, "codegen": {**code, "wpilib": year}})
+        assert not [w for w in write("java", "test", named, tmp_path).warnings if "WPILib year" in w]
+    ftc = parse_config({**data, "robot": {**data["robot"], "ftc": True}, "codegen": code})
+    assert not [w for w in write("java", "test", ftc, tmp_path).warnings if "WPILib year" in w]
 
 
 @pytest.mark.parametrize("already_there", [False, True])

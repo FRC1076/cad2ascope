@@ -119,12 +119,12 @@ jobs:
           REPORT: ${{ steps.ci.outputs.report }}
         run: cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
-      # cad2ascope picks the version from codegen.wpilib in cad/advantagescope.yaml: 25 for WPILib 2027, otherwise 17.
+      # cad2ascope picks the version from codegen.wpilib in cad/advantagescope.yaml: 25 for WPILib 2027, or 17 for 2026.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.drop.outputs.found == 'true'
         with:
           distribution: temurin
-          java-version: ${{ steps.ci.outputs.java || '17' }}
+          java-version: ${{ steps.ci.outputs.java || '25' }}
 
       # A joint added or removed in CAD is supposed to break this until a programmer updates the subsystems
       # (procedure P3), so a failure here still lets the pull request open, and the job fails at the end.

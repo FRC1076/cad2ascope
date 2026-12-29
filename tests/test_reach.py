@@ -212,6 +212,19 @@ def test_more_than_one_side():
     assert not any("one side" in w for w in reach(*robot)["warnings"])
 
 
+def test_fixed_parts_past_the_frame():
+    """Robot code can't move them, so the page must not tell the student to change the code."""
+    still = _robot([], [])
+    (warning,) = reach(*still, {"length": 0.6, "width": 0.5})["warnings"]
+    assert "front, back, left and right" in warning and "frame size you typed" in warning and "one side" not in warning
+
+    joint = _joint("beam", "prismatic", (0, 0, 0.3), [1.0, 0.0, 0.0], [-0.5, 0.5])
+    robot = _robot([joint], [[_part("beam", (0.5, 0.04, 0.04), (0, 0, 0.3))]])
+    fixed, moving = reach(*robot, {"length": 2.0, "width": 0.5})["warnings"][0], reach(*robot)["warnings"]
+    assert "past the frame's left and right" in fixed
+    assert len(moving) == 1 and "one side at a time" in moving[0]
+
+
 def test_a_signal_that_starts_away_from_zero():
     """The position is in the robot code's units, like the config's zero_offset."""
     (moved,) = reach(*_arm(zero_offset=1.0))["reach"]["moved"]

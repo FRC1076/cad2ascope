@@ -375,12 +375,13 @@
   const UNIT = { in: 0.0254, cm: 0.01 }; // meters
   let reachAsked = 0;
   let reachUnit = "in"; // the unit the boxes are in now
-  let drawn = {}; // the position each picture shows
+  let drawn = {}; // this robot's pictures, by the position they show
 
   function resetReach() {
     $("reach-unit").value = reachUnit = "in";
     Object.keys(REACH_BOXES).forEach((id) => ($(id).value = LIMITS_2026[id] || ""));
     drawn = {};
+    ["reach", "height"].forEach((what) => delete $(`${what}-picture`).dataset.position);
     $("reach-pictures").hidden = true;
     showReach(true);
   }
@@ -405,24 +406,33 @@
         return;
       }
       fillReach(r);
-      $("reach-figure").hidden = r.reach.distance < 0.0005; // a robot that stays inside its frame needs one picture
-      for (const [what, words] of [["reach", "farthest"], ["height", "tallest"]]) {
+      const inside = r.reach.distance < 0.0005; // a robot that stays inside its frame needs one picture
+      $("reach-figure").hidden = inside;
+      // A picture can take several seconds, so draw each position once and say that it's coming.
+      for (const [what, words] of inside ? [["height", "tallest"]] : [["reach", "farthest"], ["height", "tallest"]]) {
         const key = JSON.stringify(r[what].signals);
-        if (drawn[what] === key) continue;
-        const picture = await engine.reachPicture(job, r[what].signals);
-        if (asked !== reachAsked) return;
-        drawn[what] = key;
-        $(`${what}-picture`).src = picture;
-        $(`${what}-picture`).alt = `The robot at its ${words}`;
-        $("reach-pictures").hidden = !(drawn.reach && drawn.height);
+        const picture = $(`${what}-picture`);
+        if (picture.dataset.position !== key) {
+          if (!drawn[key]) {
+            $("reach-pictures").hidden = true; // the old picture doesn't match the new words
+            $("reach-status").textContent = "Drawing the pictures";
+            const made = await engine.reachPicture(job, r[what].signals);
+            if (asked !== reachAsked) return;
+            drawn[key] = made;
+          }
+          picture.src = drawn[key];
+          picture.alt = `The robot at its ${words}`;
+          picture.dataset.position = key;
+        }
       }
+      $("reach-status").textContent = "";
+      $("reach-pictures").hidden = false;
     } catch (e) {
       if (asked !== reachAsked) return;
       // Old results next to new limits would be wrong, so take them away.
       $("reach-main").replaceChildren();
       $("reach-warnings").replaceChildren();
       $("reach-pictures").hidden = true;
-      drawn = {};
       $("reach-status").textContent = e.message;
     }
   }

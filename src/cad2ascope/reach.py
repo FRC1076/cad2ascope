@@ -320,6 +320,7 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
         start["reach"] = past(shape.fixed, still_pose)
         most["reach"] = (start["reach"], export)
         sides = {name: max(0.0, exact(shape.fixed, still_pose)) for name, (_, exact) in side.items()}
+    stuck_out = [n for n, far in sides.items() if far > SMALL]  # by parts that never move
     for i, points in enumerate(shape.parts):
         if not len(points):
             continue
@@ -375,12 +376,15 @@ def reach(manifest: dict, shape: Shape, options: dict | None = None) -> dict:
         "sides": sides,
         "ftc": bool((manifest.get("robot") or {}).get("ftc")),
         "warnings": _warnings(
-            manifest, shape, length is not None, still, [n for n, far in sides.items() if far > SMALL]
+            manifest, shape, length is not None, still, [n for n, far in sides.items() if far > SMALL], stuck_out
         ),
     }
 
 
-def _warnings(manifest: dict, shape: Shape, typed: bool, still: list[str], past: list[str]) -> list[str]:
+def _warnings(
+    manifest: dict, shape: Shape, typed: bool, still: list[str], past: list[str], fixed: list[str]
+) -> list[str]:
+    """``past`` is every side the robot can reach past, and ``fixed`` the ones where a part that never moves does."""
     out = []
     ftc = (manifest.get("robot") or {}).get("ftc")
     if not typed and not ftc and not shape.at_bumpers:
@@ -393,12 +397,22 @@ def _warnings(manifest: dict, shape: Shape, typed: bool, still: list[str], past:
             f"{', '.join(still)} stayed where the export has {'it' if len(still) == 1 else 'them'}, because the CAD gives "
             "no usable limits. Set limits on the mate in Onshape, then export again."
         )
-    if len(past) > 1 and not ftc:
+    if fixed and not ftc:
+        check = "Check the frame size you typed, or move" if typed else "Move"
         out.append(
-            f"The robot can reach past its {', '.join(past[:-1])} and {past[-1]}. The 2026 rules allowed only one side at a "
-            "time, so make sure the robot code does too."
+            f"Parts that never move stick out past the frame's {_and(fixed)}. Robot code can't pull them in. {check} those "
+            "parts in the CAD."
+        )
+    if len(past) > 1 and set(past) - set(fixed) and not ftc:
+        out.append(
+            f"The robot can reach past its {_and(past)}. The 2026 rules allowed only one side at a time, so make sure the "
+            "robot code moves mechanisms past only one side at a time."
         )
     return out
+
+
+def _and(names: list[str]) -> str:
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
 def picture_of(folder: Path, signals) -> str:

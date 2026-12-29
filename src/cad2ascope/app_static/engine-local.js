@@ -82,6 +82,18 @@
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id, signals }),
     })).picture,
 
+    // Whether parts run into each other (touching.py). crashStart begins, and each crashAdvance does about a second of
+    // work. Both resolve to everything found so far. crashPicture is a data URL of a mechanism's first crash.
+    crashStart: (job) => call("/api/crashes/start", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id }),
+    }),
+    crashAdvance: (job) => call("/api/crashes", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id }),
+    }),
+    crashPicture: async (job, signal) => (await call("/api/crashes/picture", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: job.id, signal }),
+    })).picture,
+
     // Starts `cad2ascope drive` on the check's model at (x, y) meters, heading degrees, recording if asked.
     // drive, stopDrive and driveStatus resolve to { running, job, record, error }.
     drive: (job, x, y, heading, record) => call("/api/drive", {

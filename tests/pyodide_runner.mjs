@@ -47,6 +47,8 @@ for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const numbers = [JSON.parse(web.numbers()), JSON.parse(web.numbers(50))];
   const reach = JSON.parse(web.reach(JSON.stringify(REACH)));
   const picture = JSON.parse(web.reach_picture(JSON.stringify(reach.reach.signals)));
+  let crashes = JSON.parse(web.crash_start());
+  while (!crashes.error && !crashes.done) crashes = JSON.parse(web.crash_advance());
   const files = {};
   const walk = (dir, rel) => {
     for (const name of py.FS.readdir(dir).sort()) {
@@ -61,7 +63,7 @@ for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const pair = web.download();
   const [name, data] = pair.toJs();
   pair.destroy();
-  results.push({ job: out, numbers, reach, picture: picture.picture.length, files, download: { name, sha256: createHash("sha256").update(data).digest("hex") } });
+  results.push({ job: out, numbers, reach, crashes, picture: picture.picture.length, files, download: { name, sha256: createHash("sha256").update(data).digest("hex") } });
 }
 const summary = { python: py.runPython("import sys; sys.version.split()[0]"), results };
 if (rasterPath) {

@@ -31,7 +31,7 @@ import time
 import traceback
 import webbrowser
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -115,12 +115,11 @@ class Job:
     elastic: dict = field(default_factory=dict)  # a first Elastic dashboard
     masses: list = field(default_factory=list)  # each group's mass, for the page's robot numbers
     shape: object = None  # the corners of the robot's parts, for the page's reach check
+    parts: object = None  # the robot's parts, for the page's crash check
 
     def public(self) -> dict:
-        d = asdict(self)
-        d.pop("folder")
-        d.pop("masses")
-        d.pop("shape")
+        kept = ("folder", "masses", "shape", "parts")  # not for the page
+        d = {f.name: getattr(self, f.name) for f in fields(self) if f.name not in kept}
         d["seconds"] = round(self.seconds if self.state != "running" else time.time() - self.started, 1)
         return d
 
@@ -161,6 +160,8 @@ class AppState:
         # Tests swap in a stand-in command, so no window opens. The page never supplies any part of it.
         self.drive_command = [sys.executable, "-m", "cad2ascope.cli", "drive"]
         self.drive: DriveRun | None = None
+        self.crash: tuple[str, object] | None = None  # the last crash check, and the job it is for
+        self.crash_lock = threading.Lock()
         self.drive_lock = threading.Lock()
         self._drive_available: bool | None = None
 
@@ -269,6 +270,7 @@ def run_job(
             job.picture = result.picture
             job.masses = result.masses
             job.shape = result.shape
+            job.parts = result.parts
             job.camera_link = result.camera_link
             job.systemcore = result.systemcore
             job.elastic = result.elastic
@@ -396,6 +398,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._numbers(body)
         if path in ("/api/reach", "/api/reach-picture"):
             return self._reach(body, picture=path.endswith("picture"))
+        if path in ("/api/crashes", "/api/crashes/start", "/api/crashes/picture"):
+            return self._crashes(body, path.rsplit("/", 1)[1])
         if path == "/api/drive":
             return self._drive(body)
         if path == "/api/drive/stop":
@@ -475,6 +479,34 @@ class Handler(BaseHTTPRequestHandler):
         except CadError as e:
             return self._json({"error": str(e)}, 400)
 
+    def _crashes(self, body: dict, what: str) -> None:
+        """Start a crash check, do the next part of it, or draw a crash (docs/design-history/crash-check-plan.md)."""
+        from cad2ascope.sweep import read_manifest
+        from cad2ascope.touching import CrashCheck
+
+        job = self.state.jobs.get(str(body.get("job", "")))
+        if job is None or not job.robot_folder or job.parts is None:
+            return self._json({"error": "That check has no model yet."}, 404)
+        folder = Path(job.robot_folder)
+        with self.state.crash_lock:
+            if what == "start":
+                self.state.crash = None
+                self.state.crash = (job.id, CrashCheck(read_manifest(folder), job.parts))
+            if self.state.crash is None or self.state.crash[0] != job.id:
+                return self._json({"error": "Start the crash check again."}, 409)
+            check = self.state.crash[1]
+            try:
+                if what == "picture":
+                    return self._json({"picture": check.picture(folder, str(body.get("signal", "")))})
+                return self._json(check.report() if what == "start" else check.advance())
+            except CadError as e:
+                return self._json({"error": str(e)}, 400)
+            except Exception as e:  # noqa: BLE001 (as in run_job: show it on the page; the model stays)
+                traceback.print_exc()
+                self.state.crash = None
+                words = f"Something went wrong in the crash check ({type(e).__name__}: {e}). Your model is still here."
+                return self._json({"error": f"{words} Please report it to a mentor."}, 500)
+
     def _upload(self, length: int, name: str) -> None:
         if length <= 0 or length > MAX_UPLOAD:
             return self._json({"error": "Choose the .zip file that Onshape downloaded (Export > URDF)."}, 400)
@@ -526,6 +558,9 @@ class Handler(BaseHTTPRequestHandler):
             shutil.rmtree(zip_path.parent, ignore_errors=True)
             return self._json({"error": "A model is already being built. Wait for it to finish, then try again."}, 409)
         self.state.prune()
+        self.state.crash = None  # the page keeps one robot at a time, so let go of the last one's parts
+        for old in self.state.jobs.values():
+            old.parts = None
         job_id = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         job = Job(job_id, self.state.work_dir / f"job-{job_id}")
         job.folder.mkdir(parents=True)

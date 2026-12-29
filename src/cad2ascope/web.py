@@ -21,6 +21,7 @@ from cad2ascope.reach import picture_of
 from cad2ascope.reach import reach as robot_reach
 from cad2ascope.robot_numbers import robot_numbers
 from cad2ascope.sweep import read_manifest
+from cad2ascope.touching import CrashCheck
 
 WORK = Path("/work")
 VIEW_ONLY = (
@@ -33,7 +34,13 @@ TOO_BIG = (
     "try again, or build it on a laptop with cad2ascope app."
 )
 
+NO_ROOM = (
+    "The browser doesn't have enough memory left to check for crashes. Your model is still here. Close other tabs and "
+    "try again, or check on a laptop with cad2ascope app."
+)
+
 _last: CheckResult | None = None
+_crash: CrashCheck | None = None
 
 
 def set_work(path: str) -> None:
@@ -77,8 +84,8 @@ def check(
     ``links`` is JSON text: which mates of a new robot move together (inspect_cmd.init_text).
     ``wpilib`` is a new robot's season, 2026 or 2027.
     """
-    global _last
-    _last = None
+    global _last, _crash
+    _last = _crash = None
     try:
         clear(_out())
         result = run_check(
@@ -181,6 +188,51 @@ def reach_picture(signals: str) -> str:
         return json.dumps({"picture": picture_of(_last.robot_folder, json.loads(signals))})
     except BaseException as e:  # noqa: BLE001
         return _error(e)
+
+
+def _crash_step(work) -> str:
+    """Run part of a crash check. A failure ends the check, and never the model: the page keeps that."""
+    global _crash
+    if _last is None:
+        return json.dumps({"error": "Build a model first."})
+    try:
+        return json.dumps(work())
+    except CadError as e:
+        return _error(e)
+    except MemoryError:
+        _crash = None
+        return json.dumps({"error": NO_ROOM})
+    except Exception as e:  # noqa: BLE001
+        _crash = None
+        return json.dumps({**json.loads(_error(e)), "fatal": False})
+
+
+def crash_start() -> str:
+    """Begin a new crash check of the last build (touching.CrashCheck). JSON: its report, or {"error": …}."""
+
+    def work() -> dict:
+        global _crash
+        _crash = None  # let go of the old one first, for its memory
+        _crash = CrashCheck(read_manifest(_last.robot_folder), _last.parts)
+        return _crash.report()
+
+    return _crash_step(work)
+
+
+def crash_advance(seconds: float = 1.0) -> str:
+    """Do about this many seconds of the crash check. JSON: everything found so far, or {"error": …}."""
+    return _crash_step(lambda: _running().advance(seconds))
+
+
+def crash_picture(signal: str) -> str:
+    """Where this mechanism first crashes: {"picture": a data URL} or an error."""
+    return _crash_step(lambda: {"picture": _running().picture(_last.robot_folder, signal)})
+
+
+def _running() -> CrashCheck:
+    if _crash is None:
+        raise CadError("Start the crash check again.")
+    return _crash
 
 
 def download() -> tuple[str, bytes]:

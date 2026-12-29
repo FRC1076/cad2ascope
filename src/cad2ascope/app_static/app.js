@@ -206,6 +206,7 @@
     $("robot-weight").value = ""; // the last robot's weight is not this one's
     showNumbers();
     resetReach();
+    resetCrashes();
     $("robot-length").value = $("robot-width").value = "";
     showCameras();
     showSystemcore();
@@ -476,6 +477,92 @@
     reachUnit = unit;
     showReach();
   });
+
+  // ---------------------------------------------------------------------------------------------- crashes
+  // Whether a mechanism runs into another part (docs/design-history/crash-check-plan.md). The engine does about a second
+  // of work at a time, so the page can show what it has found so far, and stop.
+  const PAIRS_SHOWN = 4; // for each mechanism, before "Show all"
+  let crashRun = 0; // the newest check. An older one stops when it sees that it isn't the newest
+
+  function resetCrashes() {
+    crashRun++;
+    $("crashes-start").disabled = false;
+    $("crashes-start").textContent = "Check for crashes";
+    $("crashes-stop").hidden = $("crashes-pictures").hidden = true;
+    ["crashes-status", "crashes-skipped"].forEach((id) => ($(id).textContent = ""));
+    ["crashes-main", "crashes-previews"].forEach((id) => $(id).replaceChildren());
+  }
+
+  const crashAt = (c, value) => (c.slides ? `${value.toFixed(3)}\u00a0m` : `${((value * 180) / Math.PI).toFixed(1)}°`);
+
+  $("crashes-start").addEventListener("click", async () => {
+    const job = lastJob;
+    resetCrashes();
+    const run = crashRun;
+    const current = () => run === crashRun;
+    let r = null;
+    $("crashes-start").disabled = true;
+    $("crashes-stop").hidden = false;
+    $("crashes-status").textContent = "Getting the parts ready";
+    try {
+      r = await engine.crashStart(job);
+      while (current() && !r.done) {
+        $("crashes-status").textContent = r.stage || "Getting the parts ready";
+        fillCrashes(r);
+        r = await engine.crashAdvance(job);
+      }
+      if (!current()) return;
+      fillCrashes(r);
+      $("crashes-stop").hidden = true;
+      for (const [i, c] of r.crashes.entries()) {
+        $("crashes-status").textContent = `Drawing picture ${i + 1} of ${r.crashes.length}`;
+        const picture = await engine.crashPicture(job, c.signal);
+        if (!current()) return;
+        const img = element("img");
+        img.src = picture;
+        img.alt = "The robot see-through, with the parts that hit each other in red and blue";
+        $("crashes-previews").append(element("figure", "", img, element("figcaption", `${c.signal} at ${crashAt(c, c.first)}. The parts that hit are red and blue.`)));
+        $("crashes-pictures").hidden = false;
+      }
+      $("crashes-status").textContent = "";
+    } catch (e) {
+      if (!current()) return;
+      $("crashes-status").textContent = e.message;
+    }
+    $("crashes-stop").hidden = true;
+    $("crashes-start").disabled = false;
+    $("crashes-start").textContent = "Check again";
+  });
+  $("crashes-stop").addEventListener("click", () => {
+    crashRun++; // the part being worked on now finishes, and its answer is not shown
+    $("crashes-stop").hidden = true;
+    $("crashes-start").disabled = false;
+    $("crashes-status").textContent = "Stopped. This is what it found before that.";
+  });
+
+  function fillCrashes(r) {
+    const found = Object.fromEntries(r.crashes.map((c) => [c.signal, c]));
+    $("crashes-main").replaceChildren(...r.checked.map((name) => {
+      const c = found[name];
+      const dd = element("dd", "");
+      if (!c) {
+        dd.append(element("b", r.done ? "No crash found" : "Nothing yet"));
+        if (r.done) dd.append(element("small", `At the ${r.positions} positions tried`));
+      } else {
+        dd.append(element("b", `Hits at ${crashAt(c, c.first)}`));
+        const lines = c.pairs.map((p) => element("li", "", element("code", p.parts[0]), " and ", element("code", p.parts[1]), p.first === c.first ? "" : `, from ${crashAt(c, p.first)}`));
+        dd.append(element("ul", "", ...lines.slice(0, PAIRS_SHOWN)));
+        if (lines.length > PAIRS_SHOWN) {
+          const more = lines.length - PAIRS_SHOWN;
+          dd.append(element("details", "", element("summary", `${more} more ${more === 1 ? "pair" : "pairs"}`), element("ul", "", ...lines.slice(PAIRS_SHOWN))));
+        }
+      }
+      return element("div", "", element("dt", name), dd);
+    }));
+    const none = r.checked.length ? "" : "There is nothing to check, because no mechanism has limits in the CAD. ";
+    const skipped = [...r.skipped, ...r.unlimited];
+    $("crashes-skipped").textContent = none + (skipped.length ? `Not checked, because the CAD gives no limits: ${skipped.join(", ")}.` : "");
+  }
 
   // ---------------------------------------------------------------------------------------------- cameras
   // A link that opens frc-camera-pose with the robot's cameras placed (docs/design-history/camera-link-plan.md). Its

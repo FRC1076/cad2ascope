@@ -68,6 +68,7 @@ As of 2026-12-29: Phases 0 to 6 are merged (PLAN §11 has each phase's exit stat
 | `codegen/` | Jinja templates and context for `RobotModel.java`, its test, `RobotVisualizer`, `SweepRobotModel` |
 | `onshape.py` | API client: export, poll with backoff, download, cache by version ID, call counter (route set aside for now) |
 | `render.py` | Numpy rasterizer for preview PNGs and the zero-pose check |
+| `touching.py` | The page's crash check: moves each mechanism through its limits and finds the parts it runs into (docs/design-history/crash-check-plan.md) |
 | `ci.py` | The robot-repo workflow's job: drop or API, build, codegen, render, report, `$GITHUB_OUTPUT` |
 | `check.py` | One check of an export (config from the repo, an upload or made from the export; build, render, report, sweep log), shared by the app and the browser page; and the download zip |
 | `app.py` | `cad2ascope app`: a stdlib HTTP server on 127.0.0.1 (token and Host checks) behind the cad2ascope page in `app_static/`; builds and renders, never writes robot code (docs/design-history/local-app-plan.md) |

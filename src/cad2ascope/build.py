@@ -24,6 +24,7 @@ from cad2ascope.reduce import MeshStats, reduce_groups
 from cad2ascope.report import load_baseline
 from cad2ascope.report import render as render_report
 from cad2ascope.sweep import DEFAULT_SWEEP_LOG, SweepLog, write_sweep_log
+from cad2ascope.touching import RobotParts, robot_parts
 
 DEFAULT_OUT = "assets/advantagescope"
 
@@ -42,6 +43,7 @@ class BuildResult:
     sweep: SweepLog | None = None
     masses: list[GroupMass] = field(default_factory=list)  # the base's, then each component's
     shape: Shape | None = None  # the corners of the robot's parts, for the page's reach check (reach.py)
+    parts: RobotParts | None = None  # for the page's crash check (touching.py)
 
     @property
     def warnings(self) -> list[str]:
@@ -101,6 +103,7 @@ def build(
         weights = set_masses(config.mass)
         masses = group_masses(model, export, weights)
         shape = robot_shape(groups, config.robot.ftc)
+        parts = robot_parts(groups)
         step("Reducing the meshes")
         reduced, stats = reduce_groups(groups, config.mesh, model.warnings)
         step("Writing the model files")
@@ -140,7 +143,7 @@ def build(
         render_report(json.loads(json.dumps(manifest)), previous, baseline), encoding="utf-8", newline="\n"
     )
     result = BuildResult(
-        folder, model, cameras, frames, sizes, stats, export_path.name, sha, masses=masses, shape=shape
+        folder, model, cameras, frames, sizes, stats, export_path.name, sha, masses=masses, shape=shape, parts=parts
     )
     if sweep_log is not None:
         step("Writing the sweep log")

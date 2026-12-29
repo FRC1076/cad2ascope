@@ -114,6 +114,14 @@ def test_a_mechanism_without_limits_is_named():
     assert "roller" in warning
 
 
+@pytest.mark.parametrize(
+    ("count", "words"), [(2, "No gauge for r0 and r1, because"), (8, "No gauge for r0, r1, r2 and 5 more, because")]
+)
+def test_many_rollers_make_a_short_warning(count, words):
+    (warning,) = elastic(_robot(*(_joint(f"r{i}", "continuous", None) for i in range(count))), _shape())["warnings"]
+    assert warning.startswith(words)
+
+
 @pytest.mark.parametrize("shape", [None, _shape(np.zeros((0, 2)))])
 def test_no_frame_in_the_cad(shape):
     got = elastic(_robot(ARM), shape)

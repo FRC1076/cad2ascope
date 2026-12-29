@@ -146,8 +146,12 @@ def elastic(manifest: dict, shape: Shape | None) -> dict:
             "size in Elastic, in the Field widget's properties."
         )
     if missing:
+        shown = (
+            missing if len(missing) <= 4 else [*missing[:3], f"{len(missing) - 3} more"]
+        )  # a robot can have many rollers
+        names = " and ".join([", ".join(shown[:-1]), shown[-1]] if len(shown) > 1 else shown)
         warnings.append(
-            f"No gauge for {', '.join(missing)}, because the CAD has no limits there. A wheel or roller doesn't need "
+            f"No gauge for {names}, because the CAD has no limits there. A wheel or roller doesn't need "
             "them. For an arm or an elevator, set the mate's limits in Onshape and export again."
         )
     return {

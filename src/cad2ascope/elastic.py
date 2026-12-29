@@ -28,6 +28,10 @@ FIELD = (6, 3)  # columns, rows
 TURNS = (2, 2)  # a round gauge
 SLIDES = (2, 1)  # a bar
 TABLE = "Mechanisms"
+IMPORTS = {  # by whether the robot is for WPILib 2027 or later
+    False: ("edu.wpi.first.wpilibj.smartdashboard.Field2d", "edu.wpi.first.wpilibj.smartdashboard.SmartDashboard"),
+    True: ("org.wpilib.smartdashboard.Field2d", "org.wpilib.telemetry.Telemetry"),
+}
 NONE = {"layout": "", "file": "", "code": "", "size": None, "gauges": [], "warnings": []}
 
 
@@ -111,7 +115,8 @@ def _code(gauges: list[dict], centered: bool) -> str:
     number, thing = (
         ("Telemetry.log", "Telemetry.log") if centered else ("SmartDashboard.putNumber", "SmartDashboard.putData")
     )
-    lines = [
+    lines = ["// At the top of Robot.java, with the other imports:", *(f"import {c};" for c in IMPORTS[centered]), ""]
+    lines += [
         "// With the other variables in Robot.java:",
         "private final Field2d field = new Field2d();",
         "",

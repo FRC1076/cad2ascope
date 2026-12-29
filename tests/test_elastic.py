@@ -137,14 +137,7 @@ def test_the_app_and_the_browser_page_get_the_same_layout(app, tmp_path):
     assert job["elastic"] == got["elastic"] and len(got["elastic"]["gauges"]) == 2
 
 
-IMPORTS = {
-    2026: (
-        "edu.wpi.first.math.geometry.Pose2d",
-        "edu.wpi.first.wpilibj.smartdashboard.Field2d",
-        "edu.wpi.first.wpilibj.smartdashboard.SmartDashboard",
-    ),
-    2027: ("org.wpilib.math.geometry.Pose2d", "org.wpilib.smartdashboard.Field2d", "org.wpilib.telemetry.Telemetry"),
-}
+POSE = {2026: "edu.wpi.first.math.geometry.Pose2d", 2027: "org.wpilib.math.geometry.Pose2d"}
 
 
 @pytest.mark.parametrize("season", [2026, 2027])
@@ -154,12 +147,14 @@ def test_the_code_compiles_against_wpilib(season, tmp_path):
             pytest.fail(f"no WPILib {season} jars or JDK")
         pytest.skip(f"no WPILib {season} Maven folder or JDK found (see tests/java_harness.py)")
     code = elastic(_robot(ARM, LIFT, wpilib=season), _shape())["code"]
-    variables, periodic = code.split("// In robotPeriodic()")
+    imports, rest = code.split("// With the other variables")
+    variables, periodic = rest.split("// In robotPeriodic()")
     source = "\n".join(
         [
-            *(f"import {name};" for name in IMPORTS[season]),
+            f"import {POSE[season]};",  # for this test's own robotPose
+            imports,
             "public class Dashboard {",
-            variables,
+            "// " + variables,
             "void robotPeriodic(Pose2d robotPose, double armDegrees, double liftMeters) {",
             "// " + periodic,
             "}}",

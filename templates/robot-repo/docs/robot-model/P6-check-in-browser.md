@@ -95,7 +95,7 @@ Limelight's older software used the opposite sign for left and for pitch. These 
 
 1. **Click Download the layout.** The file is `elastic-layout.json`.
 2. **Open it in Elastic** with **File > Open Layout**. That replaces the layout you have open, so save yours first.
-3. **Click Copy and paste the code** into `Robot.java`. A gauge shows nothing until robot code sends its value. Change the values on the right to your own, in meters or degrees. For example, change `elevatorMeters` to your elevator's height.
+3. **Click Copy and paste the code** into `Robot.java`. Its comments say where each part goes. A gauge shows nothing until robot code sends its value. Change the values on the right to your own, in meters or degrees. For example, change `elevatorMeters` to your elevator's height.
 4. **Run the robot code in simulation** and move each mechanism. If a gauge starts in the wrong place, the code's zero is different from the CAD's.
 
 A mechanism with no limits in the CAD gets no gauge. The robot's size is the frame without bumpers. Change it in the Field widget's properties if you want bumpers. The field picture is 2026's until Elastic has 2027's.

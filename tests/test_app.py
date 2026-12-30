@@ -194,6 +194,7 @@ def test_mechanisms_and_links(app):
     assert app.json("/api/mechanisms", {"upload": up})[0] == 400  # used up
     joint = found["mates"][0]["joint"]
     body = {"upload": upload(), "config": "starter", "links": {joint: {"with": "", "reverse": True}}, "wpilib": 2027}
+    body["full_quality"] = True
     _, started = app.json("/api/check", body)
     _wait(lambda: app.json(f"/api/jobs/{started['job']}")[1]["state"] != "running", "the build")
     _, job = app.json(f"/api/jobs/{started['job']}")
@@ -201,6 +202,7 @@ def test_mechanisms_and_links(app):
     _, raw, _ = app.request(f"/out/{job['id']}/{job['config_file']}")
     assert raw.count(b"direction: -1") == 1
     assert b"\n  wpilib: 2027 " in raw and job["position"]["x"] == 0  # the page's Season box
+    assert b"\n  triangle_budget: 800000\n" in raw  # the page's full quality box
     assert app.request("/api/mechanisms", b"{}", token=False)[0] == 403
 
 

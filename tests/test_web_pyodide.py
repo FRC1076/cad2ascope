@@ -52,6 +52,7 @@ def _jobs() -> list[dict]:
     jobs.append(
         {"zip": str(FIXTURES / "nested_chain.zip"), "mode": "starter", "robot_name": "Browser Bot", "wpilib": 2027}
     )
+    jobs[-1]["full_quality"] = True
     links = {"j_elevator_carriage": {"with": "", "reverse": True}}
     jobs.append({"zip": str(FIXTURES / "coupled.zip"), "mode": "starter", "links": json.dumps(links)})
     jobs.append({"zip": str(FIXTURES / "invalid_two_parents.zip"), "mode": "starter"})
@@ -72,6 +73,7 @@ def _native(job: dict, work: Path) -> dict:
                 job.get("robot_name", ""),
                 links=job.get("links", ""),
                 wpilib=job.get("wpilib", 0),
+                full_quality=job.get("full_quality", False),
             )
         )
         if "error" in out:

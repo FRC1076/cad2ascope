@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from cad2ascope.config import load_config
+from cad2ascope.config import FULL_QUALITY_BUDGET, load_config
 from cad2ascope.errors import CadError
 from cad2ascope.mass import GroupMass
 from cad2ascope.reach import Shape
@@ -93,6 +93,7 @@ def run_check(
     robot_name: str = "",
     links: dict | None = None,
     wpilib: int | None = None,
+    full_quality: bool = False,
     baseline_note: str = "",
     progress: Callable[[str], None] | None = None,
 ) -> CheckResult:
@@ -108,6 +109,7 @@ def run_check(
     ``previous_manifest`` is the robot's last committed manifest.json, so the report says what moved since then.
     In repo mode it is read from the checkout. ``baseline_note`` ends the note shown when an uploaded config's camera
     baseline is dropped (it lives in the robot repo, which the check cannot see).
+    ``full_quality`` keeps more detail (build.build). A starter config gets the higher budget too.
     """
     from cad2ascope.build import build
     from cad2ascope.camera_link import camera_link
@@ -143,13 +145,18 @@ def run_check(
         if len(name) > 60:
             raise CadError("The robot name is too long. Use 60 characters or fewer, for example 2026 Robot.")
         with load_export(zip_path) as export:
-            text = init_text(export.robot, name=name or None, links=links, wpilib=wpilib)
+            text = init_text(export.robot, name=name or None, links=links, wpilib=wpilib, full_quality=full_quality)
         config_path = out_dir / CONFIG_FILE
         config_path.write_text(text, encoding="utf-8", newline="\n")
     else:
         raise CadError(f"Unknown config choice {mode!r}.")
 
     cfg = load_config(config_path)
+    if full_quality and mode != "starter" and cfg.mesh.triangle_budget < FULL_QUALITY_BUDGET:
+        notes.append(
+            "Only this model is full quality. For the robot repo's model, set mesh.triangle_budget to "
+            f"{FULL_QUALITY_BUDGET} in its config."
+        )
     assets = out_dir / ASSETS
     if mode == "repo" and previous_manifest is None:
         committed = root / "assets" / "advantagescope" / cfg.robot.folder / "manifest.json"
@@ -160,7 +167,15 @@ def run_check(
         (assets / cfg.robot.folder).mkdir(parents=True, exist_ok=True)
         (assets / cfg.robot.folder / "manifest.json").write_bytes(previous_manifest)
 
-    result = build(zip_path, config_path, assets, root, progress=stage, sweep_log=out_dir / SWEEP_LOG)
+    result = build(
+        zip_path,
+        config_path,
+        assets,
+        root,
+        progress=stage,
+        sweep_log=out_dir / SWEEP_LOG,
+        full_quality=full_quality,
+    )
     rendered = render_folder(result.folder, out_dir / "previews", progress=stage, turntable=out_dir / PICTURE)
     report = (
         (result.folder / "report.md").read_text(encoding="utf-8").rstrip()

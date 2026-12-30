@@ -40,7 +40,7 @@ const results = [];
 for (const job of JSON.parse(readFileSync(jobsPath, "utf8"))) {
   const zipPath = "/work/in/" + job.zip.split(/[\\/]/).pop();
   py.FS.writeFile(zipPath, new Uint8Array(readFileSync(job.zip)));
-  const out = JSON.parse(web.check(zipPath, job.mode, job.config_text || "", job.robot_name || "", "", null, job.links || "", job.wpilib || 0));
+  const out = JSON.parse(web.check(zipPath, job.mode, job.config_text || "", job.robot_name || "", "", null, job.links || "", job.wpilib || 0, !!job.full_quality));
   py.FS.unlink(zipPath);
   if (out.error) { results.push({ error: out.error }); continue; }
   // As web/static/worker.js calls it: with no argument when no weight is typed.

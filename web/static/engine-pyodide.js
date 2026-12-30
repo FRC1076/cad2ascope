@@ -156,7 +156,7 @@
       const res = await send("check", {
         zip, zipName: safeName(zipFile),
         mode, configText, robotName: options.robotName || "", previousManifest,
-        links: options.links ? JSON.stringify(options.links) : "", wpilib: options.wpilib || 0,
+        links: options.links ? JSON.stringify(options.links) : "", wpilib: options.wpilib || 0, fullQuality: !!options.fullQuality,
       }, stage, transfer);
       const job = res.job;
       const urls = {};

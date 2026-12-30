@@ -27,7 +27,7 @@ joints:                             # only listed j_ mates become components
   j_turret:            {signal: turret}
 
 mesh:
-  triangle_budget: 300000
+  triangle_budget: 500000
   exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "rivet*", "*[!d]rivet*", "*bhcs*", "*shcs*", "*fhcs*", "origin_cube*"]
   min_part_size_mm: 6
   keep_detail: ["*bumper*"]         # adds NOSIMPLIFY to these mesh names

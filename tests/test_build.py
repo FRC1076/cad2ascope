@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import trimesh
+import yaml
 
 from ascope_reference import component_world, config_object
 from cad2ascope.build import build
@@ -337,3 +338,17 @@ def test_rotated_visual_origin_is_applied(tmp_path):
     geom = next(iter(trimesh.load(result.folder / "model_0.glb", force="scene").geometry.values()))
     # yaw 90° takes the mesh's +X offset to +Y: 0.5 m up, 0.2 + 0.1 m to the left.
     np.testing.assert_allclose(geom.bounds.mean(axis=0), [0.0, 0.3, 0.5], atol=1e-9)
+
+
+def test_full_quality_raises_the_budget_and_never_lowers_it(tmp_path):
+    source = (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8")
+    for budget, full, expected in ((300_000, False, 300_000), (300_000, True, 800_000), (900_000, True, 900_000)):
+        doc = yaml.safe_load(source)
+        doc["mesh"] = {**doc.get("mesh", {}), "triangle_budget": budget}
+        config = tmp_path / "advantagescope.yaml"
+        config.write_text(yaml.safe_dump(doc), encoding="utf-8")
+        folder = build(
+            FIXTURES / "coupled.zip", config, tmp_path / "out", tmp_path, sweep_log=None, full_quality=full
+        ).folder
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        assert manifest["mesh"]["triangle_budget"] == expected

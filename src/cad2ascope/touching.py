@@ -28,6 +28,7 @@ from scipy.spatial import cKDTree
 
 from cad2ascope.errors import CadError
 from cad2ascope.meshes import GroupMesh
+from cad2ascope.reduce import name_match
 from cad2ascope.render import Mesh, component_poses, load_glb, png_bytes, render, signal_ranges
 from cad2ascope.sweep import export_values
 from cad2ascope.transforms import from_config
@@ -112,6 +113,9 @@ class _Solid:
         return bool(abs(2 * np.arctan2(top, bottom).sum()) > 2 * math.pi)
 
 
+HELPER_CUBES = "origin_cube*"
+
+
 @dataclass
 class RobotParts:
     """What the check needs from the build: small enough to keep, so that asking for a check doesn't read the export
@@ -121,12 +125,16 @@ class RobotParts:
     groups: list[list[tuple[str, int, np.ndarray]]] = field(default_factory=list)  # (name, solid, place), base first
 
 
-def robot_parts(groups: list[GroupMesh]) -> RobotParts:
-    """The placed parts (meshes.place_groups), for a check later."""
+def robot_parts(groups: list[GroupMesh], exclude: tuple[str, ...] = ()) -> RobotParts:
+    """The placed parts (meshes.place_groups), for a check later. Parts that ``mesh.exclude_names`` leaves
+    out of the model are left out here too, and so are Onshape's helper cubes, which older configs don't name."""
     kept, seen = RobotParts(), {}
     for group in groups:
         kept.groups.append([])
+        out: dict[tuple[str, int], bool] = {}  # a part's first piece decides for all of them, as in reduce.py
         for part in group.parts:
+            if out.setdefault(part.source, name_match(part, (*exclude, HELPER_CUBES)) is not None):
+                continue
             shared = part.local is not None and part.matrix is not None
             mesh, matrix = (part.local, part.matrix) if shared else (part.mesh, np.eye(4))
             if not len(mesh.faces):

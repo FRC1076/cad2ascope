@@ -105,7 +105,7 @@ def build(
         weights = set_masses(config.mass)
         masses = group_masses(model, export, weights)
         shape = robot_shape(groups, config.robot.ftc)
-        parts = robot_parts(groups)
+        parts = robot_parts(groups, config.mesh.exclude_names)
         step("Reducing the meshes")
         mesh = config.mesh
         if full_quality:

@@ -41,6 +41,8 @@ def _slide(limits, wall, cube=(0.1, 0.1, 0.1), **more) -> dict:
 
 WALL = _part("wall", (0.05, 0.4, 0.4), (0.325, 0, 0.5))  # its near side is 0.25 m past the cube
 
+WALL_2 = _part("wall_2", (0.1,) * 3, (0, 1, 0))
+
 
 def test_a_clear_hit():
     r = _slide([0.0, 0.48], WALL)
@@ -50,6 +52,22 @@ def test_a_clear_hit():
     # The cube reaches the wall at 0.25 m, and positions are 1 cm apart, so 0.26 m is the first one inside it.
     assert crash["first"] == pytest.approx(0.26)
     assert r["checked"] == ["lift"] and r["done"] and r["frame_done"]
+
+
+@pytest.mark.parametrize("name, label", [("origin_cube", ""), ("Origin_Cube_3", ""), ("part_12", "Origin_Cube")])
+def test_helper_cubes_are_not_robot_parts(name, label):
+    """The cube at the origin of a part in Onshape is no part of the robot, on either side of a hit."""
+    joint = _joint("lift", "prismatic", (0, 0, 0.5), [1.0, 0.0, 0.0], [0.0, 0.48])
+    helper = _part(name, (0.05, 0.4, 0.4), (0.325, 0, 0.5))
+    helper.label = label
+    moving = _part(name, (0.1, 0.1, 0.1), (0, 0, 0.5))
+    moving.label = label
+    cube = _part("cube", (0.1, 0.1, 0.1), (0, 0, 0.5))
+    assert _run([joint], [[cube]], [helper])["crashes"] == []
+    r = _run([joint], [[moving]], [WALL])  # nothing but the helper moves
+    assert r["done"] and r["crashes"] == []
+    r = _run([joint], [[cube, moving]], [WALL, helper])
+    assert _pairs(r) == {"lift": {frozenset({"cube", "wall"})}}  # the real hit is still found
 
 
 @pytest.mark.parametrize("gap", [0.0, 0.002])
@@ -256,6 +274,27 @@ def browser_model(tmp_path):
     yield
     web.set_work("/work")
     web._last = web._crash = None
+
+
+def test_every_piece_of_a_left_out_part_is_left_out():
+    pieces = [_part("wall", (0.1,) * 3, (x, 0, 0)) for x in (0, 1)]
+    pieces[1].name = "wall_1"  # as meshes.py names a part's second piece
+    kept = robot_parts([GroupMesh("model.glb", [], [*pieces, WALL_2])], ("wall",))
+    assert [[name for name, *_ in g] for g in kept.groups] == [["wall_2"]]
+
+
+def test_parts_that_the_config_leaves_out_are_not_checked(browser_model):
+    """The whole build: the sample's wrist hits two parts, until the config leaves one of them out of the model."""
+    text = (FIXTURES / "coupled" / "advantagescope.yaml").read_text(encoding="utf-8")
+    found = {}
+    for exclude in ("", 'mesh:\n  exclude_names: ["CARRI*"]\n'):  # case doesn't matter
+        out = json.loads(web.check(str(FIXTURES / "coupled.zip"), "text", text + exclude))
+        assert not out.get("error"), out
+        web.crash_start()
+        found[exclude] = _pairs(_finish(lambda: json.loads(web.crash_advance(5))))
+    before, after = found.values()
+    assert before["wrist"] == {frozenset({"wrist", "drivetrain"}), frozenset({"wrist", "carriage"})}
+    assert after == {"wrist": {frozenset({"wrist", "drivetrain"})}}
 
 
 def test_a_crash_and_its_picture(browser_model):

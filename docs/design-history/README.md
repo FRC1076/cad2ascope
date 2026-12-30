@@ -34,6 +34,7 @@ For current documentation, see [docs/README.md](../README.md).
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
 | [reach-plan.md](reach-plan.md) | How far the robot reaches past its frame and how tall it gets, on the page. |
 | [crash-check-plan.md](crash-check-plan.md) | Whether a mechanism runs into another part, on the page. |
+| [detail-limit-plan.md](detail-limit-plan.md) | A higher triangle limit, so tubes stay flat, and the full quality option. |
 | [robot-numbers-plan.md](robot-numbers-plan.md) | Mass and inertia on the page, to copy into PathPlanner, Choreo and WPILib simulation. |
 | [elastic-plan.md](elastic-plan.md) | A first Elastic dashboard for the robot, and the code that fills it. |
 | [camera-link-plan.md](camera-link-plan.md) | A link that opens frc-camera-pose with the robot's cameras placed. |

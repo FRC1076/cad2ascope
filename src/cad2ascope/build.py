@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from cad2ascope.ascope import config_json, manifest_json, write_json
 from cad2ascope.cameras import Camera, Frame, check_cameras, find_cameras, find_frames
-from cad2ascope.config import Config, load_config
+from cad2ascope.config import FULL_QUALITY_BUDGET, Config, load_config
 from cad2ascope.connectors import repair_connectors
 from cad2ascope.errors import CadError
 from cad2ascope.export import Export, load_export
@@ -81,11 +81,13 @@ def build(
     onshape_source: dict | None = None,
     progress: Callable[[str], None] | None = None,
     sweep_log: str | Path | None = DEFAULT_SWEEP_LOG,
+    full_quality: bool = False,
 ) -> BuildResult:
     """Build the robot folder. Raises CadError for problems the student must fix; nothing is written in that case.
 
     ``progress``, if given, is called with a short description of each stage (used by `cad2ascope app`).
     ``sweep_log`` is where the sweep log goes, with the robot at the field center (None: no log).
+    ``full_quality`` raises the config's triangle budget to FULL_QUALITY_BUDGET, and never lowers it.
     """
     step = progress or (lambda _msg: None)
     config = load_config(config_path)
@@ -105,7 +107,10 @@ def build(
         shape = robot_shape(groups, config.robot.ftc)
         parts = robot_parts(groups)
         step("Reducing the meshes")
-        reduced, stats = reduce_groups(groups, config.mesh, model.warnings)
+        mesh = config.mesh
+        if full_quality:
+            mesh = replace(mesh, triangle_budget=max(mesh.triangle_budget, FULL_QUALITY_BUDGET))
+        reduced, stats = reduce_groups(groups, mesh, model.warnings)
         step("Writing the model files")
         blobs = {g.file: glb_bytes(g.meshes) for g in reduced}
         sha = export.sha256

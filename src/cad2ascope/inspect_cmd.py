@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from cad2ascope.config import CONFIG_NAME, CodegenConfig, parse_config
+from cad2ascope.config import CONFIG_NAME, FULL_QUALITY_BUDGET, TRIANGLE_BUDGET, CodegenConfig, parse_config
 from cad2ascope.errors import CadError
 from cad2ascope.export import load_export, onshape_notes
 from cad2ascope.urdf import Joint, Robot
@@ -261,12 +261,14 @@ def init_text(
     onshape_url: str | None = None,
     links: dict | None = None,
     wpilib: int | None = None,
+    full_quality: bool = False,
 ) -> str:
     """A starter cad/advantagescope.yaml with one entry per movable j_ mate. Validates against the schema.
 
     ``links`` holds the page's choices, {joint: {"with": another joint or "", "reverse": bool, "ratio": number}}. Linked
     joints share the other joint's signal. A joint it leaves out keeps what the export says, and so does a ratio.
     ``wpilib`` is the season, 2026 or 2027. The config always names it, because the robot's place on the field depends on it.
+    ``full_quality`` writes the higher triangle budget into the config.
     """
     name = name or robot.name
     folder = folder or "Robot_" + (re.sub(r"[^A-Za-z0-9_\-]", "_", name).strip("_") or "robot")
@@ -337,7 +339,7 @@ def init_text(
     out += [
         "",
         "mesh:",
-        "  triangle_budget: 300000",
+        f"  triangle_budget: {FULL_QUALITY_BUDGET if full_quality else TRIANGLE_BUDGET}",
         '  exclude_names: ["*screw*", "*bolt*", "*nut*", "*washer*", "rivet*", "*[!d]rivet*", "*bhcs*", "*shcs*", "*fhcs*", "origin_cube*"]',
         "  min_part_size_mm: 6",
         '  keep_detail: ["*bumper*"]           # never simplified, e.g. bumper numbers',

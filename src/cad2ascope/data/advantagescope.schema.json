@@ -50,7 +50,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "triangle_budget": {"type": "integer", "minimum": 1000, "default": 300000},
+        "triangle_budget": {"type": "integer", "minimum": 1000, "default": 500000},
         "exclude_names": {"type": "array", "items": {"type": "string"}},
         "min_part_size_mm": {"type": "number", "minimum": 0, "default": 6},
         "keep_detail": {"type": "array", "items": {"type": "string"}}

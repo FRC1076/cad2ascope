@@ -12,6 +12,7 @@ from cad2ascope.config import CONFIG_NAME
 from cad2ascope.errors import CadError
 
 SWEEP_DEFAULT = "cad/previews/sweep.wpilog"  # sweep.DEFAULT_SWEEP_LOG; kept here so --help stays fast
+FULL_QUALITY_HELP = "keep more detail, such as rows of small holes; the files are bigger and load more slowly"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--name", help="robot name shown in AdvantageScope (default: the export's name)")
     p.add_argument("--folder", help="output folder name, Robot_<something> (default: from the name)")
     p.add_argument("--force", action="store_true", help="replace an existing config")
+    p.add_argument("--full-quality", action="store_true", help=FULL_QUALITY_HELP)
 
     p = sub.add_parser("build", help="build the AdvantageScope robot folder from an export")
     p.add_argument("export", help="URDF zip downloaded from Onshape")
@@ -44,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=SWEEP_DEFAULT,
         help=f"where to write the sweep log for AdvantageScope (default {SWEEP_DEFAULT})",
     )
+    p.add_argument("--full-quality", action="store_true", help=FULL_QUALITY_HELP)
 
     p = sub.add_parser("codegen", help="write RobotModel.java and its test from an export")
     p.add_argument("export", help="URDF zip downloaded from Onshape")
@@ -114,6 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=SWEEP_DEFAULT,
         help=f"where to write the sweep log for AdvantageScope (default {SWEEP_DEFAULT})",
     )
+    p.add_argument("--full-quality", action="store_true", help=FULL_QUALITY_HELP)
 
     p = sub.add_parser(
         "app", help="open the cad2ascope page on this computer, to build a model for AdvantageScope from an export"
@@ -203,12 +207,28 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "init":
             from cad2ascope.inspect_cmd import init
 
-            out = init(args.export, args.output, force=args.force, name=args.name, folder=args.folder)
+            out = init(
+                args.export,
+                args.output,
+                force=args.force,
+                name=args.name,
+                folder=args.folder,
+                full_quality=args.full_quality,
+            )
             print(f"Wrote {out}. Fill in signals, ratios and directions, then run 'cad2ascope build'.")
         elif args.command == "build":
             from cad2ascope.build import build
 
-            _print_build(build(args.export, args.config, args.out, args.repo_root, sweep_log=args.sweep_log))
+            _print_build(
+                build(
+                    args.export,
+                    args.config,
+                    args.out,
+                    args.repo_root,
+                    sweep_log=args.sweep_log,
+                    full_quality=args.full_quality,
+                )
+            )
         elif args.command == "fetch":
             got = _fetch(args)
             print(got.zip_path)
@@ -218,7 +238,14 @@ def main(argv: list[str] | None = None) -> int:
             from cad2ascope.codegen import source_description
 
             if args.zip:
-                result = build(args.zip, args.config, args.out, args.repo_root, sweep_log=args.sweep_log)
+                result = build(
+                    args.zip,
+                    args.config,
+                    args.out,
+                    args.repo_root,
+                    sweep_log=args.sweep_log,
+                    full_quality=args.full_quality,
+                )
                 source = source_description(None, result.source_name, result.source_sha256)
             else:
                 got = _fetch(args)
@@ -229,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.repo_root,
                     onshape_source=got.source,
                     sweep_log=args.sweep_log,
+                    full_quality=args.full_quality,
                 )
                 source = source_description(got.source, result.source_name, result.source_sha256)
             _print_build(result)

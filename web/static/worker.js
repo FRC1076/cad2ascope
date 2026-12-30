@@ -91,7 +91,7 @@ onmessage = async (e) => {
       }
       let job;
       try {
-        job = call(web.check, zipPath, msg.mode, msg.configText || "", msg.robotName || "", manifestPath, stage, msg.links || "", msg.wpilib || 0);
+        job = call(web.check, zipPath, msg.mode, msg.configText || "", msg.robotName || "", manifestPath, stage, msg.links || "", msg.wpilib || 0, !!msg.fullQuality);
       } finally {
         try { py.FS.unlink(zipPath); } catch (_) { /* already gone */ }
       }

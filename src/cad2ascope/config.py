@@ -36,6 +36,11 @@ def load_schema() -> dict:
     )
 
 
+# The most triangles a model has. At 300,000, the old default, tubes with rows of holes came out dented.
+TRIANGLE_BUDGET = 500_000
+FULL_QUALITY_BUDGET = 800_000  # the page's and the command line's "full quality"
+
+
 @dataclass(frozen=True)
 class RobotConfig:
     name: str
@@ -58,7 +63,7 @@ class JointConfig:
 
 @dataclass(frozen=True)
 class MeshConfig:
-    triangle_budget: int = 300_000
+    triangle_budget: int = TRIANGLE_BUDGET
     exclude_names: tuple[str, ...] = ()
     min_part_size_mm: float = 6.0
     keep_detail: tuple[str, ...] = ()
@@ -187,7 +192,7 @@ def parse_config(data: Any, source: str = CONFIG_NAME) -> Config:
 
     m = data.get("mesh") or {}
     mesh = MeshConfig(
-        triangle_budget=int(m.get("triangle_budget", 300_000)),
+        triangle_budget=int(m.get("triangle_budget", TRIANGLE_BUDGET)),
         exclude_names=tuple(m.get("exclude_names", ())),
         min_part_size_mm=float(m.get("min_part_size_mm", 6.0)),
         keep_detail=tuple(m.get("keep_detail", ())),

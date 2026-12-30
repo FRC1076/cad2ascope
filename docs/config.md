@@ -57,7 +57,7 @@ These settings control how detailed the model is, so that it loads quickly in Ad
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `triangle_budget` | `300000` | The most triangles the whole model can have. cad2ascope simplifies the parts until the model fits. |
+| `triangle_budget` | `500000` | The most triangles the whole model can have. cad2ascope simplifies the parts until the model fits. For full quality, use `800000`. Configs made by version 0.9.0 or older say `300000`; change it to `500000` if the robot's tubes look dented. |
 | `exclude_names` | none | Parts to leave out, by name, with `*` as a wildcard, for example `"*screw*"`. Case does not matter. A short word can hide inside a longer one: "drivetrain" contains "rivet", so the starter config uses `"rivet*"` and `"*[!d]rivet*"`, where `[!d]` is any character except d. The starter config also leaves out `"origin_cube*"`, the helper cubes at the origin, because they can stick out below the wheels. |
 | `min_part_size_mm` | `6` | Parts smaller than this, in millimeters, are left out. |
 | `keep_detail` | none | Parts that are never simplified and never left out for being small, by name with `*` wildcards, for example `"*bumper*"` to keep the bumper numbers readable. A part that matches `exclude_names` is still left out. |

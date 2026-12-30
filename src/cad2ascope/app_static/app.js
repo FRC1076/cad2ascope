@@ -156,7 +156,7 @@
     count("started", built === sampleFile);
     try {
       const mode = configMode();
-      const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), wpilib: Number($("season").value), robot: robots[Number($("robot-list").value)] };
+      const options = { links: chosenLinks(), robotName: $("robot-name").value.trim(), wpilib: Number($("season").value), fullQuality: $("full-quality").checked, robot: robots[Number($("robot-list").value)] };
       const job = await engine.check(zipFile, mode, configText, (stage, seconds) => {
         $("stage").textContent = stage || "Working";
         $("elapsed").textContent = seconds ? `${Math.round(seconds)} s so far. ${info.time_hint || "A big robot takes about a minute."}` : "";

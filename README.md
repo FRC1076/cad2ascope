@@ -14,7 +14,7 @@ By default, cad2ascope produces a [WPILog](https://docs.wpilib.org/en/stable/doc
 
 All three ways start from the same file: an Onshape export. To make one, right-click the assembly tab in Onshape, choose **Export**, and pick **URDF** with **GLTF** meshes at **Coarse** resolution. Onshape downloads a zip file.
 
-1. **In a web browser, with nothing to install.** Open **https://ascope.cad2tools.org** (a copy is at https://cad2ascope.pages.dev). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
+1. **In a web browser, with nothing to install.** Open **https://ascope.cad2tools.org** (a copy is at https://cad2ascope.pages.dev). Choose a config for the robot, or let cad2ascope make one from the export. Then choose the export zip. The page builds the model, preview images and a report inside the browser tab. The export is never uploaded. Click **Download the model (zip)** to get a folder for AdvantageScope. After a build, the page can also show the robot's mass and balance point, check its reach and height, and look for mechanisms that run into the robot. This model is for viewing only. Students follow procedure [P6](templates/robot-repo/docs/robot-model/P6-check-in-browser.md).
 
    ![The result of a build on the cad2ascope page: the robot on a turntable, the zero-pose check, the warnings, and the Download the model (zip) button.](templates/robot-repo/docs/robot-model/images/p6-result.jpg)
 

@@ -98,7 +98,8 @@ class MeshStats:
 # ----------------------------------------------------------------------------------------------- filters
 
 
-def _match(part: Part, patterns: tuple[str, ...]) -> str | None:
+def name_match(part: Part, patterns: tuple[str, ...]) -> str | None:
+    """The first pattern that matches the part's link name or mesh file name, if any."""
     names = (part.name.lower(), part.label.lower())
     for pat in patterns:
         p = pat.lower()
@@ -120,12 +121,12 @@ def _filter(groups: list[GroupMesh], cfg: MeshConfig, stats: MeshStats) -> list[
         for pieces in by_source.values():
             tris = sum(len(p.mesh.faces) for p in pieces)
             stats.source_triangles += tris
-            hit = _match(pieces[0], cfg.exclude_names)
+            hit = name_match(pieces[0], cfg.exclude_names)
             if hit is not None:
                 excluded[hit] += 1
                 stats.excluded_triangles += tris
                 continue
-            keep = _match(pieces[0], cfg.keep_detail) is not None
+            keep = name_match(pieces[0], cfg.keep_detail) is not None
             if not keep and cfg.min_part_size_mm > 0:
                 lo = np.min([p.mesh.bounds[0] for p in pieces], axis=0)
                 hi = np.max([p.mesh.bounds[1] for p in pieces], axis=0)

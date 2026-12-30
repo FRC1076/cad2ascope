@@ -74,7 +74,7 @@ After a build, **Check for crashes** looks for mechanisms that run into another 
 3. **Look at the pictures.** The robot is see-through, and the parts that hit are red and blue.
 4. **Look at the same place in Onshape.** If the parts really hit, change the mate's limits or the part. If they don't, tell your mentor, because the check is new.
 
-"No crash found" doesn't mean the robot is safe. The check tries 49 positions for each mechanism, one mechanism at a time, with the others where you exported them. It can't see cables or parts that aren't in the CAD, and it leaves out parts that already touch in the export.
+"No crash found" doesn't mean the robot is safe. The check tries 49 positions for each mechanism, one mechanism at a time, with the others where you exported them. It can't see cables or parts that aren't in the CAD, and it leaves out parts that already touch in the export. It also leaves out the parts that `exclude_names` in your config names, such as screws.
 
 ## Check your cameras
 

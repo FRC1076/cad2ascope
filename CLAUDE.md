@@ -62,6 +62,7 @@ As of 2026-12-30: Phases 0 to 6 are merged (PLAN §11 has each phase's exit stat
 | `moved_twice.py` | Find and put back subassemblies whose meshes the export already placed on the robot (docs/design-history/moved-twice-plan.md) |
 | `reduce.py` | Filter parts, weld, per-part triangle cap, merge by color, `NOSIMPLIFY` (Phase 2) |
 | `mass.py` | Mass, center of mass and inertia of the base and each component from the URDF's `<inertial>`, for simulators; uses the weights in the config's `mass.parts` and in `data/part-weights.yaml` in place of the export's; finds parts with no material |
+| `wheels.py` | The wheels' lowest point and positions, measured before the meshes are simplified, for simulators |
 | `ascope.py` | Write `config.json` and `manifest.json` (numbers rounded to 1e-9, inertia to 1e-12) |
 | `report.py` | `report.md`: breaking-change line, camera and frame movement, baseline comparison |
 | `build.py` | Ties the above together; writes nothing unless every check passes |

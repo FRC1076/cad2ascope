@@ -144,6 +144,11 @@ def _filter(groups: list[GroupMesh], cfg: MeshConfig, stats: MeshStats) -> list[
     return kept_all
 
 
+def kept_parts(group: GroupMesh, cfg: MeshConfig) -> list[Part]:
+    """The parts of one group that go into the model, before they are simplified."""
+    return [part for part, _keep in _filter([group], cfg, MeshStats(budget=cfg.triangle_budget))[0]]
+
+
 # ----------------------------------------------------------------------------------------------- mesh operations
 
 

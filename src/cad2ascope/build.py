@@ -25,6 +25,7 @@ from cad2ascope.report import load_baseline
 from cad2ascope.report import render as render_report
 from cad2ascope.sweep import DEFAULT_SWEEP_LOG, SweepLog, write_sweep_log
 from cad2ascope.touching import RobotParts, robot_parts
+from cad2ascope.wheels import find_wheels
 
 DEFAULT_OUT = "assets/advantagescope"
 
@@ -106,6 +107,7 @@ def build(
         masses = group_masses(model, export, weights)
         shape = robot_shape(groups, config.robot.ftc)
         parts = robot_parts(groups, config.mesh.exclude_names)
+        wheels = find_wheels(groups[0], config.mesh)  # before the meshes are simplified, which moves them
         step("Reducing the meshes")
         mesh = config.mesh
         if full_quality:
@@ -140,7 +142,18 @@ def build(
     sizes = {name: len(data) for name, data in blobs.items()}
     write_json(folder / "config.json", config_json(model, cameras))
     manifest = manifest_json(
-        model, cameras, frames, reduced, sizes, masses, weights, export_path.name, sha, stats, onshape_source
+        model,
+        cameras,
+        frames,
+        reduced,
+        sizes,
+        masses,
+        weights,
+        export_path.name,
+        sha,
+        stats,
+        onshape_source,
+        wheels,
     )
     write_json(folder / "manifest.json", manifest)
     # Render from the JSON round trip, so the report reads exactly what the next run will read back.

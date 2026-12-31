@@ -757,7 +757,7 @@
   $("sweep-link").addEventListener("click", () => pending || count("used", "log")); // it clicks itself again when it waited
   $("cameras-link").addEventListener("click", () => $("cameras-link").href && count("used", "camera-link"));
   document.querySelectorAll('a[href*="/docs/robot-model/"]').forEach((a) => a.addEventListener("click", () => count("used", "guide")));
-  document.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => count("used", "other-tool")));
+  document.querySelectorAll('nav a:not([href="https://cad2tools.org"])').forEach((a) => a.addEventListener("click", () => count("used", "other-tool")));
 
   // ---------------------------------------------------------------------------------------------- start
   engine.info().then((got) => {

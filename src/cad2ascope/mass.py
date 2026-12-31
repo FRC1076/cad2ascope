@@ -51,6 +51,7 @@ class SetMass:
     mass: float  # kg, for each part
     pattern: re.Pattern
     parts: int = 0  # how many parts got it
+    min_volume: float = 0.0  # m^3; a smaller part with this name is something else
 
 
 @dataclass
@@ -65,7 +66,7 @@ class GroupMass:
     set_mass: int = 0  # parts whose weight came from a SetMass
     no_material: list[tuple[str, float]] = field(default_factory=list)  # (part, volume in m^3)
     # The same parts as one body, as heavy as they plausibly are: (mass, center, inertia), or None. For
-    # robot_numbers.py, which fills them when the robot's real weight is known. Not in manifest.json.
+    # robot_numbers.py and cad2yaps, which fill them when the robot's real weight is known.
     no_material_body: tuple[float, np.ndarray, np.ndarray] | None = None
 
 
@@ -112,6 +113,7 @@ def set_masses(cfg: MassConfig) -> list[SetMass]:
             names = "|".join(re.escape(n) for n in known["names"])
             pattern = re.compile(rf"(?:{names})(?:__\d+_)?(?:_\d+)*")
             out.append(SetMass(known["part"], "cad2ascope", kilograms(known["weight"]), pattern))
+            out[-1].min_volume = known.get("min_liters", 0) / 1000
     return out
 
 
@@ -119,11 +121,14 @@ def is_bumper(link_name: str) -> bool:
     return "bumper" in link_name.lower()
 
 
-def _find(link: Link, weights: list[SetMass]) -> SetMass | None:
+def _find(link: Link, export: Export, weights: list[SetMass]) -> SetMass | None:
     names = [link.name.lower()]
     if len(link.visuals) == 1:  # with several, one part's name must not set the weight of them all
         names.append(PurePosixPath(link.visuals[0].mesh).stem.lower())
-    return next((w for w in weights if any(w.pattern.fullmatch(n) for n in names)), None)
+    for w in weights:
+        if any(w.pattern.fullmatch(n) for n in names) and (not w.min_volume or _volume(link, export) >= w.min_volume):
+            return w
+    return None
 
 
 def _with_mass(link: Link, export: Export, mass: float) -> Inertial:
@@ -158,7 +163,7 @@ def group_masses(model: Model, export: Export, weights: list[SetMass] | None = N
                 continue  # a mate connector: Onshape gives it 1e-9 kg, which would hide that a group has no mass
             group.parts += 1
             inertial = link.inertial
-            weight = _find(link, weights or [])
+            weight = _find(link, export, weights or [])
             if weight is not None:
                 weight.parts += 1
                 group.set_mass += 1

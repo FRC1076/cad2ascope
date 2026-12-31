@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 import yaml
 
+from cad2ascope import mass
 from cad2ascope.build import build
 from cad2ascope.config import kilograms, load_schema
 from cad2ascope.errors import CadError
@@ -197,6 +198,39 @@ def test_a_known_part_gets_its_published_weight(tmp_path, name):
     assert "| `REV Power Distribution Hub` | 0.517 kg (1.14 lb) | 1 | cad2ascope's list |" in report
 
 
+@pytest.mark.parametrize(
+    ("name", "kg"),
+    [("cim_motor__1__1", 1.270058636), ("spark_max_brushless_motor_controller__2_", 0.1133), ("battery", 5.846805649)],
+)
+def test_the_names_in_the_2026_kitbot_are_known(tmp_path, name, kg):
+    manifest, _ = _build(tmp_path, "coupled", _named(name))
+    assert manifest["components"][2]["mass"]["mass_kg"] == pytest.approx(kg)
+
+
+def test_a_small_battery_is_not_an_frc_battery(tmp_path, monkeypatch):
+    """An FTC battery has the same name and weighs a tenth. The wrist is a 1.5 liter part, so ask for a bigger one."""
+    known = mass.set_masses
+
+    def bigger(cfg):
+        weights = known(cfg)
+        next(w for w in weights if w.name == "FRC battery").min_volume = 0.002
+        return weights
+
+    monkeypatch.setattr("cad2ascope.build.set_masses", bigger)
+    manifest, _ = _build(tmp_path, "coupled", _named("battery"))
+    assert manifest["mass"]["set_masses"] == []
+
+
+def test_the_manifest_says_where_missing_weight_goes(tmp_path):
+    manifest, _ = _build(tmp_path, "coupled")
+    wrist = manifest["components"][2]["mass"]
+    assert wrist["without_material"]["plausible_kg"] == pytest.approx(0.0015 * mass.FULL_DENSITY)
+    assert wrist["without_material"]["center_of_mass"] == pytest.approx(wrist["center_of_mass"])
+    scale = wrist["without_material"]["plausible_kg"] / wrist["mass_kg"]
+    np.testing.assert_allclose(wrist["without_material"]["inertia"], np.array(wrist["inertia"]) * scale, rtol=1e-3)
+    assert manifest["base"]["mass"]["without_material"] is None
+
+
 @pytest.mark.parametrize("name", ["simplified_pdh_mount", "my_simplified_pdh", "kraken_x60_back_cap__wcp_"])
 def test_a_part_named_after_a_known_one_is_left_alone(tmp_path, name):
     manifest, _ = _build(tmp_path, "coupled", _named(name))
@@ -222,7 +256,7 @@ def test_the_known_parts_list_is_well_formed():
     names = [n for k in known for n in k["names"]]
     assert len(names) == len(set(names))
     for k in known:
-        assert set(k) == {"part", "names", "weight", "source"}
+        assert set(k) - {"min_liters"} == {"part", "names", "weight", "source"}
         assert re.search(pattern, k["weight"]) and 0 < kilograms(k["weight"]) < 10
         assert all(re.fullmatch(r"[a-z0-9_]+", n) for n in k["names"])
         assert k["source"].startswith("https://")

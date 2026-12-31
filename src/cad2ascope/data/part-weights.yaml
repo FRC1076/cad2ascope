@@ -4,11 +4,23 @@
 # Weights of common FRC parts, used in place of the ones in an export (docs/design-history/part-weights-plan.md).
 # names: how the part is spelled in a real export's link names, lowercase, without the _1, _2 that Onshape adds to
 # repeats. Whole names, no wildcards. weight: the published product weight, from the page in source.
+# min_liters: only for a part at least this big, when other parts can have the same name.
 
 - part: MK ES17-12 battery
   names: [robot_battery]
   weight: 12.89 lb
   source: https://www.revrobotics.com/rev-19-2487/
+
+- part: FRC battery
+  names: [battery]
+  weight: 12.89 lb
+  min_liters: 1.2  # an FRC battery is 2.2 liters, and an FTC battery is much smaller and lighter
+  source: https://www.revrobotics.com/rev-19-2487/
+
+- part: CIM motor
+  names: [cim_motor]
+  weight: 2.8 lb
+  source: https://andymark.com/products/2-5-in-cim-motor
 
 - part: WCP Kraken X60
   names: [kraken_x60_brushless_motor]
@@ -31,7 +43,7 @@
   source: https://www.revrobotics.com/content/docs/REV-21-1651-DS.pdf
 
 - part: REV SPARK MAX
-  names: [spark_max_rev_11_2158]
+  names: [spark_max_rev_11_2158, spark_max_brushless_motor_controller]
   weight: 113.3 g
   source: https://www.revrobotics.com/rev-11-2158/
 

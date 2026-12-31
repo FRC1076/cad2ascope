@@ -18,6 +18,7 @@ from cad2ascope.grouping import Model
 from cad2ascope.mass import GroupMass, SetMass
 from cad2ascope.reduce import MeshStats, ReducedGroup
 from cad2ascope.transforms import to_config, zeroed_config
+from cad2ascope.wheels import Wheels
 
 DIGITS = 9
 # kg m^2. A thin shaft can have an inertia near 1e-9, and rounding there can make its matrix impossible.
@@ -109,6 +110,7 @@ def manifest_json(
     source_sha256: str,
     mesh_stats: MeshStats | None = None,
     onshape_source: dict | None = None,
+    wheels: Wheels | None = None,
 ) -> dict:
     """Record of what made this model. No timestamps, so an unchanged input gives an unchanged file."""
     cfg = model.config
@@ -188,6 +190,13 @@ def manifest_json(
         "frames": [{"name": f.name, "link": f.link, "component": f.component, "T": _matrix(f.T)} for f in frames],
         "triangles_total": sum(g.triangles for g in groups),
         "mesh": mesh_stats.as_dict() if mesh_stats else None,
+        # Measured before the meshes are simplified, for simulators (wheels.py). null: no wheels found.
+        "wheels": {
+            "lowest": _num(wheels.lowest),
+            "positions": [[_num(v) for v in xy] for xy in wheels.positions],
+        }
+        if wheels
+        else None,
         "mass": _mass_summary(masses, weights),  # for simulators; AdvantageScope does not use mass (mass.py)
         "warnings": list(model.warnings),
     }

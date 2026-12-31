@@ -32,6 +32,7 @@ For current documentation, see [docs/README.md](../README.md).
 | [new-look-plan.md](new-look-plan.md) | The look the cad2 tools share, and the page's list of mechanisms. |
 | [page-ratios-plan.md](page-ratios-plan.md) | Setting ratios on the page, with a question for the stages of an elevator. |
 | [mass-plan.md](mass-plan.md) | Mass and inertia in `manifest.json`, for simulators. |
+| [wheels-plan.md](wheels-plan.md) | The wheels' height and positions in `manifest.json`, for simulators. |
 | [reach-plan.md](reach-plan.md) | How far the robot reaches past its frame and how tall it gets, on the page. |
 | [crash-check-plan.md](crash-check-plan.md) | Whether a mechanism runs into another part, on the page. |
 | [detail-limit-plan.md](detail-limit-plan.md) | A higher triangle limit, so tubes stay flat, and the full quality option. |

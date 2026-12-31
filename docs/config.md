@@ -105,6 +105,17 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 
 The cad2ascope page adds these groups up under **Robot numbers** after a build: the robot's mass, turning inertia and balance point, to copy into PathPlanner or Choreo, and each mechanism's numbers for WPILib's simulation classes. Procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) explains them.
 
+## Wheels in `manifest.json`
+
+This is also for tools that simulate the robot, and nothing in the model or the robot code uses it. Simplifying the model can move the bottom of a wheel by a centimeter, so cad2ascope measures the wheels first, on the parts as Onshape exported them. The `wheels` block has two fields, in meters, in robot frame at the export pose:
+
+| Field | What it is |
+| --- | --- |
+| `lowest` | The height of the lowest point of any wheel, measured from `ascope_origin`. `-0.003` means that the wheels reach 3 mm below it. |
+| `positions` | `[x, y]` for the middle of each wheel, from front to back and then from left to right. |
+
+`wheels` is `null` when cad2ascope can't tell where the wheels are. It looks at the bottom 2 cm of the chassis and expects at least four wheels, half of them on each side. Parts that `exclude_names` or `min_part_size_mm` leaves out don't count. Files made by version 0.10.1 or older have no `wheels` at all.
+
 ## `cameras`
 
 Each camera is a mate connector named `cam_` plus the camera's PhotonVision name, at the center of the front face of the lens. With `view_axis: z`, its Z arrow points out of the lens, which is where Onshape puts it, and cad2ascope works out which way is up. AdvantageScope and the generated Java always get WPILib's camera frame: +X out of the lens, +Z up.

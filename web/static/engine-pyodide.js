@@ -23,17 +23,25 @@
       waiting.delete(msg.id);
       if (msg.type === "done") w.resolve(msg);
       else {
+        const err = Object.assign(new Error(msg.message), { fatal: !!msg.fatal, download: !!msg.download });
+        w.reject(err);
         // After out-of-memory or a crash, Python can't be trusted: the next check starts a fresh worker.
-        if (msg.fatal) { worker.terminate(); worker = null; }
-        w.reject(Object.assign(new Error(msg.message), { fatal: !!msg.fatal }));
+        if (msg.fatal) stopWorker(err);
       }
     };
     worker.onerror = (e) => {
-      const err = new Error(`The page's worker stopped (${e.message || "no details"}). Reload the page and try again.`);
-      waiting.forEach((w) => w.reject(err));
-      waiting.clear();
-      worker = null;
+      // Without a message, the worker's own file did not load.
+      const text = e.message ? `The page's worker stopped (${e.message}). Reload the page and try again.` : "Could not download the page's worker. Check the network, then try again. If it keeps happening, use a current Chrome, Edge, Firefox or Safari.";
+      stopWorker(Object.assign(new Error(text), { download: !e.message }));
     };
+  }
+
+  // Whatever still waits for this worker would never get an answer, so it fails too.
+  function stopWorker(err) {
+    if (worker) worker.terminate();
+    worker = null;
+    waiting.forEach((w) => w.reject(err));
+    waiting.clear();
   }
 
   function send(cmd, data = {}, onStage = null, transfer = []) {

@@ -86,6 +86,7 @@
   let listedZip = null; // the export whose mechanisms are listed, or being listed
   let listed = false; // whether they are on the page
   let listProblem = "";
+  let canRetry = false; // whether listProblem is a failed download, which may work the next time
   let nameBefore = ""; // the robot name typed for the export listed last
 
   async function listMechanisms() {
@@ -93,6 +94,7 @@
     listedZip = zip;
     listed = false;
     listProblem = "";
+    canRetry = false;
     try {
       const found = await engine.mechanisms(zip);
       if (listedZip !== zip) return; // another export was chosen meanwhile
@@ -104,6 +106,8 @@
     } catch (e) {
       if (listedZip !== zip) return;
       listProblem = e.message;
+      canRetry = !!e.download;
+      if (canRetry) listedZip = null; // so the next change, or Try again, lists them after all
       count("unreadable", e.message);
     }
     showMechanisms();
@@ -115,10 +119,13 @@
     $("mechanisms").hidden = !show;
     $("mech-hint").hidden = !starter;
     $("mech-status").hidden = show;
+    $("mech-retry").hidden = show || !starter || !zipFile || !canRetry;
     if (!starter) $("mech-status").textContent = "The robot's config already says how each mechanism moves, so there is nothing to set here.";
     else if (!zipFile) $("mech-status").textContent = "Your robot's mechanisms will be listed here.";
     else $("mech-status").textContent = listProblem || "Reading the mechanisms from the export. You can build without waiting.";
   }
+
+  $("mech-retry").addEventListener("click", updateButton);
 
   // The choices as the engine takes them, or null if the mechanisms are not listed (then the export decides).
   function chosenLinks() {
@@ -168,6 +175,7 @@
       count("failed", err.message);
       $("check").hidden = false;
       $("error-text").textContent = err.message;
+      $("error-advice").hidden = !!err.download; // the export is fine
       $("error").hidden = false;
       $("error").scrollIntoView({ behavior: "smooth", block: "start" });
     } finally {

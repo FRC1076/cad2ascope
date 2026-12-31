@@ -38,19 +38,29 @@ def _matrix(m) -> list[list[float]]:
     return [[_num(v) for v in row] for row in m]
 
 
+def _inertia(m) -> list[list[float]] | None:
+    return None if m is None else [[round(float(v), INERTIA_DIGITS) + 0.0 for v in row] for row in m]
+
+
 def _mass(group: GroupMass) -> dict:
     """A group's mass for manifest.json. ``center_of_mass`` and ``inertia`` are null when nothing in it has mass."""
+    light = group.no_material_body
     return {
         "mass_kg": _num(group.mass),
         "center_of_mass": None if group.center is None else [_num(v) for v in group.center],  # robot frame, m
-        "inertia": None  # kg m^2, about center_of_mass
-        if group.inertia is None
-        else [[round(float(v), INERTIA_DIGITS) + 0.0 for v in row] for row in group.inertia],
+        "inertia": _inertia(group.inertia),  # kg m^2, about center_of_mass
         "parts": group.parts,
         "parts_with_set_mass": group.set_mass,
         "parts_without_mass": len(group.no_mass),
         "parts_without_material": len(group.no_material),
         "volume_without_material_m3": _num(sum(v for _, v in group.no_material)),
+        # Where the robot's missing weight probably is, and the most of it that plausibly fits there.
+        "without_material": light
+        and {
+            "plausible_kg": _num(light[0]),
+            "center_of_mass": [_num(v) for v in light[1]],
+            "inertia": _inertia(light[2]),
+        },
     }
 
 

@@ -4,7 +4,7 @@
 (docs/design-history/robot-numbers-plan.md).
 
 A student copies them from the page into PathPlanner, Choreo or WPILib's simulation classes. They are worked out from
-manifest.json and the build's masses. Nothing is added to manifest.json, which other tools read.
+manifest.json and the build's masses. The numbers themselves are not in manifest.json.
 
 - Turning inertia is about the vertical axis through the robot's balance point, at the export pose. Its range comes
   from moving each signal through its limits on its own, as the sweep log does (DECISIONS #23).

@@ -98,6 +98,7 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 | `parts_without_mass` | Parts the export gives no usable mass for. They are not in `mass_kg`. |
 | `parts_without_material` | Parts that weigh almost nothing for their size. They have no material in Onshape, or the export lost their weight. |
 | `volume_without_material_m3` | The volume of those parts, in cubic meters. |
+| `without_material` | The same parts as one body: `center_of_mass`, `inertia`, and `plausible_kg`, about the most they weigh in real life. When you know the robot's real weight, put the missing part of it here first. `null` when there are none. |
 
 `center_of_mass` and `inertia` are `null` when nothing in the group has mass. Parts left out of the picture by `exclude_names` or `min_part_size_mm` still count. The `mass` block at the end of the file has the totals for the whole robot, the weights that were used (`set_masses`), and the names under `mass.parts` that matched nothing (`unused_masses`).
 

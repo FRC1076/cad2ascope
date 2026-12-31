@@ -140,4 +140,5 @@ A mechanism with no limits in the CAD gets no gauge. The robot's size is the fra
 
 - To see what a build looks like before you have an export, click **Try a small sample robot**.
 - If the page says that the browser ran out of memory, export again at **Coarse**, close other tabs, and try again. On a team laptop, `cad2ascope app` opens the same page without the browser's memory limit.
+- If the page says that it could not download everything it needs, check the network, then click **Try again** or build again. Your export is fine.
 - The X, Y and heading boxes under the sweep log move the robot on the field, in the sweep log only. To drive the model with a gamepad, use `cad2ascope app` on a laptop (P4).

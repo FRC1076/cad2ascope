@@ -4,9 +4,12 @@
 // A module worker, because Pyodide 314 no longer runs in classic workers (docs/design-history/web-preview-plan.md, "Test page").
 //
 // The page sends {id, cmd, ...} and gets back {id, type: "stage", text} while it works, then {id, type: "done", ...}
-// or {id, type: "error", message, fatal}. After a fatal error (out of memory, or a crash inside Python) the page
-// throws this worker away and starts a new one for the next check.
+// or {id, type: "error", message, fatal, download}. After a fatal error (out of memory, a crash inside Python, or a
+// failed start) the page throws this worker away and starts a new one for the next check. With download, this worker
+// could not start, so trying again may be all it takes.
 
+const NO_DOWNLOAD =
+  "Could not download everything this page needs. Check the network, then try again. If it keeps happening, use a current Chrome, Edge, Firefox or Safari.";
 let py = null;
 let loading = null;
 let stageTo = () => {}; // loading steps go to whichever request is waiting, not only the one that started it
@@ -15,6 +18,20 @@ async function bytes(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`Could not download ${url} (HTTP ${r.status}).`);
   return new Uint8Array(await r.arrayBuffer());
+}
+
+// When Pyodide's main file fails to download, loadPyodide only writes a warning and never answers. That file goes
+// through WebAssembly.instantiateStreaming, so a failure there ends the wait.
+function startPyodide(loadPyodide, options) {
+  const real = WebAssembly.instantiateStreaming;
+  return new Promise((resolve, reject) => {
+    WebAssembly.instantiateStreaming = (...args) => {
+      const started = real.apply(WebAssembly, args);
+      started.catch(reject);
+      return started;
+    };
+    loadPyodide(options).then(resolve, reject);
+  }).finally(() => (WebAssembly.instantiateStreaming = real));
 }
 
 async function load(site, stage) {
@@ -32,10 +49,13 @@ async function load(site, stage) {
       /* try the next copy */
     }
   }
-  if (!loadPyodide) throw new Error("Python could not be downloaded. Check the network, then reload the page.");
-  const p = await loadPyodide({ indexURL });
+  if (!loadPyodide) throw new Error("Python could not be downloaded.");
+  const p = await startPyodide(loadPyodide, { indexURL });
   stage("Loading numpy, scipy and the other libraries");
-  await p.loadPackage(info.pyodide_packages, { messageCallback: () => {} });
+  // Pyodide goes on without a package that fails to download, and only says so here.
+  const failed = [];
+  await p.loadPackage(info.pyodide_packages, { messageCallback: () => {}, errorCallback: (text) => failed.push(text) });
+  if (failed.length) throw new Error(failed.join("\n"));
   stage("Installing cad2ascope");
   const micropip = p.pyimport("micropip");
   await micropip.install([site + info.wheels.trimesh, site + info.wheels.fast_simplification]);
@@ -144,11 +164,15 @@ onmessage = async (e) => {
   } catch (err) {
     const text = String((err && err.message) || err);
     // A WebAssembly out-of-memory error ends Pyodide; nothing more can run in this worker.
-    const oom = /out of memory|Aborted\(|memory access out of bounds|RangeError/i.test(text);
+    // While it starts, Pyodide also says "Aborted(" when a file of its own fails to download.
+    const oom = /out of memory|Aborted\(OOM|memory access out of bounds|RangeError/i.test(text) || (!!py && text.includes("Aborted("));
+    const download = !py && !oom;
+    if (download) console.error(err); // the page shows no details
     postMessage({
       id: msg.id,
       type: "error",
-      message: oom ? "The browser ran out of memory building this export. Export again with Coarse chosen in Onshape's export dialog, close other tabs and try again, or build it on a laptop with cad2ascope app." : text,
+      download,
+      message: oom ? "The browser ran out of memory building this export. Export again with Coarse chosen in Onshape's export dialog, close other tabs and try again, or build it on a laptop with cad2ascope app." : download ? NO_DOWNLOAD : text,
       fatal: oom || !!(err && err.fatal) || !py,
     });
     if (!py) loading = null;

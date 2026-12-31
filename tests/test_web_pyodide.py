@@ -165,3 +165,32 @@ def test_browser_matches_native(i, browser, tmp_path):
     assert found[0] == found[1] and (g["checked"], g["skipped"]) == (w["checked"], w["skipped"])
     name, data = want["download"]
     assert got["download"] == {"name": name, "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def test_a_failed_download_gets_a_clear_message(tmp_path):
+    """Pyodide goes on without a package that did not download, so the worker has to notice."""
+    site = tmp_path / "site"
+    shutil.copytree(_site(), site)
+    (package,) = (site / "pyodide").glob("referencing-*.whl")  # jsonschema needs it; nothing asks for it by name
+    package.write_bytes(b"half a file")
+    # In Node, Pyodide takes a folder, not the address that the worker gives it.
+    (site / "pyodide" / "pyodide.mjs").rename(site / "pyodide" / "real.mjs")
+    (site / "pyodide" / "pyodide.mjs").write_text(
+        'import { fileURLToPath } from "node:url";\n'
+        'import { loadPyodide as load } from "./real.mjs";\n'
+        "export const loadPyodide = ({ indexURL }) => load({ indexURL: fileURLToPath(indexURL) });\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    done = subprocess.run(
+        ["node", str(ROOT / "tests" / "worker_runner.mjs"), str(site)],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+    )
+    answer = json.loads(done.stdout.splitlines()[-1])
+    assert answer["type"] == "error" and answer["fatal"] and answer["download"]
+    assert answer["message"].startswith("Could not download everything this page needs. Check the network")
+    assert "referencing" in done.stderr  # the details, for whoever looks into it

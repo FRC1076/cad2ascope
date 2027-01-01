@@ -74,6 +74,14 @@ ROBOT_ARTIFACTS = {
 }
 
 
+COMMANDS_V3 = "org/wpilib/commandsv3-java"
+
+
+def robot_artifacts(year: int, commands: int) -> list[str]:
+    """A project has one version of WPILib's commands, never both."""
+    return [COMMANDS_V3 if commands == 3 and "commandsv2" in a else a for a in ROBOT_ARTIFACTS[year]]
+
+
 def _suffix(year: int) -> str:
     return "" if year == 2026 else f"_{year}"
 
@@ -181,7 +189,13 @@ def compile_and_test(
 
 
 def compile_robot_code(
-    java: str, templates: dict[str, str], package: str, vis_package: str, workdir: Path, year: int = 2026
+    java: str,
+    templates: dict[str, str],
+    package: str,
+    vis_package: str,
+    workdir: Path,
+    year: int = 2026,
+    commands: int = 2,
 ) -> subprocess.CompletedProcess:
     """Compile RobotModel plus the hand-owned templates against WPILib command-based jars (compile only).
 
@@ -189,7 +203,7 @@ def compile_robot_code(
     CAD2ASCOPE_REQUIRE_JAVA is set (CI), where a missing AdvantageKit jar is an error.
     """
     root = maven_root(year)
-    jars = classpath(root, ROBOT_ARTIFACTS[year], year)  # type: ignore[arg-type]
+    jars = classpath(root, robot_artifacts(year, commands), year)  # type: ignore[arg-type]
     if jars is None:
         raise RuntimeError(f"WPILib {year} command-based jars not found")
     akit = akit_jar(root, year)  # type: ignore[arg-type]
@@ -232,6 +246,38 @@ def compile_robot_code(
         ],
         capture_output=True,
         text=True,
+    )
+
+
+def run_sweep_v3(java: str, templates: dict[str, str], workdir: Path) -> subprocess.CompletedProcess:
+    """Run RobotVisualizer and SweepRobotModel in the real Commands v3 scheduler (tests/java/sweep/RunSweepV3.java).
+
+    The package must be first.robot.generated. A stand-in Logger prints what the visualizer draws.
+    """
+    jars = classpath(maven_root(2027), robot_artifacts(2027, 3), 2027)  # type: ignore[arg-type]
+    if jars is None:
+        raise RuntimeError("WPILib 2027 Commands v3 jars not found")
+    files = []
+    for name, text in {"RobotModel.java": java, **templates}.items():
+        files.append(workdir / name)
+        files[-1].write_text(text, encoding="utf-8", newline="\n")
+    files += sorted((HERE / "java" / "sweep").rglob("*.java"))
+    out = workdir / "classes"
+    cp = os.pathsep.join(str(j) for j in jars)
+    bin_ = jdk_bin(2027)
+    lint = ["-Xlint:all", "-Xlint:-processing", "-Xlint:-classfile", "-Werror"]
+    javac = subprocess.run(
+        [str(bin_ / "javac"), *lint, "-d", str(out), "-cp", cp, *map(str, files)], capture_output=True, text=True
+    )
+    if javac.returncode != 0:
+        return javac
+    # Commands v3 is built on a part of Java that has to be opened to it. WPILib's Gradle plugin adds the same options.
+    opens = [x for p in ("jdk.internal.vm", "java.lang") for x in ("--add-opens", f"java.base/{p}=ALL-UNNAMED")]
+    return subprocess.run(
+        [str(bin_ / "java"), *opens, "-cp", os.pathsep.join([str(out), cp]), "RunSweepV3"],
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
 
 

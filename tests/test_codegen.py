@@ -126,6 +126,20 @@ def test_generated_java_matches_golden(name):
 
 
 @pytest.mark.parametrize("year", YEARS)
+def test_formatters_leave_generated_java_alone(year):
+    """AdvantageKit's project templates format every Java file in each build, except between these two comments."""
+    from cad2ascope.codegen import robot_code_templates
+
+    model, cams, frames = _model("nested_chain", year)
+    for java in generate(model, cams, frames, "x.zip"):
+        lines = java.splitlines()
+        assert "spotless:off" in lines[0] and "spotless:on" in lines[-1]
+        assert java.count("spotless:off") == java.count("spotless:on") == 1
+    # The team owns these, so its formatter may change them.
+    assert "spotless" not in "".join(robot_code_templates("first.robot.generated", year).values())
+
+
+@pytest.mark.parametrize("year", YEARS)
 @pytest.mark.parametrize("name", VALID)
 def test_generated_java_compiles_and_its_tests_pass(name, year, tmp_path):
     model, cams, frames = _model(name, year)

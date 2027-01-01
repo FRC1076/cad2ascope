@@ -155,7 +155,8 @@ def build(
         onshape_source,
         wheels,
     )
-    write_json(folder / "manifest.json", manifest)
+    # "°" and not "\u00b0", because AdvantageKit's project templates rewrite it that way in every build.
+    write_json(folder / "manifest.json", manifest, ascii_only=False)
     # Render from the JSON round trip, so the report reads exactly what the next run will read back.
     (folder / "report.md").write_text(
         render_report(json.loads(json.dumps(manifest)), previous, baseline), encoding="utf-8", newline="\n"

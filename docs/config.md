@@ -126,7 +126,7 @@ Each camera is a mate connector named `cam_` plus the camera's PhotonVision name
 | `frame_prefix` | `cam_` | The start of every camera connector's name. |
 | `view_axis` | `x` | Which arrow of the connector points out of the lens: `z` or `x`. `cad2ascope init` and the cad2ascope page write `z` in a new config. `x` is the older rule, where the connector also has to be turned so that Z points up. It is the default so that older robots don't change. |
 | `roll` | none | For cameras that are not mounted upright, with `view_axis: z` only: each camera's name and the degrees it is turned clockwise, seen from behind the camera. For example `{FRONT_LEFT: 90, REAR: 180}`. Capital letters in the names don't matter. A camera that looks straight up or down needs an entry too. There, `0` means that the top of the image is toward the front of the robot. |
-| `photonvision_calibrations` | none | A folder of PhotonVision calibration files named `<NAME> Calibration.json`. cad2ascope reads each camera's resolution and field of view from its file. |
+| `photonvision_calibrations` | none | A folder of PhotonVision calibration files named `<NAME> Calibration.json`. cad2ascope reads each camera's resolution and field of view from its file. PhotonVision downloads the file with a longer name, `photon_calibration_..._1280x800.json`, so rename it. Capital letters don't matter. |
 | `fallback` | 1280 × 800, 70° | The resolution and horizontal field of view for a camera that has no calibration file, for example `{resolution: [1280, 800], fov_deg: 70}`. |
 | `baseline` | none | A file of the camera positions that are typed by hand in the robot code. The report then says how far CAD and code disagree. [spec/camera-baseline.example.yaml](../spec/camera-baseline.example.yaml) shows the format. Remove it once CAD and code agree. |
 
@@ -144,7 +144,7 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `java_package` | `frc.robot.generated` | The Java package of the generated code. |
+| `java_package` | `frc.robot.generated` | The Java package of the generated code. For a project made from a 2027 WPILib or AdvantageKit template, use `first.robot.generated`, because those projects keep their code in `first.robot`. |
 | `output` | the folder of `java_package`, under `src/main/java` | Where `RobotModel.java` goes. If the repo already has the file in `frc/robot/generated`, it stays there, and cad2ascope says how to move it. |
 | `test_output` | the folder of `java_package`, under `src/test/java` | Where its test goes, with the same rule. |
 | `wpilib` | `2027` | The WPILib year of the robot code: `2027` or `2026`. Always write it: up to cad2ascope 0.8.0, leaving it out meant `2026`. WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. So `2027` changes the generated Java, the Java version that the workflow uses, and where the sweep log and `cad2ascope drive` put the robot. |
@@ -158,7 +158,7 @@ The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.
 
 ### Cameras in Systemcore's vision
 
-Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. For WPILib 2027, `RobotModel.CameraPoses` has them. Add Limelight's library, LimelightLib 2, to the robot project. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
+Systemcore has Limelight's vision built in, and it needs each camera's position on the robot. For WPILib 2027, `RobotModel.CameraPoses` has them. Limelight's code is part of the WPILib 2027 beta, so there is no library to add. Import `org.wpilib.drivers.vision.limelight.Limelight`. Then choose the USB port that each camera is plugged into, because the CAD doesn't know it:
 
 ```java
 Limelight frontLeft = new Limelight(Limelight.SYSTEMCORE_USB0, RobotModel.CameraPoses.FRONT_LEFT);
@@ -172,6 +172,6 @@ turretCamera.setCameraPoseRobotSpaceOverride(RobotModel.CameraPoses.turret(signa
 
 - A pose set in code replaces the one on Systemcore's camera page.
 - The CAD gives a starting value. Check it on the real robot, because mounts bend and get moved.
-- These lines match LimelightLib 2027.1.9, which is still a beta. Nobody has tried them on a real Systemcore yet.
-- With PhotonVision, use the transforms in `RobotModel.Cameras` instead.
+- These lines match the WPILib 2027 beta (`2027.1-1.0-beta`). Nobody has tried them on a real Systemcore yet.
+- With PhotonVision, use the transforms in `RobotModel.Cameras` instead. AdvantageKit's vision template takes those too, for both PhotonVision and Limelight: see [Use your CAD's cameras in AdvantageKit's 2027 vision template](vision-template.md).
 - `report.md` and the cad2ascope page list the same positions as six numbers, to type on Systemcore's camera page. Use the page or the code, not both.

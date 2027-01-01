@@ -2,7 +2,7 @@
 
 > **Historical record.** First written on 2027-01-01, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
 
-Status: fixed 2027-01-01 on the `drive-windows` branch, waiting for review.
+Status: fixed 2027-01-01, released in v0.10.6.
 
 ## What happened
 
@@ -24,7 +24,7 @@ We ran the real command on GitHub's Windows computers.
 
 ntcore comes with a new copy, in the `msvc-runtime` package. But Windows doesn't look for it in a virtual environment, which is what `uvx` makes. It loads the copy in System32.
 
-The computer where it first crashed has 14.29, and its crash report names the same place in ntcore as ours. So this is very likely the cause there too. The fix hasn't been tried on that computer yet. This PowerShell command shows a computer's version:
+The computer where it first crashed has 14.29, and its crash report names the same place in ntcore as ours. The fix was tried on that computer on 2027-01-01, and the drive works there. This PowerShell command shows a computer's version:
 ```
 (Get-Item C:\Windows\System32\msvcp140.dll).VersionInfo.FileVersion
 ```

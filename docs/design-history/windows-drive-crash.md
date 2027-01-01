@@ -24,7 +24,7 @@ We ran the real command on GitHub's Windows computers.
 
 ntcore comes with a new copy, in the `msvc-runtime` package. But Windows doesn't look for it in a virtual environment, which is what `uvx` makes. It loads the copy in System32.
 
-We can't see from here whether the first computer has an old copy. This PowerShell command shows it:
+The computer where it first crashed has 14.29, and its crash report names the same place in ntcore as ours. So this is very likely the cause there too. The fix hasn't been tried on that computer yet. This PowerShell command shows a computer's version:
 ```
 (Get-Item C:\Windows\System32\msvcp140.dll).VersionInfo.FileVersion
 ```

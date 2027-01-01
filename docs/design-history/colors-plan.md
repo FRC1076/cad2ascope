@@ -2,7 +2,7 @@
 
 > **Historical record.** First written on 2027-01-01, while cad2ascope was being built. It may not match how cad2ascope works now. For current documentation, see [docs/README.md](../README.md).
 
-Status: implemented 2027-01-01 on the `glb-colors` branch, waiting for review. Not yet looked at in AdvantageScope itself.
+Status: implemented 2027-01-01 on the `glb-colors` branch, waiting for review. Compared in AdvantageScope 27.0.0-beta-1 the same day.
 
 ## Why
 
@@ -28,7 +28,19 @@ The built-in robots hold linear numbers, so they look right.
 
 - Every shade from 0 to 255 is written so that the glTF conversion gives back the same shade (`tests/test_build.py`).
 - A real robot with 12 mechanisms: all previews are the same, byte for byte, before and after. New code also draws the same previews from a model that the old code made.
-- The picture below shows a made-up robot before (left) and after (right). It was drawn with three.js 0.170, using AdvantageScope's material, light and color settings. It is not a screenshot of AdvantageScope.
+- In AdvantageScope 27.0.0-beta-1, the same real robot was built with and without the change, and shown with the same camera and settings. Without it, black parts are grey and purple is pale. With it, they are black and deep purple, and the robot looks like it belongs next to the built-in 2026 KitBot.
+- Flat tiles of six known colors, measured in the same app. A tile facing up gets roughly two thirds of full light, so a right answer is a little darker than the CAD color:
+
+| CAD color | Before | After |
+| --- | --- | --- |
+| `#373737` dark grey | `#686868` | `#292929` |
+| `#ae55bc` purple | `#a981b4` | `#844895` |
+| `#1b3a9e` blue | `#5169a4` | `#172b7c` |
+| `#dc7800` orange | `#bd9731` | `#a96422` |
+| `#c6c6c6` light grey | `#bbbbbb` | `#a2a2a2` |
+| `#c9c0a3` tan | `#bbb8ac` | `#a39d88` |
+
+A made-up robot in AdvantageScope, before (left) and after (right):
 
 ![A made-up robot, faded on the left and with deep colors on the right](images/colors-before-after.jpg)
 

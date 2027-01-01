@@ -104,7 +104,7 @@ AdvantageScope does not use mass, so none of this changes the model. It is there
 
 **Check the total before you trust it.** Onshape exports a part with no material at almost no mass, so a battery can weigh 2 grams. `report.md` lists the largest ones. To fix a part your team drew, right-click it in its Part Studio, choose **Assign material**, and export again. For a part from a library, add its weight under `mass`.
 
-The cad2ascope page adds these groups up under **Robot numbers** after a build: the robot's mass, turning inertia and balance point, to copy into PathPlanner or Choreo, and each mechanism's numbers for WPILib's simulation classes. Procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) explains them.
+The cad2ascope page adds these groups up under **Robot numbers** after a build: the robot's mass, turning inertia and balance point, to copy into PathPlanner or Choreo, and each mechanism's numbers for [WPILib's simulation classes](simulation-numbers.md). Procedure [P6](../templates/robot-repo/docs/robot-model/P6-check-in-browser.md) explains them.
 
 ## Wheels in `manifest.json`
 

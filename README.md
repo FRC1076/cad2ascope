@@ -104,6 +104,7 @@ To see the options of a command, run `cad2ascope <command> --help`. An error sto
 - [Student procedures](templates/robot-repo/docs/robot-model/README.md) (P1 to P7) and [printable lab sheets](templates/robot-repo/docs/robot-model/lab-sheets.html). Teams copy these into the `docs/` folder of their robot repo.
 - [The robot config](docs/config.md): every setting in `cad/advantagescope.yaml`.
 - [Cameras in AdvantageKit's vision template](docs/vision-template.md): use the camera positions from your CAD with PhotonVision or Limelight in 2027.
+- [Numbers for WPILib's simulation classes](docs/simulation-numbers.md): use your CAD's weights and inertia to simulate an arm or an elevator in 2027.
 - [Troubleshooting](templates/robot-repo/docs/robot-model/P5-troubleshooting.md): what each message means and how to fix it.
 
 [docs/README.md](docs/README.md) lists all the documentation. The plans and notes from when cad2ascope was built are kept in [docs/design-history](docs/design-history/README.md). They explain why the design is the way it is, but they may not match how cad2ascope works now.

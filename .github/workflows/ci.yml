@@ -159,3 +159,6 @@ jobs:
           }
           if ($code -ne 0) { throw "expected exit code 0 on a check-only computer, got $code" }
           exit 0
+      - name: Can a new PowerShell window find uvx, with the rest of the PATH unchanged?
+        shell: powershell
+        run: ./tests/setup-windows-path.ps1

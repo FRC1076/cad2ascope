@@ -434,6 +434,30 @@ def test_drive_error_is_shown_on_the_page(drive_app):
     assert "already using port 5810" in app.json("/api/drive")[1]["error"]
 
 
+CRASHING = """
+import os, sys
+print("Note: an earlier line", file=sys.stderr)
+print("Windows fatal exception: access violation", file=sys.stderr)
+print("", file=sys.stderr)
+print("Current thread 0x01 (most recent call first):", file=sys.stderr)
+for n in range(20):
+    print(f'  File "module{n}.py", line {n}', file=sys.stderr)
+sys.stderr.flush()
+os._exit(5)
+"""
+
+
+def test_a_crash_report_is_shown_from_its_start(drive_app):
+    app = drive_app
+    app.state.drive_command = [sys.executable, "-c", CRASHING]
+    job = app.check(FIXTURES / "prismatic.zip", "starter")
+    app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})
+    _wait(lambda: not app.json("/api/drive")[1]["running"], "the drive to stop")
+    error = app.json("/api/drive")[1]["error"]
+    assert "exit code 5" in error and "access violation" in error and "module0.py" in error
+    assert "module19.py" not in error
+
+
 def test_without_the_drive_extra_the_page_shows_the_install_command(app):
     app.state._drive_available = False
     _, info = app.json("/api/info")

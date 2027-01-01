@@ -16,17 +16,47 @@ Checked on 2026-12-02 against pyntcore 2026.2.2, installed:
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
+import importlib.metadata
 import shutil
 import socket
 import sys
 import tempfile
 from pathlib import Path
 
-import ntcore
 
-from cad2ascope.drive import PORT, Frame, port_message
-from cad2ascope.errors import CadError
-from cad2ascope.wpilog import COMPONENTS_TOPIC, POSE3D, POSE3D_ARRAY, ROBOT_TOPIC, SCHEMAS, signal_topic
+def _use_new_runtime() -> None:
+    """On Windows, load the Microsoft C++ runtime (msvcp140.dll) that is installed along with ntcore.
+
+    ntcore brings the msvc-runtime package, but in a virtual environment Windows doesn't look in that package's folder.
+    It loads the computer's own copy from System32, which can be years old, and then ntcore crashes as it is imported
+    (seen with 14.29 and 14.34; 14.40 works). Windows uses whichever msvcp140.dll was loaded first, so loading the new
+    one here, before ntcore, settles it. See docs/design-history/windows-drive-crash.md.
+    """
+    if sys.platform != "win32":
+        return
+    with contextlib.suppress(importlib.metadata.PackageNotFoundError, OSError):
+        for file in importlib.metadata.files("msvc-runtime") or []:
+            if file.name.lower() == "msvcp140.dll":
+                ctypes.WinDLL(str(Path(file.locate()).resolve()))
+                return
+
+
+_use_new_runtime()
+
+import ntcore  # noqa: E402 (the runtime must be loaded first)
+
+from cad2ascope.drive import PORT, Frame, port_message  # noqa: E402
+from cad2ascope.errors import CadError  # noqa: E402
+from cad2ascope.wpilog import (  # noqa: E402
+    COMPONENTS_TOPIC,
+    POSE3D,
+    POSE3D_ARRAY,
+    ROBOT_TOPIC,
+    SCHEMAS,
+    signal_topic,
+)
 
 HOST = "127.0.0.1"
 

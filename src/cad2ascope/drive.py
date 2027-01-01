@@ -20,6 +20,8 @@ What is published, under the sweep log's names so the AdvantageScope setup is th
 
 from __future__ import annotations
 
+import contextlib
+import faulthandler
 import importlib.util
 import math
 import signal
@@ -398,6 +400,11 @@ def drive(
         log(f"Warning: {w}")
     for n in driver.notes:
         log(f"Note: {n}")
+
+    # A crash inside one of these packages ends Python at once, with no error. This makes it print what was running.
+    if not faulthandler.is_enabled():
+        with contextlib.suppress(OSError, RuntimeError, ValueError, AttributeError):  # no usable stderr
+            faulthandler.enable()
 
     from cad2ascope.drive_nt import Server  # lazy: needs the drive extra
     from cad2ascope.drive_window import Window

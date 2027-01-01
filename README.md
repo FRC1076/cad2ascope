@@ -40,6 +40,8 @@ On Windows, a setup script does the installation for you. It installs uv, Python
 irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.10.5/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
 powershell -ExecutionPolicy Bypass -File setup-windows.ps1
 ```
+When it's done, open a new PowerShell window before you use `uvx`. A window that was already open may not find it.
+
 To check the computer without installing anything, run the script again with `-Check`. To also set up for work on cad2ascope itself, run it with `-Dev` from a clone of this repo. On a Mac, `scripts/setup-mac.sh` sets up for development.
 
 1. Prepare the assembly in Onshape. Each moving mechanism needs one Revolute or Slider mate, named `j_…`, with limits. The drivetrain needs a mate connector named `ascope_origin`. Each camera lens needs a mate connector named `cam_<NAME>`. Procedure [P1, Season setup](templates/robot-repo/docs/robot-model/P1-season-setup.md), gives the full list.

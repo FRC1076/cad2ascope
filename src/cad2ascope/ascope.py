@@ -212,5 +212,5 @@ def manifest_json(
     }
 
 
-def write_json(path: Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+def write_json(path: Path, data: dict, *, ascii_only: bool = True) -> None:
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=ascii_only) + "\n", encoding="utf-8", newline="\n")

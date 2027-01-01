@@ -139,6 +139,6 @@ These were the open checks from section 5. They were done on Ubuntu 26.04 with t
 
 **Where the poses are in AdvantageScope's sidebar:** `Telemetry` puts them under **Telemetry**, as `RobotModel/Measured`. AdvantageKit puts them under **AdvantageKit**, then **RealOutputs**.
 
-**New projects use a different package.** WPILib's 2027 project creator uses `first.robot`, not `frc.robot`. With `java_package: first.robot.generated` alone, the files still go to `src/main/java/frc/robot/`, because `output` and `test_output` have their own defaults. Setting all three puts them in the right folders.
+**New projects use a different package.** WPILib's 2027 project creator uses `first.robot`, not `frc.robot`. Setting `java_package: first.robot.generated` is enough to put the files in the right folders. *(Corrected 2027-01-01. Before 0.9.0, `output` and `test_output` had to be set too.)*
 
 **Not checked:** a real robot, AdvantageKit's log replay, a gamepad, and Commands v3.

@@ -5,7 +5,7 @@ AdvantageKit's [vision template](https://docs.advantagekit.org/getting-started/t
 This page shows how to connect the two. Tuning the vision code for your robot is still your team's job.
 
 **You need:**
-- a 2027 robot project made from the vision template;
+- a 2027 robot project made from `AdvantageKit_VisionTemplate.zip`. Don't use the one with `CommandsV3` in its name: cad2ascope's `RobotVisualizer.java` and `SweepRobotModel.java` don't build with Commands v3 yet;
 - a robot model from cad2ascope with at least one `cam_` connector, and `wpilib: 2027` in `cad/advantagescope.yaml` ([P1](../templates/robot-repo/docs/robot-model/P1-season-setup.md)).
 
 > **A camera on a moving mechanism doesn't work with the template as it is.** The template reads each camera's position once, when the robot code starts. A camera on a turret or an elevator moves after that, so the robot's position would come out wrong. Use these steps only for cameras that are fixed to the robot.
@@ -52,7 +52,7 @@ If a camera points the wrong way, fix its connector in Onshape instead of changi
 
 Tested on 2027-01-01 with AdvantageKit `27.0.0-beta-1`, PhotonLib `v2027.0.0-beta-1` and the WPILib 2027 beta (`2027.1-1.0-beta`). These are early versions, and newer ones may change.
 
-- **The build:** the downloaded template (the Commands v2 one) builds with cad2ascope's code in it, and the tests pass.
+- **The build:** the downloaded template builds after these steps, with one PhotonVision camera, and the tests pass.
 - **PhotonVision, in simulation:** a small made-up robot was put in many places on a simulated field. When its camera saw two or more tags, the template found the robot to within 1 mm.
 - **Limelight:** the template sent the camera position from the CAD to the right camera name. What the camera does with it was not tested.
-- **Not tested yet:** real cameras, a real robot, a calibration file saved by the PhotonVision 2027 beta, and the Commands v3 template.
+- **Not tested yet:** real cameras, a real robot, and a calibration file saved by the PhotonVision 2027 beta.

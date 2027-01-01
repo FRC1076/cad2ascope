@@ -30,8 +30,9 @@ With the fix, the same build leaves all three files alone.
 
 ## What was run
 
-- **The build:** `AdvantageKit_VisionTemplate.zip` (SHA-256 `6d0a40bb…`) with one camera changed to `RobotModel.Cameras`, `./gradlew test`. It passes.
+- **The build:** `AdvantageKit_VisionTemplate.zip` (SHA-256 `6d0a40bb…`) changed as the guide says for one PhotonVision camera, then `./gradlew test`. It passes, and neither another cad2ascope run nor another build changes a generated file.
+- **The Commands v3 template:** it does not build with cad2ascope's `RobotVisualizer.java` and `SweepRobotModel.java`, which use Commands v2. Without those two files it builds, and `RobotModelTest` passes. Deleting them is not a way around it for a team, because cad2ascope writes them again when they are missing. So the guide says to use the Commands v2 template.
 - **PhotonVision:** the template's classes with PhotonLib `v2027.0.0-beta-1` and its camera simulator, on a Mac. A fixed camera and a turret camera held still looked at the default field from 280 robot positions each. With two or more tags in view, the worst error was 0.0002 m and 0.001°. Every tag seen was within 43.5° of the CAD's lens direction, and the simulated camera sees 45° at most.
 - **Limelight:** the position that `VisionIOLimelight` publishes for `limelightsc0` matches the CAD.
 
-**Not run:** real cameras, a Limelight or Systemcore, a calibration saved by the PhotonVision beta, and the Commands v3 template.
+**Not run:** real cameras, a Limelight or Systemcore, and a calibration saved by the PhotonVision beta.

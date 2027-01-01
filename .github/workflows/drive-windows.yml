@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026, The Pioneer Robotics Developers
+# Run the real `cad2ascope drive` on Windows with the newest packages, as a student gets them from uvx. The tests in ci.yml
+# use the versions in uv.lock and no real window. It also runs every Monday, because a new version of a package can break
+# the drive when nothing in this repo has changed (docs/design-history/windows-drive-crash.md).
+name: Drive on Windows
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-windows-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  drive:
+    name: Real drive on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false  # always the newest packages
+      - run: uv python install 3.12
+      - name: Drive
+        run: uv run --no-project --python 3.12 python scripts/check-drive-windows.py --times 2
+      - name: Drive with an old Microsoft C++ runtime, as some computers have
+        run: |
+          $dll = "$env:SystemRoot\System32\msvcp140.dll"
+          uvx pip download -q --no-deps --only-binary=:all: --python-version 311 --platform win_amd64 msvc-runtime==14.34.31931 -d old
+          Copy-Item (Get-ChildItem old -Filter *.whl)[0].FullName old\old.zip
+          Expand-Archive old\old.zip old\files
+          takeown /f $dll | Out-Null
+          icacls $dll /grant "$($env:USERNAME):F" | Out-Null
+          Rename-Item $dll msvcp140.new.dll
+          Copy-Item (Get-ChildItem old\files -Recurse -Filter msvcp140.dll)[0].FullName $dll
+          if ((Get-Item $dll).VersionInfo.FileVersion -notlike '14.34.*') { throw 'the old msvcp140.dll is not in place' }
+          uv run --no-project --python 3.12 python scripts/check-drive-windows.py --times 2

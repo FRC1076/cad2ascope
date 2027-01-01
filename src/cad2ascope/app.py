@@ -66,6 +66,7 @@ STATIC = {
 }
 CONTENT_TYPES = {".png": "image/png", ".md": "text/markdown; charset=utf-8", ".json": "application/json"}
 DRIVE_RECORD = "previews/drive.wpilog"  # "Record this drive" saves here, in the job folder
+CRASH_LINES = ("Windows fatal exception", "Fatal Python error")  # how faulthandler's report starts
 DRIVE_LOG = "drive.log"  # what the drive printed, so the page can show its error
 
 
@@ -139,8 +140,11 @@ class DriveRun:
         if not running and code != 0 and not self.stopped:
             lines = self.log.read_text(encoding="utf-8", errors="replace").splitlines() if self.log.is_file() else []
             said = [ln.removeprefix("Error: ") for ln in lines if ln.startswith("Error: ")]
+            # A crash report starts with what happened and then lists the code that was running, newest first.
+            crash = next((i for i, ln in enumerate(lines) if ln.startswith(CRASH_LINES)), None)
+            shown = lines[-5:] if crash is None else lines[crash : crash + 8]
             error = " ".join(said) or f"The drive stopped unexpectedly (exit code {code}). Its window printed:\n" + (
-                "\n".join(lines[-5:]) or "nothing"
+                "\n".join(shown) or "nothing"
             )
         recorded = self.record and not running and (self.job.folder / self.record).is_file()
         return {"running": running, "job": self.job.id, "record": self.record if recorded else "", "error": error}

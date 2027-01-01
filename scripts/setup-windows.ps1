@@ -24,7 +24,7 @@ param(
     [switch]$NoShortcut,      # don't make the desktop shortcut
     [switch]$NoDrive,         # leave out the gamepad drive extra (pyntcore, pygame-ce)
     [string]$From = 'git+https://github.com/FRC1076/cad2ascope@v0.10.5',  # the pinned release; a folder for testing
-    [int]$WpilibYear = 2026,
+    [int]$WpilibYear = 2026,  # without -Dev, a newer WPILib on this computer is used instead
     [switch]$ForceGitInstall  # for CI: install MinGit even when git is already present
 )
 
@@ -52,15 +52,32 @@ function Action([string]$msg) { $Report.Add("  ACTION  $msg"); $script:NeedsPers
 function Info([string]$msg) { Write-Host "-> $msg" }
 function Have([string]$cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 
+# Whether a new PowerShell window will have a folder on its PATH. It gets its PATH from the registry, not from here.
+function Test-SavedPath([string]$dir) {
+    foreach ($scope in 'Machine', 'User') {
+        foreach ($entry in ([string][Environment]::GetEnvironmentVariable('Path', $scope) -split ';')) {
+            if ($entry.TrimEnd('\') -eq $dir.TrimEnd('\')) { return $true }
+        }
+    }
+    return $false
+}
+
 # Put a folder on PATH for this run, and with -Persist for this user's future terminals too.
 function Add-ToPath([string]$dir, [switch]$Persist) {
     if (-not (($env:Path -split ';') -contains $dir)) { $env:Path = "$dir;$env:Path" }
-    if ($Persist) {
-        $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-        if (-not $user) { $user = '' }
-        if (-not (($user -split ';') -contains $dir)) {
-            [Environment]::SetEnvironmentVariable('Path', (($dir, $user) -join ';').TrimEnd(';'), 'User')
-        }
+    if ($Persist -and -not (Test-SavedPath $dir)) {
+        # Read and write the registry value itself. [Environment]::GetEnvironmentVariable would turn an entry such as
+        # %USERPROFILE%\bin into today's folder, and writing that back would lose the %USERPROFILE%.
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+        try {
+            $user = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+            if ($user) { $kind = $key.GetValueKind('Path') }
+            $key.SetValue('Path', (($dir, $user) -join ';').TrimEnd(';'), $kind)
+        } finally { $key.Close() }
+        # Setting and removing a variable this way tells Windows that the environment changed, so new windows see it.
+        [Environment]::SetEnvironmentVariable('CAD2ASCOPE_SETUP', '1', 'User')
+        [Environment]::SetEnvironmentVariable('CAD2ASCOPE_SETUP', $null, 'User')
     }
 }
 Add-ToPath $LocalBin
@@ -117,7 +134,12 @@ if (-not (Have 'uv') -and $Mode -eq 'install') {
     Info "Installing uv into $LocalBin"
     # Astral's official installer. It installs for this user only and adds $LocalBin to the user PATH.
     & powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://astral.sh/uv/install.ps1 | iex' *> $null
-    Add-ToPath $LocalBin
+}
+# uv can be here without being on the saved PATH, and then only this script would find it.
+$HaveLocalUv = Test-Path (Join-Path $LocalBin 'uvx.exe')
+if ($HaveLocalUv -and $Mode -eq 'install') { Add-ToPath $LocalBin -Persist }
+if ($HaveLocalUv -and -not (Test-SavedPath $LocalBin)) {
+    Action "uv: it is in $LocalBin, but that folder is not on your PATH, so PowerShell can't find uvx. Run this script without -Check"
 }
 if (Have 'uv') {
     Ok "uv ($((uv --version) -replace '^uv ', ''))"
@@ -195,6 +217,11 @@ if (-not $NoShortcut) {
 # ---------------------------------------------------------------------------
 # 5. WPILib and AdvantageScope (GUI installers; this script only checks)
 # ---------------------------------------------------------------------------
+if (-not $Dev -and -not $PSBoundParameters.ContainsKey('WpilibYear')) {
+    $newest = Get-ChildItem -Path (Join-Path $env:PUBLIC 'wpilib') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^20\d\d$' -and [int]$_.Name -gt $WpilibYear } | Sort-Object Name | Select-Object -Last 1
+    if ($newest) { $WpilibYear = [int]$newest.Name }
+}
 $WpilibDir = Join-Path $env:PUBLIC "wpilib\$WpilibYear"
 $ascope = $null
 foreach ($dir in @($WpilibDir, (Join-Path $env:LOCALAPPDATA 'Programs'), $env:ProgramFiles)) {
@@ -288,5 +315,6 @@ if (-not $script:NeedsPerson) {
     exit 0
 } else {
     Write-Host 'Some items need a person (see ACTION lines). Re-run this script after doing them.'
+    Write-Host 'To use uv or uvx, open a new PowerShell window first. Windows that were already open may not find them.'
     exit 1
 }

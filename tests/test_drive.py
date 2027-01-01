@@ -14,8 +14,12 @@ import copy
 import importlib.util
 import json
 import math
+import os
 import socket
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -505,3 +509,24 @@ def test_a_gamepad_that_has_sent_nothing_does_not_drive():
     silent, moves = read(Pad(dict.fromkeys((lx, ly, rx, ry), -29000)))
     assert not silent and min(moves) > 0.8
     assert read(joystick=Joystick(-1.0, -1.0)) == (False, (1, 1, 0))  # a D-pad that reports as two axes
+
+
+def test_a_crash_inside_a_package_says_where(tmp_path):
+    """Such a crash ends Python with no error of its own, so the drive must turn on Python's crash report."""
+    built = build(FIXTURES / "coupled.zip", FIXTURES / "coupled" / "advantagescope.yaml", tmp_path, tmp_path)
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    (fake / "pygame.py").write_text("", encoding="utf-8", newline="\n")
+    crash = "import faulthandler\n\nfaulthandler._sigsegv()\n"
+    (fake / "ntcore.py").write_text(crash, encoding="utf-8", newline="\n")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONFAULTHANDLER"}
+    env["PYTHONPATH"] = os.pathsep.join([str(fake), str(Path(__file__).resolve().parents[1] / "src")])
+    done = subprocess.run(
+        [sys.executable, "-m", "cad2ascope.cli", "drive", str(built.folder)],
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert done.returncode != 0
+    assert "most recent call first" in done.stderr and "ntcore.py" in done.stderr

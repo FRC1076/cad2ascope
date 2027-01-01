@@ -8,6 +8,7 @@ the diff before committing.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -290,6 +291,63 @@ def test_onshapes_plain_srgb_color_is_read_unchanged(tmp_path):
     path.write_bytes(mesh.export(file_type="glb"))
     assert glb_json(path)["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][0] == pytest.approx(55 / 255)
     assert [color for _, color in load_mesh_file(path)] == [(55, 55, 55, 255)]
+
+
+def one_triangle_gltf(path: Path, material: dict | None) -> Path:
+    """A .gltf with one triangle, written by hand so that its material holds exactly what the test says."""
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype="<f4").tobytes()
+    primitive = {"attributes": {"POSITION": 0}}
+    gltf = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [primitive]}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]}
+        ],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "buffers": [
+            {"byteLength": 36, "uri": "data:application/octet-stream;base64," + base64.b64encode(points).decode()}
+        ],
+    }
+    if material is not None:
+        gltf["materials"] = [material]
+        primitive["material"] = 0
+    path.write_text(json.dumps(gltf), encoding="utf-8", newline="\n")
+    return path
+
+
+@pytest.mark.parametrize(
+    "material, expected",
+    [
+        # Onshape's white part: the name has the color, and baseColorFactor is missing.
+        (
+            {"name": "1.000000_1.000000_1.000000_0.000000_0.000000", "pbrMetallicRoughness": {"metallicFactor": 0.0}},
+            (255, 255, 255, 255),
+        ),
+        ({}, (255, 255, 255, 255)),
+        # A texture and no color: textures are dropped, which leaves white.
+        ({"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}, (255, 255, 255, 255)),
+        ({"pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 0.5]}}, (255, 255, 255, 128)),
+        ({"pbrMetallicRoughness": {"baseColorFactor": [0, 0, 0, 1]}}, (0, 0, 0, 255)),
+        # Nearly black, and fully see-through, so that every number is 1 or less.
+        ({"pbrMetallicRoughness": {"baseColorFactor": [1 / 255, 1 / 255, 1 / 255, 0]}}, (1, 1, 1, 0)),
+        (None, (180, 180, 180, 255)),  # no material at all: cad2ascope's own grey
+    ],
+)
+def test_gltf_material_colors(tmp_path, material, expected):
+    """A glTF material without a base color is white. White parts used to come out #666666."""
+    path = one_triangle_gltf(tmp_path / "part.gltf", material)
+    assert [color for _, color in load_mesh_file(path)] == [expected]
+
+
+def test_other_formats_without_a_color_stay_grey(tmp_path):
+    """Only glTF says that a missing color means white."""
+    for kind in ("stl", "obj", "ply", "off"):
+        path = tmp_path / f"part.{kind}"
+        trimesh.creation.box().export(path)
+        assert [color for _, color in load_mesh_file(path)] == [(180, 180, 180, 255)], kind
 
 
 @pytest.mark.parametrize("name", VALID)

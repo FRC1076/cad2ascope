@@ -328,9 +328,9 @@ def _free_port() -> int:
 
 @needs_extra
 def test_networktables_read_back_through_wpilibs_pose3d(folders):
-    import ntcore
+    from cad2ascope.drive_nt import Server  # first: it loads the C++ runtime that the imports below need
 
-    from cad2ascope.drive_nt import Server  # first: it loads the C++ runtime that wpimath needs too
+    import ntcore  # isort: skip
 
     geometry = pytest.importorskip("wpimath.geometry", reason="robotpy-wpimath (dev group) decodes the poses")
 

@@ -34,6 +34,9 @@ This page lists the messages and problems that you can see when cad2ascope build
 | `The robot name is too long` | On the cad2ascope page (P6), the name typed for a new robot is over 60 characters | Use a shorter name, like `2027 Robot` |
 | `The browser ran out of memory` | The cad2ascope page (P6) used all the memory that the browser gives a tab | Export again at **Coarse**, close other tabs, and build the model again. Or use `cad2ascope app` on a team laptop |
 | `needs the drive extra` | This install of cad2ascope doesn't have the gamepad and NetworkTables packages | Run the command it prints, which adds them. On the cad2ascope page, a mentor starts the app with the install command the page shows |
+| `cad2ascope found no WPILib command library` | The robot project has neither Commands v2 nor Commands v3 in its `vendordeps` folder, so cad2ascope wrote two files for Commands v2 | If the robot code uses Commands v3, add that library. Then delete `RobotVisualizer.java` and `SweepRobotModel.java`, and run cad2ascope again |
+| `has both Commands v2 and Commands v3` | Both library files are in `vendordeps`, and WPILib allows only one | Remove the one that the robot code doesn't use, and do what the message says |
+| `The project has Commands v` | The project changed from one version of commands to the other, and your team's `RobotVisualizer.java` or `SweepRobotModel.java` is still for the old one | Copy any code your team added to those files. Delete the files that the message names, run cad2ascope again, and put your code back |
 
 ## Symptoms
 
@@ -48,7 +51,7 @@ This page lists the messages and problems that you can see when cad2ascope build
 | On Windows, a drive ends right away with no window, or prints `Windows fatal exception` | A package that the drive uses crashed. In cad2ascope 0.10.5 and older, this happens when Windows has an old copy of a Microsoft file, `msvcp140.dll` | Ask a programmer to update cad2ascope. If it still happens, send them everything that the window printed |
 | In a drive, the keyboard does nothing | The drive window is not in front | Click the drive window first. A gamepad works with any window in front |
 | A mechanism does not move | Its mate has no `j_` prefix, is not in the config, or rides on a grounded part | Check the run's warnings; rename the mate and add it to the config |
-| A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint |
+| A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint. [P3](P3-add-mechanism.md#match-the-codes-zero-and-direction-to-the-cads) shows how to check it |
 | A mechanism is offset at zero | The export was not made at `ascope_zero`, or code zero differs from CAD zero | Re-export from `ascope_zero`, or set `zero_offset_deg` / `zero_offset_m` |
 | A mechanism comes apart when it moves | A closed loop was cut by Onshape | Fasten all but one joint of the loop (P1 A5) |
 | Zero-pose check is not Pass | A component would jump when poses are published | Pose at `ascope_zero`, export again, and upload the new zip |

@@ -86,9 +86,9 @@
   <div class="box">Adding or removing a moving mechanism changes the signals robot code must provide. The build breaks <b>on purpose</b> until the code catches up.</div>
   <ol>
     <li><b>CAD student:</b> add or rename the Revolute/Slider mate <code>j_&hellip;</code> with limits. Pose at <code>ascope_zero</code>.</li>
-    <li><b>Programmer:</b> in <code>cad/advantagescope.yaml</code>, add (or remove) the joint under <code>joints</code> and its signal under <code>signals</code>. Commit to a new branch.</li>
+    <li><b>Programmer:</b> in <code>cad/advantagescope.yaml</code>, add (or remove) the joint under <code>joints</code> and its signal under <code>signals</code>. Zero offset = what the code reads in the <code>ascope_zero</code> pose. Commit to a new branch.</li>
     <li><b>CAD student:</b> do P2, uploading to that branch. Expect the first line &ldquo;<b>Robot code changes needed</b>&rdquo; and a failing <code>./gradlew test</code>.</li>
-    <li><b>Programmer:</b> pull that branch. In the subsystem's <code>periodic()</code>, add <code>visualizer.set(Signal.NEW_NAME, position)</code> (meters or radians), or delete the call for a removed signal. Push to the same branch.</li>
+    <li><b>Programmer:</b> pull that branch. Right after the code reads the mechanism's position, in every loop, add <code>visualizer.set(Signal.NEW_NAME, position)</code> (meters or radians). Delete the call for a removed signal. Push to the same branch.</li>
     <li>Test passes &rarr; open a pull request &rarr; review and merge.</li>
   </ol>
   <footer>Full version: docs/robot-model/P3-add-mechanism.md</footer>

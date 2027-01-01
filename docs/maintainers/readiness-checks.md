@@ -141,4 +141,4 @@ These were the open checks from section 5. They were done on Ubuntu 26.04 with t
 
 **New projects use a different package.** WPILib's 2027 project creator uses `first.robot`, not `frc.robot`. Setting `java_package: first.robot.generated` is enough to put the files in the right folders. *(Corrected 2027-01-01. Before 0.9.0, `output` and `test_output` had to be set too.)*
 
-**Not checked:** a real robot, AdvantageKit's log replay, a gamepad, and Commands v3.
+**Not checked:** a real robot and a gamepad. *(Commands v3 and AdvantageKit's log replay were checked on 2027-01-01: [commands-v3-plan.md](../design-history/commands-v3-plan.md).)*

@@ -18,4 +18,4 @@ These files and folders in the robot repo belong to the model:
 - `cad/drops/`: upload an Onshape export zip here to update the model (P2).
 - `assets/advantagescope/Robot_*/`: the model that AdvantageScope loads. cad2ascope writes it; do not edit it.
 - `src/main/java/frc/robot/generated/RobotModel.java` and its test: cad2ascope writes these; do not edit them.
-- `src/main/java/frc/robot/visualization/`: `RobotVisualizer` and `SweepRobotModel`. cad2ascope writes them once, and then your programmers own them.
+- `src/main/java/frc/robot/visualization/`: `RobotVisualizer` and `SweepRobotModel`. cad2ascope writes them once, for Commands v2 or Commands v3, and then your programmers own them.

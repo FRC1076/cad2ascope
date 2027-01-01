@@ -59,6 +59,7 @@ JARS_2027 = [
             ("telemetry", "telemetry"),
         ]
     ),
+    (WPILIB, "org.wpilib", "commandsv3-java", WPI_2027),
     (AKIT, "org.littletonrobotics.akit", "akit-java", "27.0.0-beta-1"),  # AdvantageKit's first version for the beta
     *ejml("0.46.0"),  # gradle/libs.versions.toml at allwpilib tag v2027.1-1.0-beta
     *COMMON,

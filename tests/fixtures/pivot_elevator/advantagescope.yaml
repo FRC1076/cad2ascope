@@ -1,0 +1,13 @@
+robot:
+  name: "pivot_elevator"
+  folder: Robot_pivot_elevator
+  origin_frame: ascope_origin
+signals:
+  pivot: {units: rad}
+  elevator: {units: m}
+  wrist: {units: rad}
+joints:
+  j_pivot:          {signal: pivot}
+  j_elevator_stage: {signal: elevator, ratio: 0.5}
+  j_elevator:       {signal: elevator, ratio: 0.5}
+  j_wrist:          {signal: wrist}

@@ -16,6 +16,7 @@ The test file checks the Java against poses computed here with numpy (``fk``), a
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from dataclasses import dataclass
@@ -53,14 +54,19 @@ WPILIB_CLASSES = {
         "SubsystemBase": "org.wpilib.command2.SubsystemBase",
     },
 }
+# Commands v3 is new in WPILib 2027. It has no subsystem class: code that only logs runs as a scheduler callback.
+COMMANDS_V3_CLASSES = {"Command": "org.wpilib.command3.Command", "Scheduler": "org.wpilib.command3.Scheduler"}
+# WPILib's own command libraries, by the uuid in their vendordeps file. WPILib gave v2 the same one in 2026 and 2027.
+COMMANDS_UUIDS = {"111e20f7-815e-48f8-9dd6-e675ce75b266": 2, "4decdc05-a056-46cf-9561-39449bbb0130": 3}
 DEFAULT_PERIOD = {2026: "kDefaultPeriod", 2027: "DEFAULT_PERIOD"}  # TimedRobot's loop period constant (0.02 s)
 
 
-def _wpilib_ctx(year: int) -> dict:
-    """Template helpers that write WPILib names for one WPILib year."""
-    classes = WPILIB_CLASSES[year]
+def _wpilib_ctx(year: int, commands: int = 2) -> dict:
+    """Template helpers that write WPILib names for one WPILib year and version of its command library."""
+    classes = WPILIB_CLASSES[year] | (COMMANDS_V3_CLASSES if commands == 3 else {})
     return {
         "wpilib": year,
+        "commands": commands,
         "wpi_name": lambda c: classes[c],
         "wpi_imports": lambda *names: "\n".join(sorted(f"import {classes[n]};" for n in names)),
         "default_period": DEFAULT_PERIOD[year],
@@ -371,13 +377,71 @@ def visualizer_package(java_package: str) -> str:
     return f"{head}.visualization"
 
 
-def robot_code_templates(java_package: str, wpilib: int) -> dict[str, str]:
+def robot_code_templates(java_package: str, wpilib: int, commands: int = 2) -> dict[str, str]:
     """RobotVisualizer.java and SweepRobotModel.java (written once; the team owns them after that)."""
-    ctx = {"package": java_package, "visualizer_package": visualizer_package(java_package), **_wpilib_ctx(wpilib)}
+    ctx = {"package": java_package, "visualizer_package": visualizer_package(java_package)}
+    ctx |= _wpilib_ctx(wpilib, commands)
     env = _env()
+    sweep = "SweepRobotModelV3.java.j2" if commands == 3 else "SweepRobotModel.java.j2"
     return {
-        name: env.get_template(f"{name}.j2").render(ctx) for name in ("RobotVisualizer.java", "SweepRobotModel.java")
+        "RobotVisualizer.java": env.get_template("RobotVisualizer.java.j2").render(ctx),
+        "SweepRobotModel.java": env.get_template(sweep).render(ctx),
     }
+
+
+def installed_commands(repo_root: Path) -> set[int]:
+    """Which of WPILib's command libraries the robot project has: {2}, {3}, both or neither.
+
+    A project needs a file in vendordeps to use either one, so cad2ascope doesn't need a setting that could disagree.
+    """
+    found = set()
+    for path in sorted((repo_root / "vendordeps").glob("*.json")):
+        try:
+            found.add(COMMANDS_UUIDS.get(json.loads(path.read_text(encoding="utf-8"))["uuid"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # not a library file that cad2ascope knows; Gradle checks these itself
+    return found - {None}
+
+
+def _commands_used(path: Path) -> int | None:
+    """The version of WPILib's commands that a robot code file imports, or None."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if re.search(r"^import (static )?org\.wpilib\.command3\.", text, re.M):
+        return 3
+    return (
+        2
+        if re.search(r"^import (static )?(org\.wpilib\.command2|edu\.wpi\.first\.wpilibj2\.command)\.", text, re.M)
+        else None
+    )
+
+
+def _commands_warnings(installed: set[int], wpilib: int, created: list[Path], kept: list[Path]) -> list[str]:
+    warnings = []
+    new = " and ".join(p.name for p in created)
+    if created and len(installed) == 2:
+        warnings.append(
+            f"This project has both Commands v2 and Commands v3 in vendordeps, and WPILib doesn't allow that. cad2ascope "
+            f"wrote {new} for Commands v2. Remove the library you don't use. If you keep v3, delete {new} and run "
+            "cad2ascope again."
+        )
+    elif created and not installed and wpilib >= 2027:
+        warnings.append(
+            f"cad2ascope found no WPILib command library in this project's vendordeps folder, so it wrote {new} for "
+            f"Commands v2. If your robot code uses Commands v3, add that library, delete {new} and run cad2ascope again."
+        )
+    if len(installed) == 1:
+        (version,) = installed
+        old = [p for p in kept if _commands_used(p) not in (None, version)]
+        if old:
+            names = " and ".join(p.name for p in old)
+            them = "them" if len(old) > 1 else "it"
+            warnings.append(
+                f"The project has Commands v{version}, but {names} in the {old[0].parent.name} folder still "
+                f"{'use' if len(old) > 1 else 'uses'} Commands v{5 - version}, so the robot code won't build. cad2ascope "
+                f"didn't change {them}, because your team owns {them}. If your team added code there, copy it somewhere "
+                f"safe. Then delete {names}, run cad2ascope again, and put your code back."
+            )
+    return warnings
 
 
 @dataclass
@@ -437,7 +501,9 @@ def write(java: str, test: str, cfg, repo_root: Path) -> Written:
         path.write_text(text, encoding="utf-8", newline="\n")
     vis_dir = out_java.parent.parent / "visualization"
     created, kept = [], []
-    for name, text in robot_code_templates(cfg.codegen.java_package, cfg.codegen.wpilib).items():
+    installed = installed_commands(repo_root)
+    commands = 3 if installed == {3} and cfg.codegen.wpilib >= 2027 else 2
+    for name, text in robot_code_templates(cfg.codegen.java_package, cfg.codegen.wpilib, commands).items():
         path = vis_dir / name
         if path.exists():
             kept.append(path)
@@ -445,10 +511,12 @@ def write(java: str, test: str, cfg, repo_root: Path) -> Written:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
             created.append(path)
+    warnings = [*warnings, *_commands_warnings(installed, cfg.codegen.wpilib, created, kept)]
     return Written([out_java, out_test], created, kept, warnings)
 
 
 __all__ = [
+    "installed_commands",
     "output_paths",
     "robot_code_templates",
     "visualizer_package",

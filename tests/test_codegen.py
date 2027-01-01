@@ -13,6 +13,7 @@ Three independent checks:
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import os
 import re
@@ -211,28 +212,34 @@ def test_quaternion_is_normalized_with_positive_w():
         np.testing.assert_allclose(Rotation.from_quat([x, y, z, w]).as_matrix(), r.as_matrix(), atol=1e-12)
 
 
-@pytest.mark.parametrize("year", YEARS)
-def test_visualizer_and_sweep_templates_compile(year, tmp_path):
+COMMANDS = [
+    pytest.param(y, c, marks=_java_skip(y), id=f"wpilib{y}-commands{c}") for y, c in ((2026, 2), (2027, 2), (2027, 3))
+]
+
+
+@pytest.mark.parametrize(("year", "commands"), COMMANDS)
+def test_visualizer_and_sweep_templates_compile(year, commands, tmp_path):
     """Compiles only. docs/maintainers/readiness-checks.md section 6 has the check in a running 2027 robot program."""
     from cad2ascope.codegen import robot_code_templates, visualizer_package
 
     model, cams, frames = _model("coupled", year)
     java, _ = generate(model, cams, frames, "coupled.zip (fixture)")
     pkg = model.config.codegen.java_package
-    templates = robot_code_templates(pkg, year)
-    result = java_harness.compile_robot_code(java, templates, pkg, visualizer_package(pkg), tmp_path, year)
+    templates = robot_code_templates(pkg, year, commands)
+    result = java_harness.compile_robot_code(java, templates, pkg, visualizer_package(pkg), tmp_path, year, commands)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @_java_skip(2027)
-def test_visualizer_compiles_with_wpilib_telemetry_2027(tmp_path):
+@pytest.mark.parametrize("commands", [2, 3])
+def test_visualizer_compiles_with_wpilib_telemetry_2027(commands, tmp_path):
     """DECISIONS #8: the Telemetry lines the 2027 template suggests in its header comment compile as written."""
     from cad2ascope.codegen import robot_code_templates, visualizer_package
 
     model, cams, frames = _model("coupled", 2027)
     java, _ = generate(model, cams, frames, "coupled.zip (fixture)")
     pkg = model.config.codegen.java_package
-    templates = robot_code_templates(pkg, 2027)
+    templates = robot_code_templates(pkg, 2027, commands)
     vis = templates["RobotVisualizer.java"]
     suggested = [line.strip().removeprefix("//").strip() for line in vis.splitlines() if "Telemetry.log(" in line]
     assert len(suggested) == 2
@@ -245,8 +252,113 @@ def test_visualizer_compiles_with_wpilib_telemetry_2027(tmp_path):
     assert anchor in body
     body = body.replace(anchor, anchor + "".join(f"    {s}\n" for s in suggested), 1)
     templates["RobotVisualizer.java"] = body
-    result = java_harness.compile_robot_code(java, templates, pkg, visualizer_package(pkg), tmp_path, 2027)
+    result = java_harness.compile_robot_code(java, templates, pkg, visualizer_package(pkg), tmp_path, 2027, commands)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@_java_skip(2027)
+@pytest.mark.parametrize("name", ["coupled", "pivot_elevator"])
+def test_commands_v3_sweep_moves_every_mechanism_and_ends(name, tmp_path):
+    """The two v3 files in the real scheduler, on a disabled robot: each drawn frame is checked against numpy."""
+    from cad2ascope.codegen import robot_code_templates
+
+    model, cams, frames = _model(name, 2027)
+    pkg = "first.robot.generated"
+    cfg = dataclasses.replace(model.config, codegen=dataclasses.replace(model.config.codegen, java_package=pkg))
+    model = dataclasses.replace(model, config=cfg)
+    java, _ = generate(model, cams, frames, f"{name}.zip (fixture)")
+    result = java_harness.run_sweep_v3(java, robot_code_templates(pkg, 2027, 3), tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    drawn: dict[str, list[np.ndarray]] = {}
+    for line in result.stdout.splitlines():
+        if line.startswith("# "):
+            phase = line[2:]
+        elif line.startswith("RobotModel/Measured "):
+            drawn.setdefault(phase, []).append(np.array(line.split()[1:], dtype=float).reshape(-1, 7))
+
+    signals = _signals(model, model.warnings)
+    joints = _joints(model, {s.name: i for i, s in enumerate(signals)})
+
+    def poses(values):
+        return np.array([[*t[:3, 3], *quaternion(t[:3, :3])] for t in fk(joints, values)])
+
+    def same(got, want):
+        got = np.where(got[:, 3:4] < 0, got * [1, 1, 1, -1, -1, -1, -1], got)  # q and -q are the same turn
+        np.testing.assert_allclose(got, want, atol=1e-6)
+
+    measured = [0.125] + [0.0] * (len(signals) - 1)
+    sweep = [measured]  # the visualizer draws before commands run, so a command shows one loop later
+    for i, s in enumerate(signals):
+        for k in range(10):  # 0.2 s at 20 ms
+            value = s.min + (s.max - s.min) * 0.5 * (1 - math.cos(2 * math.pi * k / 10))
+            sweep.append([value if n == i else 0.0 for n in range(len(signals))])
+    assert len(signals) >= 2
+    for phase in ("sweep1", "sweep2"):  # it ends by itself, and can run again
+        assert len(drawn[phase]) == len(sweep)
+        for got, values in zip(drawn[phase], sweep, strict=True):
+            same(got, poses(values))
+    assert all(np.ptp([f[c] for f in drawn["sweep1"]], axis=0).max() > 0.01 for c in range(len(joints)))
+    for got in drawn["measured"] + drawn["canceled"]:  # back to the measured positions, also after a cancel
+        same(got, poses(measured))
+
+
+V2_LIBRARY = ("CommandsV2.json", "111e20f7-815e-48f8-9dd6-e675ce75b266")
+V3_LIBRARY = ("CommandsV3.json", "4decdc05-a056-46cf-9561-39449bbb0130")
+
+
+def _write_into(repo: Path, libraries, wpilib: int = 2027):
+    from cad2ascope.codegen import write
+    from cad2ascope.config import CodegenConfig
+
+    (repo / "vendordeps").mkdir(exist_ok=True)
+    for old in (repo / "vendordeps").glob("*.json"):
+        old.unlink()
+    (repo / "vendordeps" / "Broken.json").write_text("{", encoding="utf-8", newline="\n")
+    for name, uuid in libraries:
+        (repo / "vendordeps" / name).write_text(json.dumps({"uuid": uuid}), encoding="utf-8", newline="\n")
+    codegen = CodegenConfig(java_package="first.robot.generated", wpilib=wpilib, wpilib_named=True)
+    return write("java", "test", SimpleNamespace(codegen=codegen, robot=SimpleNamespace(ftc=False)), repo)
+
+
+@pytest.mark.parametrize(
+    ("libraries", "wpilib", "version", "warning"),
+    [
+        ([V2_LIBRARY], 2027, 2, None),
+        ([V3_LIBRARY], 2027, 3, None),
+        ([V2_LIBRARY], 2026, 2, None),
+        ([], 2026, 2, None),
+        ([], 2027, 2, "found no WPILib command library"),
+        ([V2_LIBRARY, V3_LIBRARY], 2027, 2, "has both Commands v2 and Commands v3"),
+    ],
+)
+def test_the_projects_library_picks_the_commands_version(libraries, wpilib, version, warning, tmp_path):
+    written = _write_into(tmp_path, libraries, wpilib)
+    package = {2: "org.wpilib.command2.", 3: "org.wpilib.command3."}[version]
+    package = "edu.wpi.first.wpilibj2.command." if wpilib == 2026 else package
+    assert len(written.created) == 2
+    for path in written.created:
+        assert f"import {package}" in path.read_text(encoding="utf-8")
+    assert [warning in w for w in written.warnings] == ([True] if warning else [])
+    assert _write_into(tmp_path, libraries, wpilib).warnings == []  # said once, when the files are written
+
+
+@pytest.mark.parametrize(("before", "after", "new"), [(V2_LIBRARY, V3_LIBRARY, 3), (V3_LIBRARY, V2_LIBRARY, 2)])
+def test_changing_the_commands_version_keeps_the_teams_files(before, after, new, tmp_path):
+    files = _write_into(tmp_path, [before]).created
+    text = [p.read_text(encoding="utf-8") for p in files]
+    changed = _write_into(tmp_path, [after])
+    assert changed.created == [] and [p.read_text(encoding="utf-8") for p in files] == text
+    assert len(changed.warnings) == 1
+    assert f"The project has Commands v{new}, but RobotVisualizer.java and SweepRobotModel.java" in changed.warnings[0]
+    # One file changed by hand or replaced: the warning names only the other.
+    files[0].unlink()
+    assert [p.name for p in _write_into(tmp_path, [after]).created] == ["RobotVisualizer.java"]
+    assert (
+        "but SweepRobotModel.java in the visualization folder still uses" in _write_into(tmp_path, [after]).warnings[0]
+    )
+    files[1].unlink()
+    assert _write_into(tmp_path, [after]).warnings == []
 
 
 def test_run_writes_code_and_keeps_hand_owned_files(tmp_path, capsys):
@@ -297,6 +409,10 @@ def test_files_follow_java_package_unless_the_repo_has_them(already_there, tmp_p
     from cad2ascope.codegen import output_paths, write
     from cad2ascope.config import CodegenConfig
 
+    (tmp_path / "vendordeps").mkdir()
+    (tmp_path / "vendordeps" / V2_LIBRARY[0]).write_text(
+        json.dumps({"uuid": V2_LIBRARY[1]}), encoding="utf-8", newline="\n"
+    )
     codegen = CodegenConfig(java_package="first.robot.generated")
     main_java, test_java = tmp_path / "src/main/java", tmp_path / "src/test/java"
     if already_there:  # written by cad2ascope 0.8.0

@@ -1,0 +1,45 @@
+// Written once by cad2ascope. Your team owns this file after that; cad2ascope never overwrites it.
+
+package {{ visualizer_package }};
+
+{{ wpi_imports("TimedRobot", "Command") }}
+import {{ package }}.RobotModel;
+import {{ package }}.RobotModel.Signal;
+
+/**
+ * Makes a command that moves each mechanism from its lowest to its highest CAD limit and back, one at a time, while
+ * every other mechanism stays at zero. Run it in simulation and watch the replay in AdvantageScope: every part should
+ * stay attached at its joint through the whole sweep. It only changes what is drawn, never what the robot does.
+ *
+ * <p>To start it: {@code Scheduler.getDefault().schedule(SweepRobotModel.sweep(visualizer));}
+ */
+public final class SweepRobotModel {
+  private SweepRobotModel() {}
+
+  /** A sweep that takes 4 seconds for each mechanism. */
+  public static Command sweep(RobotVisualizer visualizer) {
+    return sweep(visualizer, 4.0);
+  }
+
+  /** A sweep that takes this many seconds for each mechanism. */
+  public static Command sweep(RobotVisualizer visualizer, double secondsPerSignal) {
+    // Count robot loops (20 ms each) instead of reading a clock, so the slow first loops right after the simulator
+    // starts cannot skip part of the sweep.
+    long loops = Math.round(secondsPerSignal / TimedRobot.{{ default_period }});
+
+    // It doesn't require a mechanism, because it doesn't control one. So it also runs while the robot is disabled.
+    return Command.noRequirements(
+            coroutine -> {
+              for (Signal s : Signal.values()) {
+                for (int i = 0; i < loops; i++) {
+                  double[] values = RobotModel.zeroSignals();
+                  values[s.ordinal()] = s.min + (s.max - s.min) * 0.5 * (1.0 - Math.cos(2.0 * Math.PI * i / loops));
+                  visualizer.override(values);
+                  coroutine.yield(); // wait for the next robot loop
+                }
+              }
+            })
+        .whenExited(visualizer::clearOverride)
+        .named("SweepRobotModel");
+  }
+}

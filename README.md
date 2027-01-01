@@ -28,7 +28,7 @@ From one Onshape export and a short settings file, `cad/advantagescope.yaml`, ca
 - `assets/advantagescope/Robot_<name>/`: the model files `model.glb`, `model_0.glb`, `model_1.glb` and so on, and `config.json`. AdvantageScope loads this folder. Each moving part is in the correct place when every mechanism is at zero. cad2ascope simplifies the 3D shapes so that the model loads quickly. A detailed robot's model has up to 500,000 triangles. The 1076 Demo Robot's model is 19 MB. For more detail, tick **Export at full quality** on the page, or add `--full-quality` to `cad2ascope build`. The Demo Robot's model is then 29 MB.
 - `RobotModel.java`: a `Signal` enum, a `componentPoses(double[] signals)` method, and `Cameras` and `Frames` transforms for PhotonVision. For WPILib 2027, it also has `CameraPoses` for Systemcore's built-in vision. All of the numbers come from the CAD. The method handles a mechanism that rides on another mechanism, such as a hood on a turret. The code needs only WPILib geometry, not a logging library.
 - `RobotModelTest.java`, so that `./gradlew test` finds a model that is out of date or broken.
-- `RobotVisualizer.java` and `SweepRobotModel.java`. cad2ascope writes these once, and then your team owns them.
+- `RobotVisualizer.java` and `SweepRobotModel.java`, for WPILib's Commands v2 or Commands v3. cad2ascope writes these once, and then your team owns them.
 - `report.md` and preview images. The report lists warnings, sizes, and how far each camera moved. It is ready to use as a pull request description.
 
 ## Quick start on a laptop

@@ -101,8 +101,8 @@ def _load(name: str) -> tuple[dict, dict]:
     return cfg, exp
 
 
-def test_index_lists_nine_fixtures():
-    assert len(ALL) == 9
+def test_index_lists_every_fixture():
+    assert len(ALL) == 10
     assert sum(not f["valid"] for f in INDEX) == 2
 
 

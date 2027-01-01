@@ -39,10 +39,10 @@ Each entry is a mate in Onshape whose name starts with `j_`. Only the mates list
 | `signal` | yes | | The signal that moves this joint. A Slider needs a signal in `m`, and a Revolute needs a signal in `rad`. |
 | `ratio` | no | `1.0` | How far the joint moves for each unit of its signal. The ratio is measured against the part that the joint is mated to, not the drivetrain. In a two-stage elevator with the carriage mated to stage 1, both stages use `0.5`. |
 | `direction` | no | `1` | Set to `-1` when the CAD and the code move opposite ways. |
-| `zero_offset_deg` | no | | For a Revolute: the angle, in degrees, where the code's zero differs from the export pose. |
-| `zero_offset_m` | no | | For a Slider: the distance, in meters, where the code's zero differs from the export pose. |
+| `zero_offset_deg` | no | | For a Revolute: the angle, in degrees, that the code reports when the robot is in the export pose. |
+| `zero_offset_m` | no | | For a Slider: the position, in meters, that the code reports when the robot is in the export pose. |
 
-cad2ascope moves each joint by `direction × ratio × (signal − zero_offset)`.
+cad2ascope moves each joint by `direction × ratio × (signal − zero_offset)`. Procedure [P3](../templates/robot-repo/docs/robot-model/P3-add-mechanism.md#match-the-codes-zero-and-direction-to-the-cads) shows how to find the direction and the offset, and how to check them.
 
 ```yaml
 joints:
@@ -152,9 +152,26 @@ These settings control the Java code that cad2ascope writes into the robot repo.
 **On the WPILib 2027 beta (checked 2026-12-28, in simulation):**
 - **Works:** the model, the sweep log and `cad2ascope drive` in AdvantageScope 2027, and the generated `RobotModel.java` and its test.
 - **Works in a running robot program:** `RobotVisualizer.java` with AdvantageKit `27.0.0-beta-1` or newer, exactly as cad2ascope writes it. It also works with WPILib's `Telemetry`. The comment at the top of the file gives the lines to swap in.
-- **Not tried yet:** a real robot, and AdvantageKit's log replay.
+- **Commands v2 and Commands v3:** `RobotVisualizer.java` and `SweepRobotModel.java` run with both (checked 2027-01-01).
+- **AdvantageKit's log replay:** works with Commands v3 (checked 2027-01-01). Not tried with Commands v2.
+- **Not tried yet:** a real robot.
 
 The generated Java needs WPILib, so an FTC robot leaves out `codegen` for now.
+
+### Commands v2 or Commands v3
+
+WPILib 2027 has two versions of its command library, and a robot project uses one of them. cad2ascope looks in the project's `vendordeps` folder to see which, so there is no setting for it. `RobotModel.java` is the same for both. Only the two files that your team owns are different:
+
+| | Commands v2 | Commands v3 |
+| --- | --- | --- |
+| `RobotVisualizer.java` shows the mechanisms' positions | Make one in `RobotContainer` | Make one in `Robot`, not in an opmode |
+| `SweepRobotModel.java` moves every mechanism, as a demo | `CommandScheduler.getInstance().schedule(new SweepRobotModel(visualizer))` | `Scheduler.getDefault().schedule(SweepRobotModel.sweep(visualizer))` |
+
+- **A WPILib 2026 project** always gets Commands v2.
+- **No command library in the project:** the files are for Commands v2, and cad2ascope says so.
+- **Both libraries:** WPILib doesn't allow this. The files are for Commands v2, and cad2ascope says to remove one library.
+
+**To change an existing project from v2 to v3:** cad2ascope never changes these two files after it writes them, so the old ones stay and the robot code won't build. cad2ascope's next run says so. Copy any code that your team added to them, delete both files, and run cad2ascope again. Then put your code back, and change the places that use them, as in the table.
 
 ### Cameras in Systemcore's vision
 

@@ -45,8 +45,12 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    - Make sure `codegen` has the line `wpilib: 2027`, and add it if it isn't there. (cad2ascope 0.8.0 leaves it out and then writes code for 2026.) WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. This one setting covers all three. If the robot code still uses WPILib 2026, write `wpilib: 2026`.
    - For logging with AdvantageKit on WPILib 2027, use AdvantageKit `27.0.0-beta-1` or newer. To log with WPILib's `Telemetry` instead, follow the comment at the top of `RobotVisualizer.java`.
    - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/config.md` in cad2ascope).
-5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.10.6 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`.
-6. Connect `RobotVisualizer` in `RobotContainer`. In each subsystem's `periodic()`, add `visualizer.set(Signal.X, position)`. Then run `./gradlew test`.
+5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.10.6 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`, for the version of WPILib's commands that your project has (Commands v2 or Commands v3).
+6. Connect `RobotVisualizer` to the robot code, so that it gets every mechanism's position in every loop:
+   - **Commands v2:** make one in `RobotContainer`. In each subsystem's `periodic()`, add `visualizer.set(Signal.X, position)`.
+   - **Commands v3:** make one in `Robot`. In `robotPeriodic()`, add `visualizer.set(Signal.X, position)` for each signal, above the line that runs the scheduler.
+
+   Then run `./gradlew test`.
 7. **Repo settings (a mentor does these once):**
    - Copy `update-robot-model.yml` into `.github/workflows/`.
    - Under Settings > Actions > General, allow read and write permissions, and allow Actions to create pull requests.

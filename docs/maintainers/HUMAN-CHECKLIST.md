@@ -114,7 +114,7 @@ This is the rest of Phase 5's exit check: PLAN §9 P2 working from a MacBook bro
 
 ## 7. Run the joint sweep in simulation and watch it
 
-Schedule `SweepRobotModel` in simulation (with `CommandScheduler.getInstance().schedule(…)`) and open the log in AdvantageScope, with the custom assets folder set to `assets/advantagescope`. Every component must stay attached at its joint through its whole range (PLAN §10.3 item 3).
+Schedule `SweepRobotModel` in simulation (with `CommandScheduler.getInstance().schedule(…)`, or the Commands v3 line in [config.md](../config.md#commands-v2-or-commands-v3)) and open the log in AdvantageScope, with the custom assets folder set to `assets/advantagescope`. Every component must stay attached at its joint through its whole range (PLAN §10.3 item 3).
 - **Already passes:** the hood alone.
 - **Waits on item 2:** the turret, slapdown, climber and hooks.
 

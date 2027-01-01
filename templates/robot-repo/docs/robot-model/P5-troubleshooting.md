@@ -34,6 +34,9 @@ This page lists the messages and problems that you can see when cad2ascope build
 | `The robot name is too long` | On the cad2ascope page (P6), the name typed for a new robot is over 60 characters | Use a shorter name, like `2027 Robot` |
 | `The browser ran out of memory` | The cad2ascope page (P6) used all the memory that the browser gives a tab | Export again at **Coarse**, close other tabs, and build the model again. Or use `cad2ascope app` on a team laptop |
 | `needs the drive extra` | This install of cad2ascope doesn't have the gamepad and NetworkTables packages | Run the command it prints, which adds them. On the cad2ascope page, a mentor starts the app with the install command the page shows |
+| `cad2ascope found no WPILib command library` | The robot project has neither Commands v2 nor Commands v3 in its `vendordeps` folder, so cad2ascope wrote two files for Commands v2 | If the robot code uses Commands v3, add that library. Then delete `RobotVisualizer.java` and `SweepRobotModel.java`, and run cad2ascope again |
+| `has both Commands v2 and Commands v3` | Both library files are in `vendordeps`, and WPILib allows only one | Remove the one that the robot code doesn't use, and do what the message says |
+| `The project has Commands v` | The project changed from one version of commands to the other, and your team's `RobotVisualizer.java` or `SweepRobotModel.java` is still for the old one | Copy any code your team added to those files. Delete the files that the message names, run cad2ascope again, and put your code back |
 
 ## Symptoms
 

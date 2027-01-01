@@ -36,6 +36,11 @@ Confirmed on a raw export (2027-01-01, Onshape 1.225, docs/design-history/colors
 
 8. A material's ``baseColorFactor`` is the part's sRGB color divided by 255 (55/255 for #373737), although glTF defines
    it as linear light. meshes.py reads it that way from every source file, and writes linear light.
+
+Confirmed on a raw export (2026-12-21):
+
+9. A pure white part's material has no ``baseColorFactor`` at all, which is how glTF says white. Its name still gives the
+   color: ``1.000000_1.000000_1.000000_0.000000_0.000000``.
 """
 
 from __future__ import annotations

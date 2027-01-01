@@ -32,7 +32,8 @@ from cad2ascope.export import Export
 from cad2ascope.grouping import Model
 from cad2ascope.transforms import invert, make_transform
 
-DEFAULT_COLOR = (180, 180, 180, 255)
+DEFAULT_COLOR = (180, 180, 180, 255)  # for a mesh that says nothing about its color
+WHITE = (255, 255, 255, 255)
 COLOR_NAME = "color_"  # a written material is named this plus its sRGB color: color_rrggbbaa
 MESH_TYPES = {".glb", ".gltf", ".stl", ".obj", ".ply", ".off", ".dae"}
 
@@ -75,13 +76,13 @@ def linear(value: int) -> float:
 
 
 def _material_color(material) -> tuple[int, int, int, int]:
-    """A source mesh's color. Onshape writes the sRGB color there unconverted (export.py, item 8), so it is kept."""
-    base = getattr(material, "baseColorFactor", None)
-    if base is not None:
-        b = np.asarray(base, dtype=float)
-        if b.max(initial=0) <= 1.0:
-            b = b * 255.0
-        return _rgba(b)
+    """A source mesh's color. Onshape writes the sRGB color there unconverted (export.py, item 8), so it is kept.
+
+    A glTF material with no base color is white: glTF says so, and Onshape leaves the color out for a white part
+    (export.py, item 9). That holds with a texture too, because AdvantageScope drops textures.
+    """
+    if isinstance(material, PBRMaterial):  # what trimesh makes of a glTF material; its color is always 0..255
+        return WHITE if material.baseColorFactor is None else _rgba(material.baseColorFactor)
     main = getattr(material, "main_color", None)
     return _rgba(main) if main is not None else DEFAULT_COLOR
 

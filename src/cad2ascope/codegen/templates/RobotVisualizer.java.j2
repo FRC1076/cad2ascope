@@ -20,6 +20,8 @@ import org.littletonrobotics.junction.Logger;
  *
  * <p>Make one in your Robot class. It logs in every robot loop by itself. Don't make it in an opmode, because then it
  * stops when that opmode ends.
+ *
+ * <p>In each mechanism, call {@code set} in every robot loop, right after the code reads the mechanism's position.
  */
 public final class RobotVisualizer {
 {% else %}

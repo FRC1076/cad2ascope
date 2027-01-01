@@ -121,7 +121,7 @@ def test_component_poses_follow_the_python_kinematics(name, folders):
             np.testing.assert_allclose(_matrix(g), w, atol=1e-8)
     for i, name_ in enumerate(manifest["signals"]):
         recs = entries[f"NT:/Signals/{name_}"].records
-        assert [struct.unpack("<d", p)[0] for _, p in recs] == pytest.approx([v[i] for _, _, v in steps])
+        assert [struct.unpack("<d", p)[0] for _, p in recs] == pytest.approx([v[i] for _, _, v in steps], abs=1e-9)
 
 
 @pytest.mark.parametrize("name", VALID)

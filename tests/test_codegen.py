@@ -257,15 +257,16 @@ def test_visualizer_compiles_with_wpilib_telemetry_2027(commands, tmp_path):
 
 
 @_java_skip(2027)
-def test_commands_v3_sweep_moves_every_mechanism_and_ends(tmp_path):
+@pytest.mark.parametrize("name", ["coupled", "pivot_elevator"])
+def test_commands_v3_sweep_moves_every_mechanism_and_ends(name, tmp_path):
     """The two v3 files in the real scheduler, on a disabled robot: each drawn frame is checked against numpy."""
     from cad2ascope.codegen import robot_code_templates
 
-    model, cams, frames = _model("coupled", 2027)
+    model, cams, frames = _model(name, 2027)
     pkg = "first.robot.generated"
     cfg = dataclasses.replace(model.config, codegen=dataclasses.replace(model.config.codegen, java_package=pkg))
     model = dataclasses.replace(model, config=cfg)
-    java, _ = generate(model, cams, frames, "coupled.zip (fixture)")
+    java, _ = generate(model, cams, frames, f"{name}.zip (fixture)")
     result = java_harness.run_sweep_v3(java, robot_code_templates(pkg, 2027, 3), tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
 

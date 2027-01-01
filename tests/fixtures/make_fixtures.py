@@ -434,6 +434,43 @@ joints:
     return fx
 
 
+def pivot_elevator() -> Fixture:
+    fx = Fixture(
+        "pivot_elevator",
+        "A pivot that carries a two-stage elevator, with a wrist on top: four joints on three signals.",
+    )
+    base(fx)
+    level = math.pi / 2  # the pivot's zero is level, pointing forward, and a positive angle lifts it
+    for side, y in (("left", 0.25), ("right", -0.25)):
+        fx.link(f"tower_{side}", box=(0.1, 0.03, 0.3), box_xyz=(0, 0, 0.15), color=(97, 73, 148, 255))
+        fx.joint(f"tower_{side}_fixed", "fixed", "drivetrain", f"tower_{side}", (-0.2, y, 0.1))
+    fx.link("pivot", box=(0.05, 0.4, 0.7), box_xyz=(0, 0, 0.3), color=(60, 60, 60, 255))
+    limits = (math.radians(-6), math.radians(92))
+    fx.joint("j_pivot", "revolute", "drivetrain", "pivot", (-0.2, 0, 0.35), (0, level, 0), (0, -1, 0), limits)
+    fx.link("stage", box=(0.04, 0.34, 0.7), box_xyz=(0, 0, 0.3), color=(150, 150, 150, 255))
+    fx.joint("j_elevator_stage", "prismatic", "pivot", "stage", (0, 0, 0.02), (0, 0, 0), (0, 0, 1), (0.0, 0.5334))
+    fx.link("carriage", box=(0.08, 0.28, 0.15), color=(0, 140, 200, 255))
+    fx.joint("j_elevator", "prismatic", "stage", "carriage", (0.05, 0, 0.1), (0, 0, 0), (0, 0, 1), (0.0, 0.5334))
+    fx.link("wrist", box=(0.05, 0.2, 0.25), box_xyz=(0, 0, 0.125), color=(220, 120, 0, 255))
+    limits = (math.radians(-60), math.radians(95))
+    fx.joint("j_wrist", "revolute", "carriage", "wrist", (0.06, 0, 0.05), (0, 0, 0), (0, -1, 0), limits)
+    fx.config = (
+        BASE_CFG.format(name=fx.name)
+        + """\
+signals:
+  pivot: {units: rad}
+  elevator: {units: m}
+  wrist: {units: rad}
+joints:
+  j_pivot:          {signal: pivot}
+  j_elevator_stage: {signal: elevator, ratio: 0.5}
+  j_elevator:       {signal: elevator, ratio: 0.5}
+  j_wrist:          {signal: wrist}
+"""
+    )
+    return fx
+
+
 def frozen() -> Fixture:
     fx = Fixture(
         "frozen", "Two movable joints; only one is listed, so the other must be frozen and merged into the base."
@@ -543,6 +580,7 @@ ALL = [
     prismatic,
     nested_chain,
     coupled,
+    pivot_elevator,
     frozen,
     invalid_two_parents,
     missing_origin,

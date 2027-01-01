@@ -28,6 +28,13 @@
     "expect_warning_mentions": null
   },
   {
+    "name": "pivot_elevator",
+    "description": "A pivot that carries a two-stage elevator, with a wrist on top: four joints on three signals.",
+    "valid": true,
+    "expect_error_mentions": null,
+    "expect_warning_mentions": null
+  },
+  {
     "name": "frozen",
     "description": "Two movable joints; only one is listed, so the other must be frozen and merged into the base.",
     "valid": true,

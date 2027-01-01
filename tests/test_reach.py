@@ -116,10 +116,13 @@ def test_no_tried_position_goes_farther(name, tmp_path):
     zeroed = [from_config(c["zeroedRotations"], c["zeroedPosition"]) for c in config["components"]]
     base = np.vstack([m.vertices for m in load_glb(result.folder / "model.glb")])
     export, ranges = export_values(manifest), signal_ranges(manifest)
+    # A part that slides goes farthest at one end of its travel, so only parts that turn need positions in between.
+    turns = {c["signal"] for c in manifest["components"] if c["type"] != "prismatic"}
     tries = [
-        np.linspace(*ranges[n], 31) if n in ranges else [e] for n, e in zip(manifest["signals"], export, strict=True)
+        np.linspace(*ranges[n], 31 if n in turns else 2) if n in ranges else [e]
+        for n, e in zip(manifest["signals"], export, strict=True)
     ]
-    assert math.prod(map(len, tries)) < 1000
+    assert math.prod(map(len, tries)) < 2000
     farthest = tallest = 0.0
     for values in itertools.product(*tries):
         poses = component_poses(manifest, list(values))

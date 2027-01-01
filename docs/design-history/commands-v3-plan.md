@@ -26,13 +26,22 @@ Commands v2 has the same ID in 2026 and 2027. Everyone who has v2, and every 202
 
 Both versions count loops and not time, draw the same poses, and end by themselves. The v3 command takes one more loop to end.
 
+## Where a mechanism sends its position
+
+Both calls go right after `Logger.processInputs`, because that is the one place that has the position in every loop, in both versions and in replay. In v3 that code is a method that the mechanism gives to `addPeriodic`, as AdvantageKit's v3 templates do. P3 says this, and how to match the code's zero and direction to the CAD's.
+
+The visualizer has to be made before the mechanisms, so its callback runs first and the model is one robot loop (20 ms) behind. That is too little to see.
+
 ## What was run
 
 On the WPILib 2027 beta (`2027.1-1.0-beta`) with AdvantageKit `27.0.0-beta-1`, in simulation:
 - **The same robot in both schedulers:** every drawn frame was the same in v2 and v3, for a full sweep, a second sweep and a canceled one.
 - **AdvantageKit's vision templates, v2 and v3,** on a GitHub Linux computer. With cad2ascope's files and the steps in [vision-template.md](../vision-template.md), both build and their tests pass. Then the sweep ran inside each robot program. Each mechanism moved, the drawing went back to the measured positions, and it followed them while disabled, in teleop, in autonomous and in teleop again.
 - **A v3 project with opmodes,** on a Mac: the same result.
+- **A longer chain in that project:** a pivot that carries a two-stage elevator, with a wrist on top (the `pivot_elevator` fixture: four joints, three signals). In the sweep, each joint covered its full travel, and the parts after it rode along.
+- **One mechanism at a time:** stand-in mechanisms with AdvantageKit IO classes, each on a branch of its own. Each branch built, passed its tests and moved only its own mechanism. Merged together, all three moved.
+- **AdvantageKit's log replay:** with empty IO classes, so that the positions could come only from the log, the replay drew the same poses at the same times as the first run.
 
 `tests/test_codegen.py` keeps this true. It runs the two v3 files in the real v3 scheduler and compares each frame with poses worked out in numpy.
 
-**Not run:** a real robot, AdvantageKit's log replay, and the result seen in AdvantageScope.
+**Not run:** a real robot, and the result seen in AdvantageScope.

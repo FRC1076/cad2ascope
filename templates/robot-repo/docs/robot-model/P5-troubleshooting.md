@@ -51,7 +51,7 @@ This page lists the messages and problems that you can see when cad2ascope build
 | On Windows, a drive ends right away with no window, or prints `Windows fatal exception` | A package that the drive uses crashed. In cad2ascope 0.10.5 and older, this happens when Windows has an old copy of a Microsoft file, `msvcp140.dll` | Ask a programmer to update cad2ascope. If it still happens, send them everything that the window printed |
 | In a drive, the keyboard does nothing | The drive window is not in front | Click the drive window first. A gamepad works with any window in front |
 | A mechanism does not move | Its mate has no `j_` prefix, is not in the config, or rides on a grounded part | Check the run's warnings; rename the mate and add it to the config |
-| A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint |
+| A mechanism moves the wrong way | CAD and code disagree on direction | Set `direction: -1` for that joint. [P3](P3-add-mechanism.md#match-the-codes-zero-and-direction-to-the-cads) shows how to check it |
 | A mechanism is offset at zero | The export was not made at `ascope_zero`, or code zero differs from CAD zero | Re-export from `ascope_zero`, or set `zero_offset_deg` / `zero_offset_m` |
 | A mechanism comes apart when it moves | A closed loop was cut by Onshape | Fasten all but one joint of the loop (P1 A5) |
 | Zero-pose check is not Pass | A component would jump when poses are published | Pose at `ascope_zero`, export again, and upload the new zip |

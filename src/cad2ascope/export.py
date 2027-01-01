@@ -31,6 +31,11 @@ Confirmed on twelve raw exports (2026-12-25, docs/design-history/connectors-plan
    connector's frame in the root link's frame is really its frame in the part's mesh file. Its true place is then
    link frame x visual origin x that frame. Other connectors in the same export are right, and nothing marks which are
    which. connectors.py tells them apart and puts them back.
+
+Confirmed on a raw export (2027-01-01, Onshape 1.225, docs/design-history/colors-plan.md):
+
+8. A material's ``baseColorFactor`` is the part's sRGB color divided by 255 (55/255 for #373737), although glTF defines
+   it as linear light. meshes.py reads it that way from every source file, and writes linear light.
 """
 
 from __future__ import annotations

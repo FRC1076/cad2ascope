@@ -5,8 +5,10 @@
 Placement here; filtering, merging by color and decimation are in reduce.py. What the written files guarantee,
 because AdvantageScope needs it (Phase 0, B6):
 
-- every mesh has normals (AdvantageScope discards meshes without them), and
-- every mesh has one material with a base color (AdvantageScope ignores vertex colors and textures).
+- every mesh has normals (AdvantageScope discards meshes without them),
+- every mesh has one material with a base color (AdvantageScope ignores vertex colors and textures), and
+- that base color is linear light, as glTF defines it. Everywhere else in cad2ascope a color is sRGB, 0 to 255, the
+  numbers people pick in CAD (docs/design-history/colors-plan.md).
 
 Source meshes with per-face or per-vertex colors are split into one piece per color. Each piece remembers its link
 and its mesh file name, so reduce.py can match ``exclude_names`` and ``keep_detail`` patterns against whole parts.
@@ -14,7 +16,6 @@ and its mesh file name, so reduce.py can match ``exclude_names`` and ``keep_deta
 
 from __future__ import annotations
 
-import io
 import json
 import math
 import struct
@@ -32,6 +33,7 @@ from cad2ascope.grouping import Model
 from cad2ascope.transforms import invert, make_transform
 
 DEFAULT_COLOR = (180, 180, 180, 255)
+COLOR_NAME = "color_"  # a written material is named this plus its sRGB color: color_rrggbbaa
 MESH_TYPES = {".glb", ".gltf", ".stl", ".obj", ".ply", ".off", ".dae"}
 
 
@@ -66,7 +68,14 @@ def _rgba(c) -> tuple[int, int, int, int]:
     return r, g, b, alpha
 
 
+def linear(value: int) -> float:
+    """One sRGB color channel (0..255) as linear light (0..1), which is what glTF's ``baseColorFactor`` holds."""
+    v = value / 255.0
+    return round(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4, 9)
+
+
 def _material_color(material) -> tuple[int, int, int, int]:
+    """A source mesh's color. Onshape writes the sRGB color there unconverted (export.py, item 8), so it is kept."""
     base = getattr(material, "baseColorFactor", None)
     if base is not None:
         b = np.asarray(base, dtype=float)
@@ -233,6 +242,17 @@ def _canonical(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
     return out
 
 
+def _write_linear_colors(tree: dict) -> None:
+    """Put each material's linear color in the glTF tree, at full precision, from the sRGB color in its name.
+
+    PBRMaterial keeps colors in 8 bits. That is fine for sRGB, but too coarse for linear light: the 64 darkest sRGB
+    steps would share 14 numbers.
+    """
+    for material in tree.get("materials", []):
+        r, g, b, a = bytes.fromhex(material["name"].removeprefix(COLOR_NAME))
+        material["pbrMetallicRoughness"]["baseColorFactor"] = [linear(r), linear(g), linear(b), a / 255.0]
+
+
 def glb_bytes(meshes) -> bytes:
     """Binary glTF with normals and one base-color material per color.
 
@@ -249,7 +269,7 @@ def glb_bytes(meshes) -> bytes:
         if mat is None:
             r, g, b, a = part.color
             mat = PBRMaterial(
-                name=f"color_{r:02x}{g:02x}{b:02x}{a:02x}",
+                name=f"{COLOR_NAME}{r:02x}{g:02x}{b:02x}{a:02x}",
                 baseColorFactor=[r, g, b, a],
                 metallicFactor=0.0,
                 roughnessFactor=1.0,
@@ -259,5 +279,4 @@ def glb_bytes(meshes) -> bytes:
         mesh = _canonical(part.mesh)
         mesh.visual = TextureVisuals(material=mat)
         scene.add_geometry(mesh, geom_name=part.name, node_name=part.name)
-    buf = io.BytesIO(scene.export(file_type="glb", include_normals=True))
-    return buf.getvalue()
+    return scene.export(file_type="glb", include_normals=True, tree_postprocessor=_write_linear_colors)

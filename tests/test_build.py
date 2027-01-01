@@ -22,6 +22,9 @@ import yaml
 from ascope_reference import component_world, config_object
 from cad2ascope.build import build
 from cad2ascope.errors import CadError
+from cad2ascope.meshes import glb_bytes, load_mesh_file
+from cad2ascope.reduce import OutMesh
+from cad2ascope.render import load_glb
 from test_fixtures import FIXTURES, INDEX, VALID, _link_frames, robot_from_world
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
@@ -246,10 +249,47 @@ def test_glb_files_render_in_advantagescope(name, built):
                 assert len(mat["pbrMetallicRoughness"]["baseColorFactor"]) == 4
 
 
+def srgb(light: float) -> float:
+    """Linear light as an sRGB channel, 0..255: what AdvantageScope does to show a color."""
+    return 255 * (light * 12.92 if light <= 0.0031308 else 1.055 * light ** (1 / 2.4) - 0.055)
+
+
 def test_fixture_colors_survive(built):
-    g = glb_json(built["single_revolute"].folder / "model_0.glb")
-    color = g["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"]
-    np.testing.assert_allclose(color, np.array([220, 120, 0, 255]) / 255, atol=1e-6)
+    """The file holds linear light, which AdvantageScope turns back into the color picked in CAD."""
+    path = built["single_revolute"].folder / "model_0.glb"
+    (material,) = glb_json(path)["materials"]
+    color = material["pbrMetallicRoughness"]["baseColorFactor"]
+    np.testing.assert_allclose(color, [0.715693501, 0.187820772, 0, 1], atol=1e-8)  # not 220/255, 120/255
+    np.testing.assert_allclose([srgb(c) for c in color[:3]], [220, 120, 0], atol=1e-4)
+    assert material["name"] == "color_dc7800ff"
+    np.testing.assert_allclose(load_glb(path)[0].color, np.array([220, 120, 0, 255]) / 255)  # the previews
+
+
+def test_every_shade_is_written_exactly(tmp_path):
+    """Dark colors too: 8 bits of linear light would merge most of them. Alpha is not a color, so it is unchanged."""
+    box = trimesh.creation.box()
+    shades = [OutMesh(f"s{v}", box, (v, v, v, 128 if v == 55 else 255), False) for v in range(256)]
+    path = tmp_path / "model.glb"
+    path.write_bytes(glb_bytes(shades))
+    written = {m["name"]: m["pbrMetallicRoughness"]["baseColorFactor"] for m in glb_json(path)["materials"]}
+    assert len(written) == 256
+    for v in range(256):
+        *rgb, alpha = written[f"color_{v:02x}{v:02x}{v:02x}{128 if v == 55 else 255:02x}"]
+        np.testing.assert_allclose([srgb(c) for c in rgb], [v] * 3, atol=1e-3)
+        assert alpha == pytest.approx(128 / 255 if v == 55 else 1)
+    assert sorted(round(m.color[0] * 255) for m in load_glb(path)) == list(range(256))
+
+
+def test_onshapes_plain_srgb_color_is_read_unchanged(tmp_path):
+    """Onshape puts #373737 in baseColorFactor as 55/255, not as linear light."""
+    mesh = trimesh.creation.box()
+    mesh.visual = trimesh.visual.TextureVisuals(
+        material=trimesh.visual.material.PBRMaterial(baseColorFactor=[55, 55, 55, 255])
+    )
+    path = tmp_path / "part.glb"
+    path.write_bytes(mesh.export(file_type="glb"))
+    assert glb_json(path)["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][0] == pytest.approx(55 / 255)
+    assert [color for _, color in load_mesh_file(path)] == [(55, 55, 55, 255)]
 
 
 @pytest.mark.parametrize("name", VALID)

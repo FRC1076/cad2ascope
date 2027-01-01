@@ -27,6 +27,7 @@ import numpy as np
 import trimesh
 
 from cad2ascope.errors import CadError
+from cad2ascope.meshes import COLOR_NAME, DEFAULT_COLOR
 from cad2ascope.transforms import from_config, make_transform
 
 BACKGROUND = np.array([233, 231, 238], dtype=float)
@@ -39,7 +40,20 @@ OPAQUE_ALPHA = 0.75  # AdvantageScope's transparent cutoff (Phase 0, B6)
 class Mesh:
     vertices: np.ndarray  # (n, 3) in the file's frame
     faces: np.ndarray
-    color: np.ndarray  # rgba 0..1
+    color: np.ndarray  # sRGB and alpha, 0..1
+
+
+def _color(material) -> np.ndarray:
+    """The sRGB color of a material that meshes.glb_bytes wrote, from its name (``color_rrggbbaa``).
+
+    The name is exact, and it is the same in files from before 2027, whose base color was not linear light.
+    """
+    name = getattr(material, "name", None) or ""
+    try:
+        rgba = bytes.fromhex(name.removeprefix(COLOR_NAME)) if name.startswith(COLOR_NAME) else b""
+    except ValueError:
+        rgba = b""
+    return np.array(tuple(rgba) if len(rgba) == 4 else DEFAULT_COLOR, dtype=float) / 255.0
 
 
 def load_glb(path: Path) -> list[Mesh]:
@@ -53,11 +67,7 @@ def load_glb(path: Path) -> list[Mesh]:
     for geom in scene.dump(concatenate=False):
         if not isinstance(geom, trimesh.Trimesh) or not len(geom.faces):
             continue
-        mat = getattr(geom.visual, "material", None)
-        base = getattr(mat, "baseColorFactor", None)
-        color = np.array(base if base is not None else [180, 180, 180, 255], dtype=float)
-        if color.max() > 1.0:
-            color = color / 255.0
+        color = _color(getattr(geom.visual, "material", None))
         out.append(Mesh(np.asarray(geom.vertices, dtype=float), np.asarray(geom.faces), color))
     return out
 

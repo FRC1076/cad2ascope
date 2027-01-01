@@ -281,6 +281,16 @@ def run_sweep_v3(java: str, templates: dict[str, str], workdir: Path) -> subproc
     )
 
 
+def run_guide_numbers(lines: str, workdir: Path) -> subprocess.CompletedProcess:
+    """Run WPILib 2027's arm and elevator simulations (tests/java/GuideNumbers.java) with these inputs."""
+    jars = classpath(maven_root(2027), robot_artifacts(2027, 3), 2027)  # type: ignore[arg-type]
+    if jars is None:
+        raise RuntimeError("WPILib 2027 jars not found")
+    cp = os.pathsep.join(str(j) for j in jars)
+    java = [str(jdk_bin(2027) / "java"), "-cp", cp, str(HERE / "java" / "GuideNumbers.java")]
+    return subprocess.run(java, input=lines, capture_output=True, text=True, timeout=120)
+
+
 # The packages SweepLogDump.java imports from. In 2027 the log reader moved to its own datalog artifact
 # (org.wpilib.datalog, checked at allwpilib tag v2027.1-1.0-beta on 2026-12-23).
 DUMP_PACKAGES = {

@@ -50,7 +50,7 @@ PathPlanner and Choreo ask for the robot's mass and its moment of inertia (MOI),
 1. **Type the robot's real weight**, with bumpers and battery. If the robot isn't built yet, type the weight you are aiming for. The CAD is almost always too light, because it leaves out wiring and some parts have no material.
 2. **Read the warnings.** If much of the weight isn't in the CAD, or the bumpers aren't, the turning inertia is only a rough estimate.
 3. **Click Copy** next to the mass and the turning inertia, and paste each one into PathPlanner or Choreo.
-4. **For simulation code**, open **Numbers for each mechanism**. It gives each mechanism's moving mass and travel, and for one that turns, its inertia about the pivot.
+4. **For simulation code**, open **Numbers for each mechanism**. It gives each mechanism's moving mass and travel, and for one that turns, its inertia about the pivot. [This guide](https://github.com/FRC1076/cad2ascope/blob/main/docs/simulation-numbers.md) shows which number goes into which WPILib input. Some need a small calculation first.
 
 These are starting values. When the robot can drive, measure its inertia the way [PathPlanner](https://pathplanner.dev/robot-config.html) or [Choreo](https://choreo.autos/usage/estimating-moi/) describes, and use that instead.
 

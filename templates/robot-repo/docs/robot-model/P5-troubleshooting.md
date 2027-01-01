@@ -51,6 +51,7 @@ This page lists the messages and problems that you can see when cad2ascope build
 | A mechanism comes apart when it moves | A closed loop was cut by Onshape | Fasten all but one joint of the loop (P1 A5) |
 | Zero-pose check is not Pass | A component would jump when poses are published | Pose at `ascope_zero`, export again, and upload the new zip |
 | Tubes look dented, or round parts look jagged | The model has too few triangles for the robot | Set `mesh.triangle_budget` to `500000` or more in `cad/advantagescope.yaml`, or tick **Export at full quality** on the cad2ascope page. Keep the Onshape export at **Coarse**: Medium makes this worse |
+| Colors look faded: black parts are grey, purple looks lavender | The model was made with cad2ascope 0.10.3 or older, which wrote colors too light for AdvantageScope. The pictures in the report looked right | Ask a programmer to update cad2ascope, then upload your export again to rebuild the model |
 | Model loads slowly or parts are missing | Too many triangles, or small parts dropped | Tune `mesh.triangle_budget`, `mesh.exclude_names`, `mesh.keep_detail` |
 | A camera moved a lot in the report | The `cam_` connector or the camera mount changed in CAD | Ask whoever owns the cameras to check it before merging |
 | The pull request fails `./gradlew test` | A joint or signal changed | Do [P3](P3-add-mechanism.md) |

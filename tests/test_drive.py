@@ -309,7 +309,8 @@ def test_without_the_extra_drive_prints_the_install_command(folders, monkeypatch
     err = capsys.readouterr().err
     assert "needs the drive extra" in err
     assert install_command() in err
-    assert 'uvx --from "cad2ascope[drive] @ https://github.com/FRC1076/cad2ascope/archive/refs/tags/v' in err
+    assert 'uvx --python 3.12 --from "cad2ascope[drive] @ ' in err
+    assert "https://github.com/FRC1076/cad2ascope/archive/refs/tags/v" in err
 
 
 def test_drive_on_a_folder_that_is_not_built(tmp_path, capsys):

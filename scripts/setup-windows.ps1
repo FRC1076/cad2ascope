@@ -164,20 +164,22 @@ if (Have 'uv') {
 # A folder (for testing) becomes a file:// URL so the drive extra can be named on it.
 $Base = if ($From -like 'git+*' -or $From -like 'https://*') { $From } else { ([Uri](Resolve-Path $From).Path).AbsoluteUri }
 $Spec = if ($NoDrive) { "cad2ascope @ $Base" } else { "cad2ascope[drive] @ $Base" }
+# A zip address doesn't tell uv which Python cad2ascope needs, so every command names it. Otherwise uv takes the
+# newest Python on the computer, and the drive extra has no package for 3.15.
 $Uvx = $null
 if (Have 'uvx') { $Uvx = (Get-Command 'uvx').Source }
 $NeedsGit = $From -like 'git+*'  # uv fetches a git+ address with Git
 if ($Uvx -and (-not $NeedsGit -or (Have 'git'))) {
     if ($Mode -eq 'install') { Info "Fetching cad2ascope ($Spec); the first time takes a minute" }
-    $uvxArgs = @('--from', $Spec, 'cad2ascope', '--version')
+    $uvxArgs = @('--python', '3.12', '--from', $Spec, 'cad2ascope', '--version')
     if ($Mode -eq 'check') { $uvxArgs = @('--offline') + $uvxArgs }
     $version = (& $Uvx @uvxArgs 2>$null | Select-Object -Last 1)
     if ($LASTEXITCODE -eq 0 -and $version) {
-        Ok "$version (uvx --from `"$Spec`")"
+        Ok "$version (uvx --python 3.12 --from `"$Spec`")"
     } elseif ($Mode -eq 'check') {
         Action 'cad2ascope: not fetched yet. Run this script without -Check'
     } else {
-        Action "cad2ascope: 'uvx --from `"$Spec`" cad2ascope --version' failed; run it in PowerShell to see why"
+        Action "cad2ascope: 'uvx --python 3.12 --from `"$Spec`" cad2ascope --version' failed; run it in PowerShell to see why"
     }
 } else {
     $needs = if ($NeedsGit) { 'uv and Git' } else { 'uv' }
@@ -198,11 +200,11 @@ if (-not $NoShortcut) {
             'rem Opens the cad2ascope page in the browser. Made by setup-windows.ps1; re-run it to update.',
             'rem If uv already has cad2ascope, start it with --offline, so it also works without internet.',
             'rem If not (first run, or uv''s cache was cleared), uv downloads it, which needs the internet.',
-            "`"$Uvx`" --offline --from `"$Spec`" cad2ascope --version >nul 2>&1",
+            "`"$Uvx`" --offline --python 3.12 --from `"$Spec`" cad2ascope --version >nul 2>&1",
             'if errorlevel 1 (',
-            "  `"$Uvx`" --from `"$Spec`" cad2ascope app",
+            "  `"$Uvx`" --python 3.12 --from `"$Spec`" cad2ascope app",
             ') else (',
-            "  `"$Uvx`" --offline --from `"$Spec`" cad2ascope app",
+            "  `"$Uvx`" --offline --python 3.12 --from `"$Spec`" cad2ascope app",
             ')',
             'if errorlevel 1 pause'
         )
@@ -334,7 +336,7 @@ $Report | ForEach-Object { Write-Host $_ }
 Write-Host ''
 if (-not $script:NeedsPerson) {
     Write-Host "Ready. Double-click 'cad2ascope app' on the desktop, or open a new PowerShell window and run:"
-    Write-Host "  uvx --from `"$Spec`" cad2ascope --help"
+    Write-Host "  uvx --python 3.12 --from `"$Spec`" cad2ascope --help"
     Write-Host 'Without internet, such as at a competition, put --offline right after uvx.'
     exit 0
 } else {

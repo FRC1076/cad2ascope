@@ -62,7 +62,7 @@ EXTRAS = ("ntcore", "pygame")  # what pyntcore and pygame-ce install
 
 def install_command(command: str = "drive <folder>") -> str:
     return (
-        f'uvx --from "cad2ascope[drive] @ https://github.com/FRC1076/cad2ascope/archive/refs/tags/v{__version__}.zip" '
+        f'uvx --python 3.12 --from "cad2ascope[drive] @ https://github.com/FRC1076/cad2ascope/archive/refs/tags/v{__version__}.zip" '
         f"cad2ascope {command}"
     )
 

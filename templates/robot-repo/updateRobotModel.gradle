@@ -12,7 +12,7 @@ def cad2ascopeRef = 'v0.10.7'   // the cad2ascope release this repo uses (always
 tasks.register('updateRobotModel', Exec) {
     group = 'cad2ascope'
     description = 'Rebuild the AdvantageScope robot model and RobotModel.java from Onshape'
-    def args = ['uv', 'tool', 'run', '--from', "https://github.com/FRC1076/cad2ascope/archive/${cad2ascopeRef}.zip",
+    def args = ['uv', 'tool', 'run', '--python', '3.12', '--from', "https://github.com/FRC1076/cad2ascope/archive/${cad2ascopeRef}.zip",
                 'cad2ascope', 'run', '--config', 'cad/advantagescope.yaml']
     if (project.hasProperty('zip')) {
         args += ['--zip', project.property('zip')]

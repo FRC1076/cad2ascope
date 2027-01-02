@@ -111,7 +111,7 @@ def main() -> int:
     p.add_argument("--wait", type=float, default=60, help="seconds to wait for each to start (default 60)")
     args = p.parse_args()
     source = args.source if args.source.startswith(("git+", "https://")) else Path(args.source).resolve().as_uri()
-    uvx = ["uvx", "--from", f"cad2ascope[drive] @ {source}"]
+    uvx = ["uvx", "--python", "3.12", "--from", f"cad2ascope[drive] @ {source}"]
     for package in args.extra:
         uvx += ["--with", package]
     print("Package versions in this drive:", flush=True)

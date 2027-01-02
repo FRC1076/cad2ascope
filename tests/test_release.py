@@ -40,15 +40,25 @@ def test_gradle_task_pins_this_release():
 
 
 def test_install_commands_pin_this_release():
-    unpinned = []
+    """The README, the student procedures and the setup script install the release's zip, which needs no Git."""
+    wrong, without = [], []
     for path in COPIED:
-        # A quote can close the URL: the drive extra's command is `uvx --from "cad2ascope[drive] @ git+…@vX.Y.Z"`.
-        for ref in re.findall(
-            r"git\+https://github\.com/FRC1076/cad2ascope(@[^\s\"'`<]+)?", path.read_text(encoding="utf-8")
-        ):
-            if ref != f"@{TAG}":
-                unpinned.append(f"{path.relative_to(ROOT)}: {ref or '(no tag)'}")
-    assert not unpinned, f"install commands must pin @{TAG}: {unpinned}"
+        text = path.read_text(encoding="utf-8")
+        refs = re.findall(r"github\.com/FRC1076/cad2ascope/archive/([^\s\"'`<]+)", text)
+        wrong += [f"{path.relative_to(ROOT)}: {r}" for r in refs if r != f"refs/tags/{TAG}.zip"]
+        if "uvx --from" in text and not refs:
+            without.append(str(path.relative_to(ROOT)))
+    assert not wrong, f"install commands must use refs/tags/{TAG}.zip: {wrong}"
+    assert not without, f"these have uvx --from commands but no release zip: {without}"
+
+
+def test_student_files_install_without_git():
+    """uv needs Git installed, and the internet every time, for a git+https address. The workflow template may
+    keep one: GitHub's runners have both."""
+    files = [*COPIED, TEMPLATES / "updateRobotModel.gradle", ROOT / "src" / "cad2ascope" / "drive.py"]
+    files += sorted((ROOT / "docs").glob("*.md"))
+    using = [str(p.relative_to(ROOT)) for p in files if "git+https" in p.read_text(encoding="utf-8")]
+    assert not using, f"use https://github.com/FRC1076/cad2ascope/archive/refs/tags/{TAG}.zip in {using}"
 
 
 def test_setup_script_downloads_pin_this_release():

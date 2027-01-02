@@ -101,13 +101,16 @@ def one_drive(command: list[str], log: Path, wait_s: float) -> str:
 def main() -> int:
     p = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     p.add_argument(
-        "--from", dest="source", default=str(ROOT), help="a checkout, or git+https://... (default: this one)"
+        "--from",
+        dest="source",
+        default=str(ROOT),
+        help="a checkout, an https zip or a git+ address (default: this checkout)",
     )
     p.add_argument("--with", dest="extra", action="append", default=[], help="a package version to use instead")
     p.add_argument("--times", type=int, default=3, help="how many drives (default 3)")
     p.add_argument("--wait", type=float, default=60, help="seconds to wait for each to start (default 60)")
     args = p.parse_args()
-    source = args.source if args.source.startswith("git+") else Path(args.source).resolve().as_uri()
+    source = args.source if args.source.startswith(("git+", "https://")) else Path(args.source).resolve().as_uri()
     uvx = ["uvx", "--from", f"cad2ascope[drive] @ {source}"]
     for package in args.extra:
         uvx += ["--with", package]

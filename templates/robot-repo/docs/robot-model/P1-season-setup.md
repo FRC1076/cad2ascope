@@ -28,12 +28,12 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
 1. In Onshape, select the `AdvantageScope` configuration. Right-click the assembly tab and choose **Export**. Pick **URDF**, geometry **GLTF** and resolution **Coarse**. Leave "Export rigid subassemblies as a single link" **off**. Download the zip.
 2. List what the export contains:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.10.7 cad2ascope inspect export.zip
+   uvx --from https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip cad2ascope inspect export.zip
    ```
    Every `j_` mate must show as "MOVES". The notes at the end list parts that are grounded or not mated, and closed loops that Onshape cut. Fix these in Onshape (P5).
 3. Write a starter settings file:
    ```
-   uvx --from git+https://github.com/FRC1076/cad2ascope@v0.10.7 cad2ascope init export.zip --name "1234 2027"
+   uvx --from https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip cad2ascope init export.zip --name "1234 2027"
    ```
    This command writes `cad/advantagescope.yaml`, with one signal for each `j_` mate.
 4. Edit `cad/advantagescope.yaml` with whoever owns the robot code:
@@ -45,7 +45,7 @@ You need [uv](https://docs.astral.sh/uv/), which installs without admin rights, 
    - Make sure `codegen` has the line `wpilib: 2027`, and add it if it isn't there. (cad2ascope 0.8.0 leaves it out and then writes code for 2026.) WPILib 2027 renamed its packages, needs Java 25, and measures field positions from the center of the field. This one setting covers all three. If the robot code still uses WPILib 2026, write `wpilib: 2026`.
    - For logging with AdvantageKit on WPILib 2027, use AdvantageKit `27.0.0-beta-1` or newer. To log with WPILib's `Telemetry` instead, follow the comment at the top of `RobotVisualizer.java`.
    - For an FTC robot, add `ftc: true` under `robot`, so that AdvantageScope lists the robot on FTC fields. Leave out `codegen` for now, because the generated Java needs WPILib (see `docs/config.md` in cad2ascope).
-5. Build the model once on the laptop to check it: `uvx --from git+https://github.com/FRC1076/cad2ascope@v0.10.7 cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`, for the version of WPILib's commands that your project has (Commands v2 or Commands v3).
+5. Build the model once on the laptop to check it: `uvx --from https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip cad2ascope run --zip export.zip`. This command writes the model and `RobotModel.java`. The first time only, it also writes `RobotVisualizer.java` and `SweepRobotModel.java`, for the version of WPILib's commands that your project has (Commands v2 or Commands v3).
 6. Connect `RobotVisualizer` to the robot code, so that it gets every mechanism's position in every loop:
    - Make one, in `RobotContainer` with Commands v2 or in `Robot` with Commands v3.
    - For each mechanism, call `visualizer.set(Signal.X, position)` in every loop. [P3](P3-add-mechanism.md#where-the-calls-go-in-the-robot-code) shows where the call goes for each version.

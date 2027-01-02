@@ -23,7 +23,7 @@ param(
     [switch]$Dev,             # also set up for cad2ascope development
     [switch]$NoShortcut,      # don't make the desktop shortcut
     [switch]$NoDrive,         # leave out the gamepad drive extra (pyntcore, pygame-ce)
-    [string]$From = 'git+https://github.com/FRC1076/cad2ascope@v0.10.7',  # the pinned release; a folder for testing
+    [string]$From = 'https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip',  # the pinned release; for testing, a folder or a git+ address
     [int]$WpilibYear = 2026,  # without -Dev, a newer WPILib on this computer is used instead
     [switch]$ForceGitInstall  # for CI: install MinGit even when git is already present
 )
@@ -110,7 +110,7 @@ function Install-GitHubZip([string]$repo, [string]$pattern, [string]$dest) {
 }
 
 # ---------------------------------------------------------------------------
-# 1. Git (uv needs it to fetch cad2ascope from GitHub)
+# 1. Git (for your robot code repo and for -Dev; cad2ascope itself is downloaded as a zip, without Git)
 # ---------------------------------------------------------------------------
 $MinGit = Join-Path $env:LOCALAPPDATA 'Programs\MinGit'
 if (Test-Path (Join-Path $MinGit 'cmd\git.exe')) { Add-ToPath (Join-Path $MinGit 'cmd') }
@@ -162,11 +162,12 @@ if (Have 'uv') {
 # 3. cad2ascope itself, at the pinned release
 # ---------------------------------------------------------------------------
 # A folder (for testing) becomes a file:// URL so the drive extra can be named on it.
-$Base = if ($From -like 'git+*') { $From } else { ([Uri](Resolve-Path $From).Path).AbsoluteUri }
+$Base = if ($From -like 'git+*' -or $From -like 'https://*') { $From } else { ([Uri](Resolve-Path $From).Path).AbsoluteUri }
 $Spec = if ($NoDrive) { "cad2ascope @ $Base" } else { "cad2ascope[drive] @ $Base" }
 $Uvx = $null
 if (Have 'uvx') { $Uvx = (Get-Command 'uvx').Source }
-if ($Uvx -and (Have 'git')) {
+$NeedsGit = $From -like 'git+*'  # uv fetches a git+ address with Git
+if ($Uvx -and (-not $NeedsGit -or (Have 'git'))) {
     if ($Mode -eq 'install') { Info "Fetching cad2ascope ($Spec); the first time takes a minute" }
     $uvxArgs = @('--from', $Spec, 'cad2ascope', '--version')
     if ($Mode -eq 'check') { $uvxArgs = @('--offline') + $uvxArgs }
@@ -179,7 +180,8 @@ if ($Uvx -and (Have 'git')) {
         Action "cad2ascope: 'uvx --from `"$Spec`" cad2ascope --version' failed; run it in PowerShell to see why"
     }
 } else {
-    Action 'cad2ascope: needs uv and Git first (see above)'
+    $needs = if ($NeedsGit) { 'uv and Git' } else { 'uv' }
+    Action "cad2ascope: needs $needs first (see above)"
 }
 
 # ---------------------------------------------------------------------------
@@ -194,7 +196,14 @@ if (-not $NoShortcut) {
         $cmd = @(
             '@echo off',
             'rem Opens the cad2ascope page in the browser. Made by setup-windows.ps1; re-run it to update.',
-            "`"$Uvx`" --from `"$Spec`" cad2ascope app",
+            'rem If uv already has cad2ascope, start it with --offline, so it also works without internet.',
+            'rem If not (first run, or uv''s cache was cleared), uv downloads it, which needs the internet.',
+            "`"$Uvx`" --offline --from `"$Spec`" cad2ascope --version >nul 2>&1",
+            'if errorlevel 1 (',
+            "  `"$Uvx`" --from `"$Spec`" cad2ascope app",
+            ') else (',
+            "  `"$Uvx`" --offline --from `"$Spec`" cad2ascope app",
+            ')',
             'if errorlevel 1 pause'
         )
         Set-Content -Path $Launcher -Value $cmd -Encoding ASCII

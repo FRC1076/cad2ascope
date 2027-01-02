@@ -103,7 +103,7 @@ As of 2027-01-01: Phases 0 to 6 are merged (PLAN §11 has each phase's exit stat
 ## Releasing
 
 Robot repos and laptop shortcuts install a pinned release tag, never `main` (DECISIONS #15). To make a release:
-1. On a branch, set the new version in `pyproject.toml` and `src/cad2ascope/__init__.py`, run `uv lock`, and change every pin to the new tag: `CAD2ASCOPE_REF` in the workflow template, `cad2ascopeRef` in the Gradle task, and the `uvx --from git+…@vX.Y.Z` commands in the README and student procedures. `tests/test_release.py` fails until they all agree.
+1. On a branch, set the new version in `pyproject.toml` and `src/cad2ascope/__init__.py`, run `uv lock`, and change every pin to the new tag: `CAD2ASCOPE_REF` in the workflow template, `cad2ascopeRef` in the Gradle task, the `uvx --from …/archive/refs/tags/vX.Y.Z.zip` commands in the README and student procedures, and the setup script's `-From` default and download link. `tests/test_release.py` fails until they all agree. (Students' commands use the release zip because a `git+https` address needs Git installed, and the internet on every run.)
 2. Regenerate the golden files (`CAD2ASCOPE_UPDATE_GOLDEN=1`); only the version line in each generated Java header should change.
 3. Open a pull request, and merge it when Bill says.
 4. Only when Bill says, tag that merge commit (`git tag -a vX.Y.Z -m "cad2ascope X.Y.Z"`, then `git push origin vX.Y.Z`) and create a GitHub release with notes on what changed. Never move or delete a tag that has been pushed: robot repos depend on it.

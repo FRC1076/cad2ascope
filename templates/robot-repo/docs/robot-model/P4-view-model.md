@@ -50,6 +50,7 @@ It needs the `drive` extra, which a mentor installs once per computer. On Linux 
    ```
    uvx --from "cad2ascope[drive] @ https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip" cad2ascope drive assets/advantagescope/Robot_1234_2027
    ```
+   The first run needs the internet. To drive without it later, such as at a competition, put `--offline` right after `uvx`.
    Or open the cad2ascope page on a laptop with the same command, but with `cad2ascope app` at the end, and click **Drive**. It starts where the X, Y and heading boxes say; the command takes `--position X Y HEADING` for the same thing. Tick **Record this drive** (or add `--record drive.wpilog` to the command) to save the drive as a log you can share or replay.
 2. Do steps 1 and 2 at the top of this page, so AdvantageScope has this model.
 3. In AdvantageScope, choose **File > Connect to Simulator** (then **Default** if it asks). The drive window says "AdvantageScope: connected" when it works.

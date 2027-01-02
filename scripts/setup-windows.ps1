@@ -321,6 +321,7 @@ Write-Host ''
 if (-not $script:NeedsPerson) {
     Write-Host "Ready. Double-click 'cad2ascope app' on the desktop, or open a new PowerShell window and run:"
     Write-Host "  uvx --from `"$Spec`" cad2ascope --help"
+    Write-Host 'Without internet, such as at a competition, put --offline right after uvx.'
     exit 0
 } else {
     Write-Host 'Some items need a person (see ACTION lines). Re-run this script after doing them.'

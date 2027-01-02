@@ -71,6 +71,8 @@ uvx --from "cad2ascope[drive] @ https://github.com/FRC1076/cad2ascope/archive/re
 ```
 Then choose **File > Connect to Simulator** in AdvantageScope. Procedure [P4](templates/robot-repo/docs/robot-model/P4-view-model.md) explains the rest. If you start `cad2ascope app` with the same `--from` text, the page gets a **Drive** button. On Linux, the `drive` extra needs Ubuntu 22.04 or newer.
 
+The first run of `app` or `drive` needs the internet. To run it without internet later, such as at a competition, put `--offline` right after `uvx`.
+
 **WPILib 2027 needs a newer computer than cad2ascope does:** 64-bit Windows 11, macOS 15 or newer, or Ubuntu 26.04 ([WPILib's release notes](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta), checked 2026-12-28). You need WPILib to write and simulate robot code, but not to use cad2ascope.
 
 The command opens a small drive window. It shows whether AdvantageScope is connected, which gamepad it found, the picked mechanism and where the robot is, and it lists the controls.

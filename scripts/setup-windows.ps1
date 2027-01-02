@@ -10,9 +10,9 @@
 #   uv (runs cad2ascope), Python 3.12 through uv, Git (MinGit, only if no git is found), and cad2ascope itself
 #   at the pinned release, with the gamepad drive extra. With -Dev, also the GitHub CLI.
 # Makes a desktop shortcut, "cad2ascope app", that opens the cad2ascope page (P4 and docs/design-history/local-app-plan.md).
-# Checks and tells you what to do for: AdvantageScope, and WPILib (only a note when AdvantageScope is installed,
-# since checking models doesn't need it; with -Dev it is required). With -Dev: Claude Code, GitHub sign-in, and
-# that private/ is gitignored in this repo.
+# Checks and tells you what to do for: AdvantageScope, and WPILib 2027, now a beta (only a note when
+# AdvantageScope is installed, since checking models doesn't need it; with -Dev it is required). For 2026 robot
+# code, add -WpilibYear 2026. With -Dev: Claude Code, GitHub sign-in, and that private/ is gitignored in this repo.
 #
 # Re-run any time; it skips what is already done. Exit code: 0 when ready, 1 when something needs a person.
 # This file must stay plain ASCII: Windows PowerShell 5.1 reads a script without a byte order mark as ANSI.
@@ -23,8 +23,8 @@ param(
     [switch]$Dev,             # also set up for cad2ascope development
     [switch]$NoShortcut,      # don't make the desktop shortcut
     [switch]$NoDrive,         # leave out the gamepad drive extra (pyntcore, pygame-ce)
-    [string]$From = 'git+https://github.com/FRC1076/cad2ascope@v0.10.7',  # the pinned release; a folder for testing
-    [int]$WpilibYear = 2026,  # without -Dev, a newer WPILib on this computer is used instead
+    [string]$From = 'https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip',  # the pinned release; for testing, a folder or a git+ address
+    [int]$WpilibYear = 2027,  # without -Dev, a newer WPILib on this computer is used instead
     [switch]$ForceGitInstall  # for CI: install MinGit even when git is already present
 )
 
@@ -110,7 +110,7 @@ function Install-GitHubZip([string]$repo, [string]$pattern, [string]$dest) {
 }
 
 # ---------------------------------------------------------------------------
-# 1. Git (uv needs it to fetch cad2ascope from GitHub)
+# 1. Git (for your robot code repo and for -Dev; cad2ascope itself is downloaded as a zip, without Git)
 # ---------------------------------------------------------------------------
 $MinGit = Join-Path $env:LOCALAPPDATA 'Programs\MinGit'
 if (Test-Path (Join-Path $MinGit 'cmd\git.exe')) { Add-ToPath (Join-Path $MinGit 'cmd') }
@@ -162,24 +162,28 @@ if (Have 'uv') {
 # 3. cad2ascope itself, at the pinned release
 # ---------------------------------------------------------------------------
 # A folder (for testing) becomes a file:// URL so the drive extra can be named on it.
-$Base = if ($From -like 'git+*') { $From } else { ([Uri](Resolve-Path $From).Path).AbsoluteUri }
+$Base = if ($From -like 'git+*' -or $From -like 'https://*') { $From } else { ([Uri](Resolve-Path $From).Path).AbsoluteUri }
 $Spec = if ($NoDrive) { "cad2ascope @ $Base" } else { "cad2ascope[drive] @ $Base" }
+# A zip address doesn't tell uv which Python cad2ascope needs, so every command names it. Otherwise uv takes the
+# newest Python on the computer, and the drive extra has no package for 3.15.
 $Uvx = $null
 if (Have 'uvx') { $Uvx = (Get-Command 'uvx').Source }
-if ($Uvx -and (Have 'git')) {
+$NeedsGit = $From -like 'git+*'  # uv fetches a git+ address with Git
+if ($Uvx -and (-not $NeedsGit -or (Have 'git'))) {
     if ($Mode -eq 'install') { Info "Fetching cad2ascope ($Spec); the first time takes a minute" }
-    $uvxArgs = @('--from', $Spec, 'cad2ascope', '--version')
+    $uvxArgs = @('--python', '3.12', '--from', $Spec, 'cad2ascope', '--version')
     if ($Mode -eq 'check') { $uvxArgs = @('--offline') + $uvxArgs }
     $version = (& $Uvx @uvxArgs 2>$null | Select-Object -Last 1)
     if ($LASTEXITCODE -eq 0 -and $version) {
-        Ok "$version (uvx --from `"$Spec`")"
+        Ok "$version (uvx --python 3.12 --from `"$Spec`")"
     } elseif ($Mode -eq 'check') {
         Action 'cad2ascope: not fetched yet. Run this script without -Check'
     } else {
-        Action "cad2ascope: 'uvx --from `"$Spec`" cad2ascope --version' failed; run it in PowerShell to see why"
+        Action "cad2ascope: 'uvx --python 3.12 --from `"$Spec`" cad2ascope --version' failed; run it in PowerShell to see why"
     }
 } else {
-    Action 'cad2ascope: needs uv and Git first (see above)'
+    $needs = if ($NeedsGit) { 'uv and Git' } else { 'uv' }
+    Action "cad2ascope: needs $needs first (see above)"
 }
 
 # ---------------------------------------------------------------------------
@@ -194,7 +198,14 @@ if (-not $NoShortcut) {
         $cmd = @(
             '@echo off',
             'rem Opens the cad2ascope page in the browser. Made by setup-windows.ps1; re-run it to update.',
-            "`"$Uvx`" --from `"$Spec`" cad2ascope app",
+            'rem If uv already has cad2ascope, start it with --offline, so it also works without internet.',
+            'rem If not (first run, or uv''s cache was cleared), uv downloads it, which needs the internet.',
+            "`"$Uvx`" --offline --python 3.12 --from `"$Spec`" cad2ascope --version >nul 2>&1",
+            'if errorlevel 1 (',
+            "  `"$Uvx`" --python 3.12 --from `"$Spec`" cad2ascope app",
+            ') else (',
+            "  `"$Uvx`" --offline --python 3.12 --from `"$Spec`" cad2ascope app",
+            ')',
             'if errorlevel 1 pause'
         )
         Set-Content -Path $Launcher -Value $cmd -Encoding ASCII
@@ -233,7 +244,11 @@ foreach ($dir in @($WpilibDir, (Join-Path $env:LOCALAPPDATA 'Programs'), $env:Pr
 }
 # Checking a model (the app, the sweep log, drive) needs only AdvantageScope. WPILib is for robot code, and for
 # running cad2ascope's own Java tests, so it is required only with -Dev or when AdvantageScope is missing too.
-$wpilibInstall = "download the Windows installer from the WPILib GitHub releases and run it"
+$wpilibPage = 'https://github.com/wpilibsuite/allwpilib/releases'
+if ($WpilibYear -eq 2027) { $wpilibPage = "$wpilibPage/tag/v2027.1-1.0-beta" }  # a beta is not the "latest" release
+$wpilibInstall = "download the Windows installer from $wpilibPage and run it"
+$ascopeInstall = 'comes with the WPILib installer, or download it from https://github.com/Mechanical-Advantage/AdvantageScope/releases'
+$Has2026 = Test-Path (Join-Path $env:PUBLIC 'wpilib\2026\jdk')
 if (Test-Path (Join-Path $WpilibDir 'jdk')) {
     Ok "WPILib $WpilibYear ($WpilibDir)"
 } elseif ($Dev) {
@@ -245,8 +260,18 @@ if (Test-Path (Join-Path $WpilibDir 'jdk')) {
 }
 if ($ascope) {
     Ok "AdvantageScope ($($ascope.FullName))"
+    $major = $ascope.VersionInfo.ProductMajorPart
+    if ($WpilibYear -ge 2027 -and $major -gt 0 -and $major -lt 27) {
+        Note "That AdvantageScope is version $major. For WPILib 2027, use AdvantageScope 27: it $ascopeInstall"
+    }
 } else {
-    Action 'AdvantageScope: comes with the WPILib installer, or download it from its GitHub releases'
+    Action "AdvantageScope: $ascopeInstall"
+}
+if ($WpilibYear -eq 2027 -and -not (Test-Path (Join-Path $WpilibDir 'jdk')) -and $Has2026 -and -not $Dev) {
+    Note 'WPILib 2026 is installed. If your robot code still uses it, run this script with -WpilibYear 2026'
+}
+if ($Dev -and -not $Has2026) {
+    Note "WPILib 2026 is not installed (optional). Without it, the tests of 2026 Java code are skipped"
 }
 
 # ---------------------------------------------------------------------------
@@ -311,7 +336,8 @@ $Report | ForEach-Object { Write-Host $_ }
 Write-Host ''
 if (-not $script:NeedsPerson) {
     Write-Host "Ready. Double-click 'cad2ascope app' on the desktop, or open a new PowerShell window and run:"
-    Write-Host "  uvx --from `"$Spec`" cad2ascope --help"
+    Write-Host "  uvx --python 3.12 --from `"$Spec`" cad2ascope --help"
+    Write-Host 'Without internet, such as at a competition, put --offline right after uvx.'
     exit 0
 } else {
     Write-Host 'Some items need a person (see ACTION lines). Re-run this script after doing them.'

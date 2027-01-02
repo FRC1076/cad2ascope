@@ -462,7 +462,7 @@ def test_without_the_drive_extra_the_page_shows_the_install_command(app):
     app.state._drive_available = False
     _, info = app.json("/api/info")
     assert info["capabilities"]["drive"] is False
-    assert info["drive_install"].startswith('uvx --from "cad2ascope[drive] @ ')
+    assert info["drive_install"].startswith('uvx --python 3.12 --from "cad2ascope[drive] @ ')
     assert info["drive_install"].endswith(" cad2ascope app")
     job = app.check(FIXTURES / "prismatic.zip", "starter")
     status, data = app.json("/api/drive", {"job": job["id"], "x": 1, "y": 1, "heading": 0})

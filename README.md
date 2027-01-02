@@ -35,7 +35,7 @@ From one Onshape export and a short settings file, `cad/advantagescope.yaml`, ca
 
 You need [uv](https://docs.astral.sh/uv/), which installs without admin rights. Run the commands from the root folder of the robot repo.
 
-On Windows, a setup script does the installation for you. It installs uv, Python and Git for your user only, with no admin rights. It also downloads this release, checks for WPILib and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell, run:
+On Windows, a setup script does the installation for you. It installs uv, Python and Git for your user only, with no admin rights. It also downloads this release, checks for WPILib 2027 and AdvantageScope, and puts a **cad2ascope app** shortcut on the desktop. In PowerShell, run:
 ```
 irm https://raw.githubusercontent.com/FRC1076/cad2ascope/v0.10.7/scripts/setup-windows.ps1 -OutFile setup-windows.ps1
 powershell -ExecutionPolicy Bypass -File setup-windows.ps1

@@ -10,9 +10,9 @@
 #   uv (runs cad2ascope), Python 3.12 through uv, Git (MinGit, only if no git is found), and cad2ascope itself
 #   at the pinned release, with the gamepad drive extra. With -Dev, also the GitHub CLI.
 # Makes a desktop shortcut, "cad2ascope app", that opens the cad2ascope page (P4 and docs/design-history/local-app-plan.md).
-# Checks and tells you what to do for: AdvantageScope, and WPILib (only a note when AdvantageScope is installed,
-# since checking models doesn't need it; with -Dev it is required). With -Dev: Claude Code, GitHub sign-in, and
-# that private/ is gitignored in this repo.
+# Checks and tells you what to do for: AdvantageScope, and WPILib 2027, now a beta (only a note when
+# AdvantageScope is installed, since checking models doesn't need it; with -Dev it is required). For 2026 robot
+# code, add -WpilibYear 2026. With -Dev: Claude Code, GitHub sign-in, and that private/ is gitignored in this repo.
 #
 # Re-run any time; it skips what is already done. Exit code: 0 when ready, 1 when something needs a person.
 # This file must stay plain ASCII: Windows PowerShell 5.1 reads a script without a byte order mark as ANSI.
@@ -24,7 +24,7 @@ param(
     [switch]$NoShortcut,      # don't make the desktop shortcut
     [switch]$NoDrive,         # leave out the gamepad drive extra (pyntcore, pygame-ce)
     [string]$From = 'https://github.com/FRC1076/cad2ascope/archive/refs/tags/v0.10.7.zip',  # the pinned release; for testing, a folder or a git+ address
-    [int]$WpilibYear = 2026,  # without -Dev, a newer WPILib on this computer is used instead
+    [int]$WpilibYear = 2027,  # without -Dev, a newer WPILib on this computer is used instead
     [switch]$ForceGitInstall  # for CI: install MinGit even when git is already present
 )
 
@@ -242,7 +242,11 @@ foreach ($dir in @($WpilibDir, (Join-Path $env:LOCALAPPDATA 'Programs'), $env:Pr
 }
 # Checking a model (the app, the sweep log, drive) needs only AdvantageScope. WPILib is for robot code, and for
 # running cad2ascope's own Java tests, so it is required only with -Dev or when AdvantageScope is missing too.
-$wpilibInstall = "download the Windows installer from the WPILib GitHub releases and run it"
+$wpilibPage = 'https://github.com/wpilibsuite/allwpilib/releases'
+if ($WpilibYear -eq 2027) { $wpilibPage = "$wpilibPage/tag/v2027.1-1.0-beta" }  # a beta is not the "latest" release
+$wpilibInstall = "download the Windows installer from $wpilibPage and run it"
+$ascopeInstall = 'comes with the WPILib installer, or download it from https://github.com/Mechanical-Advantage/AdvantageScope/releases'
+$Has2026 = Test-Path (Join-Path $env:PUBLIC 'wpilib\2026\jdk')
 if (Test-Path (Join-Path $WpilibDir 'jdk')) {
     Ok "WPILib $WpilibYear ($WpilibDir)"
 } elseif ($Dev) {
@@ -254,8 +258,18 @@ if (Test-Path (Join-Path $WpilibDir 'jdk')) {
 }
 if ($ascope) {
     Ok "AdvantageScope ($($ascope.FullName))"
+    $major = $ascope.VersionInfo.ProductMajorPart
+    if ($WpilibYear -ge 2027 -and $major -gt 0 -and $major -lt 27) {
+        Note "That AdvantageScope is version $major. For WPILib 2027, use AdvantageScope 27: it $ascopeInstall"
+    }
 } else {
-    Action 'AdvantageScope: comes with the WPILib installer, or download it from its GitHub releases'
+    Action "AdvantageScope: $ascopeInstall"
+}
+if ($WpilibYear -eq 2027 -and -not (Test-Path (Join-Path $WpilibDir 'jdk')) -and $Has2026 -and -not $Dev) {
+    Note 'WPILib 2026 is installed. If your robot code still uses it, run this script with -WpilibYear 2026'
+}
+if ($Dev -and -not $Has2026) {
+    Note "WPILib 2026 is not installed (optional). Without it, the tests of 2026 Java code are skipped"
 }
 
 # ---------------------------------------------------------------------------

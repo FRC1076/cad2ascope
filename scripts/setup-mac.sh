@@ -14,7 +14,7 @@
 # Installs without prompts (no sudo, everything under your home folder):
 #   uv (Python manager), Python 3.12 through uv, GitHub CLI (Homebrew if present, else ~/.local/bin)
 # Checks and tells you what to do for:
-#   Xcode command line tools, Claude Code, WPILib 2026, AdvantageScope, gh sign-in,
+#   Xcode command line tools, Claude Code, WPILib 2027 (now a beta), AdvantageScope, gh sign-in,
 #   Onshape keys in the Keychain, and that private/ is gitignored in this repo.
 #
 # Exit code: 0 when everything is ready, 1 when something still needs a person.
@@ -33,7 +33,7 @@ esac
 
 USER="${USER:-$(id -un)}"
 KEY_NAMES="ONSHAPE_ACCESS_KEY ONSHAPE_SECRET_KEY"
-WPILIB_YEAR="2026"
+WPILIB_YEAR="2027"
 LOCAL_BIN="$HOME/.local/bin"
 
 if [ "$(uname -s)" != "Darwin" ]; then
@@ -80,6 +80,7 @@ NEEDS_PERSON=0
 
 ok()     { REPORT="${REPORT}  OK      $1\n"; }
 action() { REPORT="${REPORT}  ACTION  $1\n"; NEEDS_PERSON=1; }
+note()   { REPORT="${REPORT}  NOTE    $1\n"; }
 info()   { echo "-> $1"; }
 
 ensure_local_bin_on_path() {
@@ -179,26 +180,38 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 5. WPILib 2026 (JDK + Gradle for the 2026 robot repo) and AdvantageScope
+# 5. WPILib 2027 (JDK + Gradle for the 2027 robot repo) and AdvantageScope
 # ---------------------------------------------------------------------------
 WPILIB_DIR="$HOME/wpilib/$WPILIB_YEAR"
 if [ -d "$WPILIB_DIR/jdk" ]; then
   ok "WPILib $WPILIB_YEAR ($WPILIB_DIR)"
 else
-  action "WPILib $WPILIB_YEAR: download the macOS installer from the WPILib GitHub releases and run it (GUI installer)"
+  # A beta is not the "latest" release, so link its own page.
+  action "WPILib $WPILIB_YEAR: download the macOS installer from https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta and run it"
+fi
+if [ ! -d "$HOME/wpilib/2026/jdk" ]; then
+  note "WPILib 2026 is not installed (optional). Without it, the tests of 2026 Java code are skipped"
 fi
 
+# The one that came with this WPILib first, then one installed on its own.
 ascope=""
-for candidate in /Applications/AdvantageScope*.app "$HOME/Applications"/AdvantageScope*.app; do
-  [ -d "$candidate" ] && ascope="$candidate" && break
-done
-if [ -z "$ascope" ] && [ -d "$WPILIB_DIR" ]; then
+if [ -d "$WPILIB_DIR" ]; then
   ascope=$(find "$WPILIB_DIR" -maxdepth 3 -iname "AdvantageScope*.app" -print -quit 2>/dev/null)
 fi
+if [ -z "$ascope" ]; then
+  for candidate in /Applications/AdvantageScope*.app "$HOME/Applications"/AdvantageScope*.app; do
+    [ -d "$candidate" ] && ascope="$candidate" && break
+  done
+fi
+ascope_get="comes with the WPILib installer, or download it from https://github.com/Mechanical-Advantage/AdvantageScope/releases"
 if [ -n "$ascope" ]; then
   ok "AdvantageScope ($ascope)"
+  major=$(defaults read "$ascope/Contents/Info" CFBundleShortVersionString 2>/dev/null | cut -d. -f1)
+  if [ -n "$major" ] && [ "$major" -lt 27 ] 2>/dev/null; then
+    note "That AdvantageScope is version $major. For WPILib 2027, use AdvantageScope 27: it $ascope_get"
+  fi
 else
-  action "AdvantageScope: comes with the WPILib installer, or download it from its GitHub releases"
+  action "AdvantageScope: $ascope_get"
 fi
 
 # ---------------------------------------------------------------------------

@@ -13,9 +13,10 @@
 #
 # Installs without prompts (no sudo, everything under your home folder):
 #   uv (Python manager), Python 3.12 through uv, GitHub CLI (Homebrew if present, else ~/.local/bin)
-# Checks and tells you what to do for:
-#   Xcode command line tools, Claude Code, WPILib 2027 (now a beta), AdvantageScope, gh sign-in,
-#   Onshape keys in the Keychain, and that private/ is gitignored in this repo.
+# Checks and tells you what to do for (a NOTE is optional and doesn't fail the check):
+#   Xcode command line tools, WPILib 2027 (now a beta), AdvantageScope, gh sign-in, and that private/ is
+#   gitignored in this repo.
+# Notes, for the maintainer only: Claude Code, Onshape keys in the Keychain, private/TEAM-CONTEXT.md.
 #
 # Exit code: 0 when everything is ready, 1 when something still needs a person.
 # Never prints, logs, or writes API key values.
@@ -27,7 +28,7 @@ case "${1:-}" in
   "") ;;
   --check) MODE="check" ;;
   --store-keys) MODE="store-keys" ;;
-  -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
   *) echo "Unknown option: $1 (try --help)"; exit 2 ;;
 esac
 
@@ -105,12 +106,12 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Claude Code (cannot install itself from inside a session)
+# 2. Claude Code (optional; cannot install itself from inside a session)
 # ---------------------------------------------------------------------------
 if command -v claude >/dev/null 2>&1; then
   ok "Claude Code ($(claude --version 2>/dev/null | head -1))"
 else
-  action "Claude Code: run 'curl -fsSL https://claude.ai/install.sh | bash', open a new terminal, check 'claude --version'"
+  note "Claude Code (optional): run 'curl -fsSL https://claude.ai/install.sh | bash', open a new terminal, check 'claude --version'"
 fi
 
 # ---------------------------------------------------------------------------
@@ -226,7 +227,7 @@ done
 if [ -z "$missing_keys" ]; then
   ok "Onshape key pair is in the Keychain"
 else
-  action "Onshape keys missing from the Keychain:${missing_keys}. Bill runs 'scripts/setup-mac.sh --store-keys' in Terminal"
+  note "Onshape keys (only the maintainer needs them) are not in the Keychain:${missing_keys}. To save them: scripts/setup-mac.sh --store-keys"
 fi
 
 # ---------------------------------------------------------------------------
@@ -244,10 +245,10 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   if [ -f "$repo_root/private/TEAM-CONTEXT.md" ]; then
     ok "private/TEAM-CONTEXT.md is present"
   else
-    action "private/TEAM-CONTEXT.md is missing. Copy it from the handoff zip"
+    note "private/TEAM-CONTEXT.md is not here. Only the maintainer needs it"
   fi
 else
-  action "Not inside a git repo. Clone FRC1076/cad2ascope, unzip the handoff into it, and re-run from there"
+  action "Not inside a git repo. Clone FRC1076/cad2ascope and run this script from there"
 fi
 
 # ---------------------------------------------------------------------------
@@ -258,7 +259,7 @@ echo "cad2ascope Mac setup ($MODE mode)"
 printf "%b" "$REPORT"
 echo
 if [ "$NEEDS_PERSON" -eq 0 ]; then
-  echo "Ready. Load the keys with 'source scripts/onshape-env.sh', then start 'claude' from the repo root."
+  echo "Ready. Run 'uv run pytest' from the repo root."
   exit 0
 else
   echo "Some items need a person (see ACTION lines). Re-run this script after doing them."
